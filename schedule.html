@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Расписание разговорного клуба LESICHI. Выбери встречу по уровню английского и запишись в группу.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>Расписание — Lesichi</title>
+<link rel="icon" href="image/site/icon2.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<meta name="theme-color" content="#dfd3f8">
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a href="index.html" class="logo" aria-label="LESICHI — главная">
+      <span class="logo-mark"><img src="image/site/hero-fox-print.webp" alt=""></span>
+      <span>LESICHI</span>
+    </a>
+    <div class="nav-links">
+      <a href="schedule.html" aria-current="page">Расписание</a>
+      <a href="about.html">О нас</a>
+      <a href="blog.html">Блог</a>
+      <a href="cabinet.html">Кабинет</a>
+    </div>
+    <a href="index.html#meets" class="masthead-button nav-cta">Записаться</a>
+  </div>
+</nav>
+<main id="main" tabindex="-1" class="container page-main">
+  <div class="page-hero"><h1 class="page-title">Расписание встреч</h1></div>
+  <label for="meet-level">Уровень группы</label>
+  <select id="meet-level"><option value="">Все уровни</option></select>
+  <div id="meet-list" class="stack" aria-live="polite">Загружаем расписание…</div>
+  <button type="button" id="meet-retry" class="btn" hidden>Повторить загрузку</button>
+</main>
+<footer>
+  <div class="container">
+    <div class="footer-logo">LESICHI</div>
+    <div class="footer-links">
+      <a href="index.html">Главная</a>
+      <a href="about.html">О нас</a>
+      <a href="blog.html">Блог</a>
+      <a href="cabinet.html">Кабинет</a>
+      <a href="policy.html">Политика</a>
+      <a href="index.html#contacts">Контакты</a>
+    </div>
+    <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+<script src="js/config.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/public-schedule.js"></script>
+</body>
+</html>

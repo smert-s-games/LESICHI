@@ -36,7 +36,7 @@
     var d = new Date(iso);
     if (isNaN(d)) return "";
     var p = function (n) { return String(n).padStart(2, "0"); };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   }
   function msg(text, bad) {
     var el = document.getElementById("hint");
@@ -62,6 +62,7 @@
       var rows = await sb.from("sessions").select("*").order("starts_at", { ascending: false });
       var booked = await sb.from("bookings").select("session_id,status,profiles(full_name,email,telegram)").eq("status", "booked");
       var linkRes = await sb.from("session_links").select("session_id,zoom_url");
+      if (rows.error || booked.error || linkRes.error) throw Error("schedule load failed");
       var zoomBy = {};
       (linkRes.data || []).forEach(function (l) { zoomBy[l.session_id] = l.zoom_url; });
       var by = {};
@@ -78,23 +79,31 @@
             (pr.email && pr.full_name ? " · " + esc(pr.email) : "") +
             (pr.telegram ? " · " + esc(pr.telegram) : "") + "</div>";
         }).join("") : "<div class='muted'>Никто не записан</div>";
-        return '<div class="card"><strong>' + esc(r.title) + "</strong>" +
-          '<div class="muted">' + esc(new Date(r.starts_at).toLocaleString("ru-RU")) +
-          " · " + esc(r.speaker_name || "без спикера") +
-          " · " + people.length + "/" + esc(r.max_participants) + " · " + esc(r.status) + "</div>" +
-          who +
-          '<form class="rowform" data-zoom="' + esc(r.id) + '" style="margin-top:8px"><input name="zoom_url" placeholder="Zoom-ссылка" value="' + esc(zoomBy[r.id] || "") + '" style="min-width:260px">' +
-          '<button class="btn" type="submit">Сохранить ссылку</button>' +
-          '<button class="btn" type="button" data-del="' + esc(r.id) + '">Удалить</button></form></div>';
+        var editable = ["open", "full", "draft"].includes(r.status) && Date.parse(r.starts_at) > Date.now();
+        var live = ["open", "full", "draft"].includes(r.status) && !editable &&
+          Date.parse(r.starts_at) + r.duration_min * 60000 > Date.now();
+        var labels = { open: "Открыта запись", full: "Мест нет", draft: "Скрыта из расписания", cancelled: "Отменена", done: "Завершена" };
+        var controls = "";
+        if (editable) {
+          controls = '<details><summary>Редактировать встречу</summary>' + sessionForm(r, zoomBy[r.id]) + '</details>' +
+            '<button type="button" class="btn" data-cancel="' + esc(r.id) + '" data-revision="' + r.revision + '">Отменить встречу</button>';
+        } else if (live) {
+          controls = '<form class="rowform" data-zoom="' + esc(r.id) + '"><label>Комната (HTTPS)' +
+            '<input type="url" name="zoom_url" value="' + esc(zoomBy[r.id] || "") + '"></label>' +
+            '<button class="btn">Сохранить ссылку</button></form>';
+        }
+        return '<article class="card session-card"><h2>' + esc(r.title) + '</h2><p class="muted">' +
+          esc(LesichiSchedule.details(r)) + '</p><p>' + esc(labels[r.status] || r.status) +
+          ' · Записано: ' + people.length + '</p>' + who + controls + '</article>';
       }).join("");
-      if (booked.error) list = "<p class='err'>" + esc(booked.error.message) + "</p>" + list;
-      panel.innerHTML = sessionForm() + (list || "<p>Созвонов нет</p>");
-      panel.querySelector("#add-session").onsubmit = addSession;
-      panel.querySelectorAll("form[data-zoom]").forEach(function (f) {
-        f.onsubmit = function (e) { e.preventDefault(); saveZoom(f.dataset.zoom, f.zoom_url.value); };
+      panel.innerHTML = '<details class="card"><summary>Добавить встречу</summary>' + sessionForm() + '</details>' +
+        (list || "<p>Созвонов нет</p>");
+      panel.querySelectorAll("form[data-session]").forEach(function (form) { form.onsubmit = saveSession; });
+      panel.querySelectorAll("form[data-zoom]").forEach(function (form) {
+        form.onsubmit = function (event) { event.preventDefault(); saveZoom(form.dataset.zoom, form.zoom_url.value); };
       });
-      panel.querySelectorAll("[data-del]").forEach(function (b) {
-        b.onclick = function () { removeSession(b.dataset.del); };
+      panel.querySelectorAll("[data-cancel]").forEach(function (button) {
+        button.onclick = function () { cancelSession(button); };
       });
     } else if (tab === "speakers") {
       var speakers = await sb.from("speakers").select("*").order("name");
@@ -133,12 +142,12 @@
         f.onsubmit = function (e) { e.preventDefault(); savePack(f); };
       });
     } else if (tab === "bookings") {
-      var b = await sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at)").order("created_at", { ascending: false });
+      var b = await sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at,status)").order("created_at", { ascending: false });
       panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Созвон</th><th>Статус</th></tr>" +
         (b.data || []).map(function (r) {
           var who = (r.profiles && (r.profiles.full_name || r.profiles.email)) || "";
           var title = (r.sessions && r.sessions.title) || "";
-          return "<tr><td>" + esc(who) + "</td><td>" + esc(title) + "</td><td><select data-book='" + r.id + "'>" +
+          return "<tr><td>" + esc(who) + "</td><td>" + esc(title) + "</td><td><select " + (r.sessions && r.sessions.status === "cancelled" ? "disabled " : "") + "data-book='" + r.id + "'>" +
             ["booked", "cancelled", "attended", "no_show"].map(function (s) {
               return "<option" + (s === r.status ? " selected" : "") + ">" + s + "</option>";
             }).join("") + "</select></td></tr>";
@@ -304,8 +313,23 @@
       }).join("") + "</table></div>";
   }
 
-  function sessionForm() {
-    return '<form class="card rowform" id="add-session"><input name="title" placeholder="Название" required><input name="room" placeholder="Комната"><input name="level" placeholder="Уровень (например B1)"><input name="speaker_name" placeholder="Спикер"><input name="starts_at" type="datetime-local" required><input name="duration_min" type="number" value="60" style="width:80px"><input name="max_participants" type="number" value="6" style="width:70px"><input name="zoom_url" placeholder="Zoom"><button class="btn primary" type="submit">Добавить созвон</button></form>';
+  function sessionForm(meeting, zoom) {
+    var isNew = !meeting;
+    var s = meeting || { id: crypto.randomUUID(), duration_min: 60, max_participants: 6, status: "draft" };
+    function field(name, label, type, value, attributes) {
+      return '<label>' + esc(label) + '<input name="' + name + '" type="' + type + '" value="' +
+        esc(value) + '" ' + (attributes || "") + '></label>';
+    }
+    return '<form class="session-form" data-session="' + esc(s.id) + '" data-revision="' + esc(s.revision) + '">' +
+      field("title", "Тема", "text", s.title, "required") + field("room", "Название комнаты", "text", s.room) +
+      field("level", "Уровень группы", "text", s.level) + field("speaker_name", "Спикер", "text", s.speaker_name) +
+      field("starts_at", "Начало (" + Intl.DateTimeFormat().resolvedOptions().timeZone + ")", "datetime-local", when(s.starts_at), "required step=1") +
+      field("duration_min", "Длительность, минут", "number", s.duration_min, "required min=1") +
+      field("max_participants", "Мест в группе", "number", s.max_participants, "required min=1") +
+      field("zoom_url", "Ссылка на комнату (HTTPS)", "url", zoom, 'pattern="https://.+"') +
+      '<label class="visibility"><input type="checkbox" name="listed"' + (s.status === "draft" ? "" : " checked") +
+      '> Открыть запись в расписании</label><button class="btn primary" type="submit">' +
+      (isNew ? "Создать встречу" : "Сохранить изменения") + '</button><p role="status"></p></form>';
   }
 
   function speakerForm() {
@@ -331,37 +355,51 @@
     done(await sb.from("speakers").update(speakerFields(f)).eq("id", f.dataset.id));
   }
 
-  async function addSession(e) {
-    e.preventDefault();
-    var f = e.target;
-    var res = await sb.from("sessions").insert({
-      title: f.title.value,
-      room: f.room.value,
-      speaker_name: f.speaker_name.value,
-      starts_at: new Date(f.starts_at.value).toISOString(),
-      duration_min: Number(f.duration_min.value) || 60,
-      ...(f.level.value.trim() ? { level: f.level.value.trim() } : {}),
-      max_participants: Number(f.max_participants.value) || 6
-    }).select("id").single();
-    if (!res.error && f.zoom_url.value.trim()) {
-      res = await sb.from("session_links").insert({ session_id: res.data.id, zoom_url: f.zoom_url.value.trim() });
+  async function saveSession(event) {
+    event.preventDefault();
+    var form = event.currentTarget;
+    var fields = form.elements;
+    var button = form.querySelector("button");
+    var feedback = form.querySelector('[role="status"]');
+    button.disabled = true;
+    feedback.textContent = "Сохраняем…";
+    try {
+      var res = await sb.rpc("admin_save_session", {
+        p_id: form.dataset.session, p_revision: form.dataset.revision === "" ? null : Number(form.dataset.revision),
+        p_title: fields.namedItem("title").value, p_room: fields.room.value, p_level: fields.level.value,
+        p_speaker: fields.speaker_name.value, p_start: new Date(fields.starts_at.value).toISOString(),
+        p_duration: Number(fields.duration_min.value), p_capacity: Number(fields.max_participants.value),
+        p_listed: fields.listed.checked, p_zoom: fields.zoom_url.value.trim()
+      });
+      if (res.error) throw res.error;
+      await render();
+      msg("Встреча сохранена.");
+    } catch (error) {
+      feedback.textContent = error.message || "Не удалось сохранить встречу. Попробуйте снова.";
+    } finally {
+      button.disabled = false;
     }
-    done(res);
   }
 
   async function saveZoom(sessionId, url) {
     url = (url || "").trim();
-    if (url && !/^https?:\/\//i.test(url)) { msg("Ссылка должна начинаться с http:// или https://", true); return; }
+    if (url && !/^https:\/\//i.test(url)) { msg("Ссылка должна начинаться с https://", true); return; }
     if (!url) done(await sb.from("session_links").delete().eq("session_id", sessionId));
     else done(await sb.from("session_links").upsert({ session_id: sessionId, zoom_url: url, updated_at: new Date().toISOString() }));
   }
 
-  async function removeSession(id) {
-    if (!confirm("Удалить созвон? Все записанные получат занятие обратно на баланс.")) return;
-    var res = await sb.rpc("admin_delete_session", { p_session_id: id });
-    if (res.error) { msg(res.error.message, true); return; }
-    await render();
-    msg("Удалено. Возвращено занятий: " + res.data);
+  async function cancelSession(button) {
+    if (!confirm("Отменить встречу? Участники получат занятия обратно, а записи останутся в истории.")) return;
+    button.disabled = true;
+    try {
+      var res = await sb.rpc("admin_cancel_session", { p_id: button.dataset.cancel, p_revision: Number(button.dataset.revision) });
+      if (res.error) throw res.error;
+      await render();
+      msg("Встреча отменена. Возвращено занятий: " + res.data);
+    } catch (error) {
+      msg(error.message || "Не удалось отменить встречу.", true);
+      button.disabled = false;
+    }
   }
 
   async function savePack(f) {

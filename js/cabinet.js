@@ -40,21 +40,6 @@
     return m;
   }
 
-  function fmt(iso, tz) {
-    if (!iso) return "";
-    try {
-      return new Date(iso).toLocaleString("ru-RU", {
-        timeZone: tz || "Europe/Minsk",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    } catch (e) {
-      return new Date(iso).toLocaleString("ru-RU");
-    }
-  }
-
   function ready() {
     return cfg.url && cfg.anonKey && window.supabase;
   }
@@ -109,7 +94,7 @@
 
       var nowIso = new Date().toISOString();
       var sessions = await withTimeout(sb.from("sessions_with_seats")
-        .select("id, title, room, speaker_name, starts_at, duration_min, seats_left, status")
+        .select("id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status")
         .gte("starts_at", nowIso)
         .in("status", ["open", "full"])
         .order("starts_at", { ascending: true }), 12000);
@@ -117,15 +102,14 @@
       if (sessions.error) throw sessions.error;
 
       var mine = await withTimeout(sb.from("bookings")
-        .select("id, status, session_id, sessions(title, speaker_name, starts_at)")
+        .select("id, status, session_id, sessions(title,room,speaker_name,level,starts_at,duration_min,max_participants,status)")
         .eq("user_id", uid)
-        .eq("status", "booked")
         .order("created_at", { ascending: false }), 12000);
       if (gen !== loadGen) return;
       if (mine.error) throw mine.error;
 
       var bookedIds = {};
-      (mine.data || []).forEach(function (b) { bookedIds[b.session_id] = true; });
+      (mine.data || []).forEach(function (b) { if (b.status === "booked") bookedIds[b.session_id] = true; });
 
       // Zoom-ссылки отдаются только тем, кто записан (RLS на session_links)
       var links = {};
@@ -139,15 +123,16 @@
       (sessions.data || []).forEach(function (s) {
         var row = document.createElement("div");
         row.className = "row";
-        var seats = s.seats_left == null ? "" : " · мест " + s.seats_left;
+        var available = s.status === "open" && s.seats_left > 0;
+        var seats = " · Свободно: " + (available ? s.seats_left : 0);
         var btn = document.createElement("button");
         btn.className = "btn btn-orange";
         btn.type = "button";
-        btn.textContent = bookedIds[s.id] ? "Уже записан" : (s.seats_left > 0 ? "Записаться" : "Мест нет");
-        btn.disabled = !!bookedIds[s.id] || !(s.seats_left > 0);
+        btn.textContent = bookedIds[s.id] ? "Уже записан" : (available ? "Записаться" : "Мест нет");
+        btn.disabled = !!bookedIds[s.id] || !available;
         btn.addEventListener("click", function () { book(s.id, btn); });
         row.innerHTML = "<div><strong>" + escapeHtml(s.title) + "</strong><div class='muted'>" +
-          escapeHtml(fmt(s.starts_at, profile.timezone)) + " · " + escapeHtml(s.speaker_name || "") + seats + "</div></div>";
+          escapeHtml(LesichiSchedule.details(s, profile.timezone)) + seats + "</div></div>";
         row.appendChild(btn);
         if (s.id === selectedSession) list.prepend(row);
         else list.appendChild(row);
@@ -165,10 +150,23 @@
 
       var my = document.getElementById("bookings");
       my.innerHTML = "";
+      var history = document.getElementById("booking-history");
+      history.replaceChildren();
+      var bookingLabels = { attended: "Посетил", no_show: "Пропуск", cancelled: "Запись отменена", booked: "Встреча прошла" };
       (mine.data || []).forEach(function (b) {
         var s = b.sessions || {};
         var row = document.createElement("div");
         row.className = "row";
+        if (!s.starts_at) return;
+        var meta = LesichiSchedule.details(s, profile.timezone);
+        var ended = Date.parse(s.starts_at) + s.duration_min * 60000 <= Date.now();
+        if (b.status !== "booked" || ended || s.status === "cancelled" || s.status === "done") {
+          var status = s.status === "cancelled" ? "Встреча отменена клубом" : bookingLabels[b.status];
+          row.innerHTML = "<div><strong>" + escapeHtml(s.title) + "</strong><p class='muted'>" +
+            escapeHtml(meta) + "</p>" + escapeHtml(status) + "</div>";
+          history.appendChild(row);
+          return;
+        }
         var zoomUrl = links[b.session_id];
         var zoom = document.createElement("span");
         zoom.textContent = linkRes.error ? "Ссылка не загрузилась. Обнови страницу." : "Ссылка появится перед встречей.";
@@ -181,8 +179,8 @@
           zoom.replaceChildren(zoomLink);
         }
         row.innerHTML = "<div><strong>" + escapeHtml(s.title || "Созвон") + "</strong><div class='muted'>" +
-          escapeHtml(fmt(s.starts_at, profile.timezone)) + " </div></div>";
-        row.querySelector(".muted").appendChild(zoom);
+          escapeHtml(meta) + "</div></div>";
+        row.firstElementChild.appendChild(zoom);
         var btn = document.createElement("button");
         btn.className = "btn ghost";
         btn.type = "button";
@@ -192,6 +190,7 @@
         row.appendChild(btn);
         my.appendChild(row);
       });
+      history.parentElement.hidden = !history.children.length;
       if (!my.children.length) {
         my.innerHTML = "<p class='muted'>Записей пока нет." + (welcomeHint ? " " + escapeHtml(welcomeHint) + "." : "") + "</p>";
       } else {
@@ -298,8 +297,7 @@
     var res = await sb.from("profiles").update(patch).eq("id", user.id);
     if (res.error) setMsg(appMsg, mapError(res.error), true);
     else {
-      setMsg(appMsg, "Профиль сохранён.", false);
-      document.getElementById("who").textContent = patch.full_name || user.email;
+      if (await loadApp()) setMsg(appMsg, "Профиль сохранён.", false);
     }
   });
 

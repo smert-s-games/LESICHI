@@ -11,6 +11,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
 <style>
+.session-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); margin-block:16px; }
+.session-form label { display:grid; gap:4px; min-width:0; }
+.session-form .visibility { display:flex; align-items:center; gap:8px; }
+.session-form .visibility input { width:auto; }
+.session-form [role=status] { grid-column:1 / -1; }
+.session-card > * + * { margin-top:8px; }
+#panel summary { cursor:pointer; font-weight:700; }
 #tabs { margin-block: 16px; }
 #panel .card { margin-bottom: 12px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .875rem; }
@@ -73,6 +80,7 @@ th { background: var(--purple-soft); }
       <span>LESICHI</span>
     </a>
     <div class="nav-links">
+      <a href="schedule.html">Расписание</a>
       <a href="about.html">О нас</a>
       <a href="blog.html">Блог</a>
       <a href="cabinet.html">Кабинет</a>
@@ -112,6 +120,7 @@ th { background: var(--purple-soft); }
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script src="js/config.js"></script>
+<script src="js/schedule.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

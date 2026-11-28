@@ -114,6 +114,7 @@ section{padding:44px 0;scroll-margin-top:12px}
       <span>LESICHI</span>
     </a>
     <div class="nav-links">
+      <a href="schedule.html">Расписание</a>
       <a href="about.html">О нас</a>
       <a href="blog.html">Блог</a>
       <a href="cabinet.html">Кабинет</a>
@@ -179,7 +180,9 @@ section{padding:44px 0;scroll-margin-top:12px}
 <section id="meets"><div class="container">
 <h2 class="section-title reveal">Ближайшие созвоны</h2>
 <p><label for="meet-level">Уровень группы</label> <select id="meet-level"><option value="">Все уровни</option></select></p>
-<div id="meet-list" aria-live="polite">Загружаем расписание…</div>
+<div id="meet-list" data-limit="3" aria-live="polite">Загружаем расписание…</div>
+<button id="meet-retry" type="button" class="btn" hidden>Повторить загрузку</button>
+<p class="schedule-all"><a href="schedule.html">Полное расписание →</a></p>
 </div></section>
 <section id="pricing"><div class="container">
 <h2 class="section-title reveal">Цены</h2>
@@ -227,6 +230,8 @@ section{padding:44px 0;scroll-margin-top:12px}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script src="js/config.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/public-schedule.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

@@ -245,7 +245,7 @@ footer {
 
 .nav-links {
   display: flex;
-  gap: clamp(22px, 7vw, 104px);
+  gap: clamp(14px, 2.7vw, 44px);
   align-items: center;
 }
 
@@ -295,4 +295,13 @@ footer {
     gap: 12px;
   }
   .nav-links a { padding: 6px 0; }
+}
+
+#meet-list, .schedule-all { margin-block: 16px; }
+.content-page #meet-list .event { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#meet-list .event > div { min-width: 0; overflow-wrap: anywhere; }
+#meet-list .event .btn { flex: none; }
+#meet-retry[hidden] { display: none; }
+@media (max-width: 640px) {
+  .content-page #meet-list .event { align-items: flex-start; flex-direction: column; }
 }

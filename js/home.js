@@ -6,50 +6,6 @@
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  var box = document.getElementById("meet-list");
-  var levelFilter = document.getElementById("meet-level");
-  var dateFormat = new Intl.DateTimeFormat("ru-RU", {
-    timeZone: "Europe/Minsk", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
-  });
-  var columns = "id,title,speaker_name,starts_at,duration_min,seats_left,status";
-
-  function fetchSchedule(fields) {
-    return sb.from("sessions_with_seats").select(fields)
-      .in("status", ["open", "full"]).gte("starts_at", new Date().toISOString())
-      .order("starts_at", { ascending: true });
-  }
-
-  async function showSchedule() {
-    try {
-      var result = await fetchSchedule(columns + ",level");
-      if (result.error && result.error.code === "42703") result = await fetchSchedule(columns);
-      if (result.error) throw result.error;
-      var rows = result.data || [];
-      Array.from(new Set(rows.map(function (s) { return s.level; }).filter(Boolean))).sort()
-        .forEach(function (level) { levelFilter.add(new Option(level, level)); });
-      function render() {
-        var visible = rows.filter(function (s) { return !levelFilter.value || s.level === levelFilter.value; });
-        box.innerHTML = visible.map(function (s) {
-          var start = new Date(s.starts_at);
-          var end = new Date(start.getTime() + s.duration_min * 60000);
-          var details = [dateFormat.formatRange(start, end) + " (Минск, UTC+3)", s.level || "Уровень уточняется", s.speaker_name].filter(Boolean);
-          var available = s.status === "open" && s.seats_left > 0;
-          var action = available
-            ? '<a class="btn" href="cabinet.html?session=' + encodeURIComponent(s.id) + '">Записаться</a>'
-            : '<span>Мест нет</span>';
-          return '<article class="event reveal visible"><div><h3>' + esc(s.title) + '</h3><div class="event-meta">' +
-            esc(details.join(" · ")) + (available ? " · Свободных мест: " + s.seats_left : "") +
-            '</div></div>' + action + '</article>';
-        }).join("") || "<p>Подходящих встреч пока нет.</p>";
-      }
-      levelFilter.addEventListener("change", render);
-      render();
-    } catch (error) {
-      box.textContent = "Расписание не загрузилось. Обнови страницу и попробуй снова.";
-    }
-  }
-  showSchedule();
-
   sb.from("speakers").select("name,origin,bio,topic").eq("is_active", true)
     .then(function (res) {
       if (res.error) return fillSpeakersFromSessions();
