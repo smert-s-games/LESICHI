@@ -220,6 +220,8 @@
       sb.from("crm_client_overview").select("*")
         .order("created_at", { ascending: false }).order("profile_id").range(start, start + clientPageSize),
       sb.from("leads").select("id,name,contact,crm_clients(profile_id)").is("crm_clients", null)
+        // The old checkout wrote order records into leads. Only inquiries belong in this picker.
+        .or("source.is.null,source.neq.order")
         .order("created_at", { ascending: false }).limit(100)
     ]);
     var clients = results[0];
