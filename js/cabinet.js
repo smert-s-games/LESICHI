@@ -2,17 +2,43 @@
   var cfg = window.LESICHI_SUPABASE || {};
   var sb = null;
   var user = null;
-  var selectedSession = new URLSearchParams(location.search).get("session");
+  var params = new URLSearchParams(location.search);
+  var selectedSession = params.get("session");
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(selectedSession || "")) selectedSession = null;
+  var next = returnTarget(params.get("next"));
 
   var setupEl = document.getElementById("setup");
   var authEl = document.getElementById("auth");
   var appEl = document.getElementById("app");
   var authMsg = document.getElementById("auth-msg");
   var appMsg = document.getElementById("app-msg");
+  var retryApp = document.getElementById("retry-app");
   var bookingDialog = document.getElementById("booking-dialog");
   var pendingBooking;
   var cancellationWindow = 2 * 60 * 60 * 1000;
+
+  function returnTarget(value) {
+    if (value === "admin.html") return value;
+    if (!value || !value.startsWith("order.html?")) return "";
+    var pack = new URLSearchParams(value.slice("order.html?".length)).get("pack");
+    return pack ? "order.html?pack=" + encodeURIComponent(pack) : "";
+  }
+
+  function confirmationUrl() {
+    var url = new URL("cabinet.html", location.href);
+    if (selectedSession) url.searchParams.set("session", selectedSession);
+    if (next) url.searchParams.set("next", next);
+    return url.href;
+  }
+
+  function openCabinet() {
+    if (next) {
+      location.replace(next);
+      return;
+    }
+    show("app");
+    loadApp();
+  }
 
   function show(el) {
     setupEl.hidden = el !== "setup";
@@ -37,7 +63,7 @@
     if (m.indexOf("too late to cancel") !== -1) return "До встречи осталось 2 часа или меньше. Отмена закрыта.";
     if (m.indexOf("no seats") !== -1) return "Мест на этот созвон уже нет";
     if (m.indexOf("session unavailable") !== -1) return "Этот созвон недоступен";
-    if (m.indexOf("email not confirmed") !== -1) return "Подтверди почту, чтобы получить бесплатное занятие";
+    if (err?.code === "email_not_confirmed" || /email not confirmed/i.test(m)) return "Подтверди почту по ссылке из письма.";
     if (m.indexOf("Invalid login") !== -1) return "Неверная почта или пароль";
     if (m.indexOf("User already registered") !== -1) return "Такой email уже зарегистрирован";
     return m;
@@ -75,6 +101,7 @@
 
   async function loadApp() {
     var gen = ++loadGen;
+    retryApp.hidden = true;
     setMsg(appMsg, "Загружаю…", false);
     try {
       var uid = user.id;
@@ -196,7 +223,7 @@
         deadlineNote.className = "muted";
         btn.disabled = Date.now() >= deadline;
         deadlineNote.textContent = btn.disabled ? "Отмена закрыта." :
-          "Отменить с возвратом занятия можно до " + LesichiSchedule.deadline(new Date(deadline), profile.timezone) + ".";
+          "Отменить можно до " + LesichiSchedule.deadline(new Date(deadline), profile.timezone) + ".";
         row.firstElementChild.appendChild(deadlineNote);
         btn.addEventListener("click", function () {
           if (Date.now() >= deadline) {
@@ -215,11 +242,17 @@
       }
       if (gen === loadGen) setMsg(appMsg, "", false);
     } catch (e) {
-      if (gen === loadGen) setMsg(appMsg, mapError(e), true);
+      if (gen === loadGen) {
+        setMsg(appMsg, mapError(e), true);
+        retryApp.hidden = false;
+      }
       return false;
     }
     return true;
   }
+
+  retryApp.addEventListener("click", loadApp);
+  document.getElementById("retry-setup").addEventListener("click", function () { location.reload(); });
 
   function escapeHtml(v) {
     return String(v == null ? "" : v)
@@ -258,7 +291,7 @@
       var res = await withTimeout(sb.rpc("cancel_booking", { p_booking_id: id }), 12000);
       var ok = await loadApp();
       if (res.error) setMsg(appMsg, mapError(res.error), true);
-      else if (ok) setMsg(appMsg, "Запись отменена, занятие вернулось на баланс.", false);
+      else if (ok) setMsg(appMsg, "Запись отменена. Баланс обновлён.", false);
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = "Отменить"; }
       setMsg(appMsg, mapError(e), true);
@@ -278,39 +311,38 @@
 
   document.getElementById("auth-form").addEventListener("submit", async function (e) {
     e.preventDefault();
-    setMsg(authMsg, "", false);
+    var submit = document.getElementById("auth-submit");
+    if (submit.disabled) return;
+    submit.disabled = true;
+    setMsg(authMsg, "Подожди…", false);
     var email = document.getElementById("email").value.trim();
     var password = document.getElementById("password").value;
     var mode = document.getElementById("auth-mode").value;
-    var res;
-    if (mode === "register") {
-      res = await sb.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: { full_name: document.getElementById("reg-name").value.trim() },
-          emailRedirectTo: new URL(selectedSession ? "cabinet.html?session=" + selectedSession : "cabinet.html", location.href).href
-        }
-      });
-    } else {
-      res = await sb.auth.signInWithPassword({ email: email, password: password });
+    try {
+      var res = mode === "register"
+        ? await sb.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: { full_name: document.getElementById("reg-name").value.trim() },
+            emailRedirectTo: confirmationUrl()
+          }
+        })
+        : await sb.auth.signInWithPassword({ email: email, password: password });
+      if (res.error) throw res.error;
+      if (mode === "register" && !res.data.session) {
+        setMsg(authMsg, "Открой письмо и подтверди email, чтобы продолжить.", false);
+        return;
+      }
+      user = res.data.user || res.data.session?.user;
+      if (!user) throw new Error("Не удалось войти. Попробуй ещё раз.");
+      setMsg(authMsg, "", false);
+      openCabinet();
+    } catch (error) {
+      setMsg(authMsg, mapError(error), true);
+    } finally {
+      submit.disabled = false;
     }
-    if (res.error) {
-      setMsg(authMsg, mapError(res.error), true);
-      return;
-    }
-    if (mode === "register" && res.data && !res.data.session) {
-      setMsg(authMsg, "Аккаунт создан. Если включено подтверждение почты — открой письмо и войди ещё раз.", false);
-      return;
-    }
-    user = res.data.user || (res.data.session && res.data.session.user);
-    var next = new URLSearchParams(location.search).get("next") || "";
-    if (next.indexOf("order.html?pack=") === 0 || next === "admin.html") {
-      location.href = next;
-      return;
-    }
-    show("app");
-    loadApp();
   });
 
   document.getElementById("profile-form").addEventListener("submit", async function (e) {
@@ -344,18 +376,18 @@
     sb = window.supabase.createClient(cfg.url, cfg.anonKey);
     var session = await sb.auth.getSession();
     user = session.data && session.data.session && session.data.session.user;
-    if (user) {
-      var next = new URLSearchParams(location.search).get("next") || "";
-      if (next.indexOf("order.html?pack=") === 0 || next === "admin.html") {
-        location.href = next;
-        return;
-      }
-      show("app");
-      loadApp();
-    } else {
+    if (user) openCabinet();
+    else {
       show("auth");
+      var callbackError = new URLSearchParams(location.hash.slice(1)).get("error_code") || params.get("error_code");
+      if (callbackError === "otp_expired") setMsg(authMsg, "Ссылка из письма устарела или уже использована. Если почта подтверждена, войди в кабинет.", true);
+      else if (callbackError) setMsg(authMsg, "Не удалось подтвердить почту по ссылке. Попробуй войти.", true);
+      else if (session.error) setMsg(authMsg, mapError(session.error), true);
     }
   }
 
-  boot();
+  boot().catch(function (error) {
+    show("auth");
+    setMsg(authMsg, mapError(error), true);
+  });
 })();

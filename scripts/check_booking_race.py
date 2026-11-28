@@ -105,3 +105,32 @@ sql(as_member(FIRST, f"select public.cancel_booking('{booking_id}');"))
 sql(book(SECOND))
 check_state(SECOND, 1, 0)
 print("Two concurrent requests: one booking and one debit. Cancellation returned the seat and the credit.")
+
+ORDER = "30000000-0000-4000-8000-000000000001"
+BILLING_MEETING = "20000000-0000-4000-8000-000000000002"
+sql(f"""
+insert into public.packages (code,title,sessions_count,price_byn)
+  values ('qa-checkout','Test checkout',4,90);
+insert into public.sessions (id,title,starts_at,max_participants)
+  values ('{BILLING_MEETING}','Test refund',now()+interval '1 day',1);
+update public.user_packages set sessions_left = 0 where user_id = '{FIRST}';
+""")
+request = as_member(FIRST, f"select public.create_order('qa-checkout',90,4,'{ORDER}');")
+for _ in range(2):
+    if sql(request).splitlines()[-1] != ORDER:
+        raise RuntimeError("Retry did not return the original order")
+if sql(f"select amount_byn, sessions_count, status from public.payments where id = '{ORDER}';") != "90.00|4|pending":
+    raise RuntimeError("Order did not preserve the agreed price and package")
+sql(f"""
+update public.packages set price_byn = 99, sessions_count = 6 where code = 'qa-checkout';
+update public.payments set status = 'paid' where id = '{ORDER}';
+update public.payments set status = 'paid' where id = '{ORDER}';
+""")
+if sql(f"select sessions_total, sessions_left from public.user_packages where payment_id = '{ORDER}';") != "4|4":
+    raise RuntimeError("Payment did not grant exactly one package with the order's original credits")
+booking_id = sql(as_member(FIRST, f"select public.book_session('{BILLING_MEETING}');")).splitlines()[-1]
+sql(f"update public.payments set status = 'refunded' where id = '{ORDER}';")
+sql(as_member(FIRST, f"select public.cancel_booking('{booking_id}');"))
+if sql(f"select sessions_left from public.user_packages where payment_id = '{ORDER}';") != "0":
+    raise RuntimeError("Cancelling a booking restored credit from a refunded order")
+print("Order retries, original price and quantity, one credit grant, and refund followed by cancellation passed.")

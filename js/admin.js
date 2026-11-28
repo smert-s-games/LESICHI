@@ -150,17 +150,20 @@
       });
     } else if (tab === "bookings") {
       var b = await sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at,status)").order("created_at", { ascending: false });
+      if (b.error) throw b.error;
       panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Созвон</th><th>Статус</th></tr>" +
         (b.data || []).map(function (r) {
           var who = (r.profiles && (r.profiles.full_name || r.profiles.email)) || "";
           var title = (r.sessions && r.sessions.title) || "";
-          return "<tr><td>" + esc(who) + "</td><td>" + esc(title) + "</td><td><select " + (r.sessions && r.sessions.status === "cancelled" ? "disabled " : "") + "data-book='" + r.id + "'>" +
-            ["booked", "cancelled", "attended", "no_show"].map(function (s) {
-              return "<option" + (s === r.status ? " selected" : "") + ">" + s + "</option>";
+          return "<tr><td>" + esc(who) + "</td><td>" + esc(title) + "</td><td><select aria-label='Посещение' " + (r.sessions && r.sessions.status === "cancelled" ? "disabled " : "") + "data-book='" + esc(r.id) + "'>" +
+            Object.keys(bookingLabels).map(function (s) {
+              return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + bookingLabels[s] + "</option>";
             }).join("") + "</select></td></tr>";
         }).join("") + "</table></div>";
       panel.querySelectorAll("[data-book]").forEach(function (sel) {
-        sel.onchange = function () { sb.rpc("admin_set_booking_status", { p_booking_id: sel.dataset.book, p_status: sel.value }).then(done); };
+        bindStatus(sel, function (status) {
+          return sb.rpc("admin_set_booking_status", { p_booking_id: sel.dataset.book, p_status: status });
+        });
       });
     } else if (tab === "people") {
       var people = await sb.from("profiles").select("id,full_name,email,telegram,level").order("created_at", { ascending: false });
@@ -194,21 +197,39 @@
     } else if (tab === "clients") {
       await renderClients(panel);
     } else if (tab === "payments") {
-      var pay = await sb.from("payments").select("id,amount_byn,status,provider,created_at,profiles(email),packages(title)").order("created_at", { ascending: false });
-      panel.innerHTML = "<p class='muted'>Статус paid автоматически добавляет занятия пользователю (один раз). refunded и failed — снимают их.</p>" +
-        "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Сумма</th><th>Статус</th><th>Когда</th></tr>" +
+      var pay = await sb.from("payments").select("id,amount_byn,sessions_count,status,created_at,profiles(email),packages(title)").order("created_at", { ascending: false });
+      if (pay.error) throw pay.error;
+      panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Занятий в заказе</th><th>Сумма</th><th>Статус</th><th>Дата заказа</th></tr>" +
         (pay.data || []).map(function (r) {
-          return "<tr><td>" + esc(r.profiles && r.profiles.email) + "</td><td>" + esc(r.packages && r.packages.title) + "</td><td>" + esc(r.amount_byn) + " BYN</td><td><select data-pay='" + esc(r.id) + "'>" +
-            ["pending", "paid", "failed", "refunded"].map(function (s) {
-              return "<option" + (s === r.status ? " selected" : "") + ">" + s + "</option>";
-            }).join("") + "</select></td><td>" + esc(new Date(r.created_at).toLocaleString("ru-RU")) + "</td></tr>";
+          return "<tr><td>" + esc(r.profiles?.email) + "</td><td>" + esc(r.packages?.title) + "</td><td>" + esc(r.sessions_count ?? "—") +
+            "</td><td>" + esc(r.amount_byn) + " BYN</td><td><select data-pay='" + esc(r.id) + "' aria-label='Статус оплаты'>" +
+            Object.keys(paymentLabels).map(function (s) {
+              return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + paymentLabels[s] + "</option>";
+            }).join("") + "</select></td><td>" + esc(crmDate(r.created_at)) + "</td></tr>";
         }).join("") + "</table></div>";
       panel.querySelectorAll("[data-pay]").forEach(function (sel) {
-        sel.onchange = function () {
-          sb.from("payments").update({ status: sel.value }).eq("id", sel.dataset.pay).then(done);
-        };
+        bindStatus(sel, function (status) {
+          return sb.from("payments").update({ status: status }).eq("id", sel.dataset.pay).select("id").single();
+        });
       });
     }
+  }
+
+  function bindStatus(select, save) {
+    var previous = select.value;
+    select.onchange = async function () {
+      select.disabled = true;
+      try {
+        var result = await save(select.value);
+        if (result.error) throw result.error;
+        done(result);
+      } catch (error) {
+        select.value = previous;
+        msg(error.message || "Статус не сохранился. Попробуй ещё раз.", true);
+      } finally {
+        select.disabled = false;
+      }
+    };
   }
 
   async function addLead(event) {

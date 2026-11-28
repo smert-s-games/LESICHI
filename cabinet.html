@@ -28,7 +28,7 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/cabinet.js?v=2"></script>
+<script defer src="js/cabinet.js?v=3"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -56,8 +56,8 @@
     </div>
 
     <div id="setup" class="card" hidden>
-      <h2>Нужна база Supabase</h2>
-      <p class="muted" style="margin-top:8px">Создай проект на supabase.com, выполни <strong>supabase/schema.sql</strong> в SQL Editor и впиши URL и anon key в <strong>js/config.js</strong>. В Auth выключи подтверждение почты, если хочешь входить сразу. Site URL: адрес этой страницы.</p>
+      <h2>Кабинет временно недоступен</h2>
+      <button class="btn ghost" id="retry-setup" type="button">Обновить страницу</button>
     </div>
 
     <div id="auth" class="card" hidden>
@@ -75,7 +75,7 @@
         <input id="email" type="email" required autocomplete="email">
         <label for="password">Пароль</label>
         <input id="password" type="password" required minlength="6" autocomplete="current-password">
-        <p id="auth-msg" class="muted" style="margin-top:10px"></p>
+        <p id="auth-msg" class="muted" role="status" style="margin-top:10px"></p>
         <p style="margin-top:16px"><button class="btn" id="auth-submit" type="submit">Войти</button></p>
       </form>
     </div>
@@ -93,6 +93,7 @@
         </div>
       </div>
       <p id="app-msg" class="muted" role="status"></p>
+      <button id="retry-app" class="btn ghost" type="button" hidden>Повторить загрузку</button>
       <div class="grid-2">
         <form id="profile-form" class="card form-fields">
           <h2>Профиль</h2>
