@@ -15,6 +15,11 @@
   var renderVersion = 0;
   var clientPage = 0;
   var clientPageSize = 30;
+  var historyPageSize = 10;
+  var bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл", cancelled: "Запись отменена" };
+  var paymentLabels = { pending: "Ожидает оплаты", paid: "Оплачено", failed: "Не прошло", refunded: "Возвращено" };
+  var leadLabels = { new: "Новая заявка", contacted: "Связались", converted: "Перешёл в CRM", closed: "Закрыта" };
+  var levelLabels = { unknown: "Не указан", beginner: "Начальный", intermediate: "Средний", advanced: "Уверенный" };
   var clientStages = {
     registered: "Зарегистрирован",
     new: "Новая заявка",
@@ -174,11 +179,12 @@
         '<input name="lead_name" aria-label="Имя" placeholder="Имя" maxlength="100">' +
         '<input name="contact" aria-label="Email или Telegram" placeholder="Email или Telegram" maxlength="200" required>' +
         '<button class="btn primary" type="submit">Добавить заявку</button></form>' +
-        "<div class='card'><table><tr><th>Имя</th><th>Контакт</th><th>Текст</th><th>Статус</th></tr>" +
+        "<div class='card'><table><tr><th>Имя</th><th>Контакт</th><th>Дата заявки</th><th>Текст</th><th>Статус</th></tr>" +
         (leads.data || []).map(function (r) {
-          return "<tr><td>" + esc(r.name) + "</td><td>" + esc(r.contact) + "</td><td>" + esc(r.message) + "</td><td><select data-lead='" + r.id + "'>" +
-            ["new", "contacted", "converted", "closed"].map(function (s) {
-              return "<option" + (s === r.status ? " selected" : "") + ">" + s + "</option>";
+          return "<tr><td>" + esc(r.name) + "</td><td>" + esc(r.contact) + "</td><td>" + esc(crmDate(r.created_at)) +
+            "</td><td>" + esc(r.message) + "</td><td><select data-lead='" + esc(r.id) + "' aria-label='Статус заявки'>" +
+            Object.keys(leadLabels).map(function (s) {
+              return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + leadLabels[s] + "</option>";
             }).join("") + "</select></td></tr>";
         }).join("") + "</table></div>";
       panel.querySelector("#add-lead").onsubmit = addLead;
@@ -251,6 +257,13 @@
       (clients.data.length > clientPageSize ? '<button class="btn ghost" type="button" data-client-page="1">Дальше</button>' : '') + '</div>';
 
     panel.querySelectorAll("form[data-crm-profile]").forEach(function (form) { form.onsubmit = saveClient; });
+    panel.querySelectorAll("details[data-crm-detail]").forEach(function (details) {
+      details.ontoggle = function () {
+        if (!details.open) return;
+        details.ontoggle = null;
+        loadClientDetails(details);
+      };
+    });
     panel.querySelectorAll("[data-client-page]").forEach(function (button) {
       button.onclick = function () { clientPage += Number(button.dataset.clientPage); render(); };
     });
@@ -259,9 +272,6 @@
   function clientCard(client, availableLeads) {
     var profileId = esc(client.profile_id);
     var override = client.stage_override;
-    var bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл", cancelled: "Отменено" };
-    var paymentLabels = { pending: "Ожидает оплаты", paid: "Оплачено", failed: "Не прошло", refunded: "Возвращено" };
-    var levelLabels = { unknown: "Не указан", beginner: "Начальный", intermediate: "Средний", advanced: "Уверенный" };
     var trial = client.trial_status ? [client.trial_title, client.trial_speaker, bookingLabels[client.trial_status]].filter(Boolean).join(" · ") : "—";
     var payment = client.payment_status ? [client.package_title, client.amount_byn + " BYN", paymentLabels[client.payment_status]].filter(Boolean).join(" · ") : "—";
     var stageOptions = Object.keys(clientStages).map(function (value) {
@@ -272,7 +282,7 @@
     var emptyLeadLabel = client.lead_id ? "Отвязать заявку" : (availableLeads ? "Выбрать заявку" : "Нет свободных заявок");
     return '<article class="card"><h2>' + esc(client.full_name || client.email || "Без имени") + '</h2>' +
       '<p class="muted">' + esc([client.email, client.telegram, levelLabels[client.level] || client.level].filter(Boolean).join(" · ")) + '</p>' +
-      '<dl class="crm-facts"><div><dt>Дата заявки</dt><dd>' + esc(client.lead_created_at ? new Date(client.lead_created_at).toLocaleDateString("ru-RU") : "—") + '</dd></div>' +
+      '<dl class="crm-facts"><div><dt>Дата заявки</dt><dd>' + esc(crmDate(client.lead_created_at)) + '</dd></div>' +
       '<div><dt>Последнее пробное</dt><dd>' + esc(trial) + '</dd></div>' +
       '<div><dt>Последний заказ</dt><dd>' + esc(payment) + '</dd></div></dl>' +
       '<form class="rowform crm-form" data-crm-profile="' + profileId + '">' +
@@ -280,7 +290,126 @@
       '<option value="">' + emptyLeadLabel + '</option>' + linkedLead + availableLeads + '</select></div>' +
       '<div><label for="stage-' + profileId + '">Этап</label><select class="crm-select" id="stage-' + profileId + '" name="stage">' +
       '<option value="">Авто · ' + esc(clientStages[client.suggested_stage]) + '</option>' + stageOptions + '</select></div>' +
-      '<button class="btn primary" type="submit">Сохранить</button></form></article>';
+      '<button class="btn primary" type="submit">Сохранить</button></form>' +
+      '<details class="crm-details" data-crm-detail="' + profileId + '"><summary>Карточка клиента</summary>' +
+      '<div class="crm-details-body"><section data-history="packs"><h3>Доступные пакеты</h3></section>' +
+      '<section data-history="payments"><h3>История оплат</h3></section>' +
+      '<section data-history="bookings"><h3>История посещений</h3></section></div>' +
+      '<form class="crm-feedback"><label for="feedback-' + profileId + '">Обратная связь</label>' +
+      '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
+      '<p class="muted" role="status"></p><button type="submit" class="btn" disabled>Сохранить обратную связь</button></form>' +
+      '</details></article>';
+  }
+
+  function crmDate(value) {
+    return value ? new Date(value).toLocaleDateString("ru-RU", { timeZone: "Europe/Minsk" }) : "—";
+  }
+
+  function historyEntry(title, details) {
+    return '<li><strong>' + esc(title) + '</strong><p class="muted">' + esc(details.filter(Boolean).join(" · ")) + '</p></li>';
+  }
+
+  function clientHistory(section, query, entry, emptyLabel) {
+    section.insertAdjacentHTML("beforeend", '<ul class="crm-history"></ul><p class="muted" role="status"></p>' +
+      '<button class="btn ghost" type="button" hidden>Показать ещё</button>');
+    var list = section.querySelector("ul");
+    var status = section.querySelector('[role="status"]');
+    var button = section.querySelector("button");
+    var offset = 0;
+
+    async function more() {
+      button.disabled = true;
+      status.textContent = "Загрузка…";
+      try {
+        var result = await query().order("created_at", { ascending: false }).order("id", { ascending: false })
+          .range(offset, offset + historyPageSize);
+        if (result.error) throw result.error;
+        var rows = result.data.slice(0, historyPageSize);
+        list.insertAdjacentHTML("beforeend", rows.map(entry).join(""));
+        offset += rows.length;
+        status.textContent = offset ? "" : emptyLabel;
+        button.textContent = "Показать ещё";
+        button.hidden = result.data.length <= historyPageSize;
+      } catch {
+        status.textContent = "Не удалось загрузить данные.";
+        button.textContent = "Повторить загрузку";
+        button.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+    button.onclick = more;
+    more();
+  }
+
+  function loadClientDetails(details) {
+    var uid = details.dataset.crmDetail;
+    var now = new Date().toISOString();
+    clientHistory(details.querySelector('[data-history="packs"]'),
+      function () { return sb.from("user_packages").select("sessions_total,sessions_left,expires_at,packages(title)")
+        .eq("user_id", uid).eq("source", "purchase").gt("sessions_left", 0).or("expires_at.is.null,expires_at.gt." + now); },
+      function (pack) { return historyEntry(pack.packages?.title || "Пакет", [
+        "Доступно " + pack.sessions_left + " из " + pack.sessions_total,
+        pack.expires_at ? "До " + crmDate(pack.expires_at) : ""
+      ]); }, "Нет оплаченных пакетов с доступными занятиями.");
+    clientHistory(details.querySelector('[data-history="payments"]'),
+      function () { return sb.from("payments").select("amount_byn,currency,status,created_at,paid_at,packages(title)").eq("user_id", uid); },
+      function (payment) { return historyEntry(payment.packages?.title || "Пакет", [
+        payment.amount_byn + " " + (payment.currency || "BYN"), paymentLabels[payment.status] || payment.status,
+        "Заказ " + crmDate(payment.created_at), payment.paid_at ? "Оплата " + crmDate(payment.paid_at) : ""
+      ]); }, "Заказов пока нет.");
+    clientHistory(details.querySelector('[data-history="bookings"]'),
+      function () { return sb.from("bookings").select("status,sessions(title,starts_at,speaker_name,status),user_packages(source)").eq("user_id", uid); },
+      function (booking) {
+        var session = booking.sessions;
+        return historyEntry(session?.title || "Встреча", [
+          crmDate(session?.starts_at), session?.speaker_name || "Спикер не указан",
+          booking.user_packages?.source === "welcome" ? "Пробное" : "",
+          session?.status === "cancelled" ? "Встреча отменена клубом" : bookingLabels[booking.status] || booking.status
+        ]);
+      }, "Записей на встречи пока нет.");
+    loadClientFeedback(details.querySelector("form"), uid);
+  }
+
+  async function loadClientFeedback(form, uid) {
+    var field = form.elements.feedback;
+    var status = form.querySelector('[role="status"]');
+    var button = form.querySelector("button");
+    button.disabled = true;
+    status.textContent = "Загрузка…";
+    try {
+      var result = await sb.from("crm_clients").select("feedback").eq("profile_id", uid).maybeSingle();
+      if (result.error) throw result.error;
+      field.value = result.data?.feedback || "";
+      field.disabled = false;
+      status.textContent = "";
+      button.textContent = "Сохранить обратную связь";
+      button.type = "submit";
+      button.onclick = null;
+      form.onsubmit = async function (event) {
+        event.preventDefault();
+        button.disabled = true;
+        var feedback = field.value;
+        field.disabled = true;
+        try {
+          var save = await sb.from("crm_clients").upsert({ profile_id: uid, feedback: feedback }, { onConflict: "profile_id" });
+          if (save.error) throw save.error;
+          status.textContent = "Обратная связь сохранена.";
+        } catch {
+          status.textContent = "Не удалось сохранить обратную связь. Попробуй ещё раз.";
+        } finally {
+          button.disabled = false;
+          field.disabled = false;
+        }
+      };
+    } catch {
+      status.textContent = "Не удалось загрузить обратную связь.";
+      button.type = "button";
+      button.textContent = "Повторить загрузку";
+      button.onclick = function () { loadClientFeedback(form, uid); };
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function saveClient(event) {

@@ -65,13 +65,25 @@ th { background: var(--purple-soft); }
   .crm-select option::checkmark { color: var(--purple); }
 }
 .crm-pages { display: flex; gap: 8px; }
+.crm-details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.crm-details-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; margin-top: 14px; }
+.crm-details-body > section { min-width: 0; overflow-wrap: anywhere; }
+.crm-details-body h3 { margin-bottom: 6px; }
+.crm-history { padding: 0; list-style: none; }
+.crm-history li { padding-block: 8px; border-bottom: 1px solid var(--line); }
+.crm-history li:last-child { margin-bottom: 8px; }
+.crm-feedback { display: grid; gap: 8px; }
+.crm-feedback:not(:first-child) { margin-top: 14px; }
+.crm-feedback textarea { width: 100%; min-height: 94px; resize: vertical; }
+.crm-feedback .btn { justify-self: start; }
+.crm-details [role=status]:empty { display: none; }
 .err { color: #b42318; }
 </style>
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/admin.js?v=2"></script>
+<script defer src="js/admin.js?v=3"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
