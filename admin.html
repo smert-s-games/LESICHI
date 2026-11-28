@@ -4,11 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
 <title>Админка — Lesichi</title>
-<link rel="icon" href="image/site/icon2.png" type="image/png">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&amp;display=swap" rel="stylesheet">
+<link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
 <style>
 .session-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); margin-block:16px; }
@@ -70,13 +68,17 @@ th { background: var(--purple-soft); }
 .err { color: #b42318; }
 </style>
 <meta name="theme-color" content="#dfd3f8">
+<script defer src="js/vendor/supabase-2.119.0.min.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/schedule.js"></script>
+<script defer src="js/admin.js?v=2"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
 <nav class="site-nav" aria-label="Основное меню">
   <div class="nav-inner">
     <a href="index.html" class="logo" aria-label="LESICHI — главная">
-      <span class="logo-mark"><img src="image/site/hero-fox-print.webp" alt=""></span>
+      <span class="logo-mark"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></span>
       <span>LESICHI</span>
     </a>
     <div class="nav-links">
@@ -118,9 +120,5 @@ th { background: var(--purple-soft); }
     <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
   </div>
 </footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script src="js/config.js"></script>
-<script src="js/schedule.js"></script>
-<script src="js/admin.js"></script>
 </body>
 </html>

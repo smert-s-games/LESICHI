@@ -48,6 +48,7 @@
   }
 
   var loadGen = 0;
+  var welcomeCheckedFor;
 
   function withTimeout(promise, ms) {
     return new Promise(function (resolve, reject) {
@@ -56,14 +57,46 @@
     });
   }
 
+  async function loadBalance(uid, nowIso) {
+    var welcomeHint = "";
+    if (welcomeCheckedFor !== uid) {
+      try {
+        var welcome = await withTimeout(sb.rpc("claim_welcome_session"), 5000);
+        if (welcome.error) welcomeHint = mapError(welcome.error);
+        else if (user?.id === uid) welcomeCheckedFor = uid;
+      } catch { /* Balance remains available if the welcome request fails. */ }
+    }
+    var packs = await withTimeout(sb.from("user_packages").select("sessions_left").eq("user_id", uid)
+      .or("expires_at.is.null,expires_at.gt." + nowIso), 12000);
+    if (packs.error) throw packs.error;
+    var left = (packs.data || []).reduce(function (total, pack) { return total + pack.sessions_left; }, 0);
+    return { left: left, welcomeHint: welcomeHint };
+  }
+
   async function loadApp() {
     var gen = ++loadGen;
     setMsg(appMsg, "Загружаю…", false);
     try {
       var uid = user.id;
-      var profileRes = await withTimeout(sb.from("profiles").select("*").eq("id", uid).maybeSingle(), 12000);
+      var nowIso = new Date().toISOString();
+      var [profileRes, balance, admin, sessions, mine, linkRes] = await Promise.all([
+        withTimeout(sb.from("profiles").select("full_name,telegram,level,timezone").eq("id", uid).maybeSingle(), 12000),
+        loadBalance(uid, nowIso),
+        withTimeout(sb.from("admin_users").select("user_id").eq("user_id", uid).maybeSingle(), 5000)
+          .catch(function () { return { data: null }; }),
+        withTimeout(sb.from("sessions_with_seats")
+          .select("id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status")
+          .gte("starts_at", nowIso).in("status", ["open", "full"]).order("starts_at", { ascending: true }), 12000),
+        withTimeout(sb.from("bookings")
+          .select("id,status,session_id,sessions(title,room,speaker_name,level,starts_at,duration_min,max_participants,status)")
+          .eq("user_id", uid).order("created_at", { ascending: false }), 12000),
+        withTimeout(sb.from("session_links").select("session_id,zoom_url"), 5000)
+          .catch(function (error) { return { error: error }; })
+      ]);
       if (gen !== loadGen) return;
       if (profileRes.error) throw profileRes.error;
+      if (sessions.error) throw sessions.error;
+      if (mine.error) throw mine.error;
       var profile = profileRes.data || {
         full_name: "",
         telegram: "",
@@ -77,49 +110,17 @@
       document.getElementById("f-tz").value = profile.timezone || "Europe/Minsk";
       document.getElementById("who").textContent = profile.full_name || user.email;
 
-      // Бесплатное занятие: один раз на почту и только после подтверждения email
-      var welcomeHint = "";
-      try {
-        var wl = await withTimeout(sb.rpc("claim_welcome_session"), 12000);
-        if (gen !== loadGen) return;
-        if (wl.error) welcomeHint = mapError(wl.error);
-      } catch (e) { /* не критично, баланс загрузится ниже */ }
-
-      var nowIso = new Date().toISOString();
-      var packs = await withTimeout(sb.from("user_packages").select("sessions_left").eq("user_id", uid)
-        .or("expires_at.is.null,expires_at.gt." + nowIso), 12000);
-      if (gen !== loadGen) return;
-      if (packs.error) throw packs.error;
-      var left = 0;
-      (packs.data || []).forEach(function (p) { left += p.sessions_left || 0; });
+      var left = balance.left;
+      var welcomeHint = balance.welcomeHint;
       document.getElementById("balance").textContent = String(left);
       document.getElementById("no-credit").hidden = left > 0;
-      var admin = await withTimeout(sb.from("admin_users").select("user_id").eq("user_id", uid).maybeSingle(), 12000);
-      var link = document.getElementById("admin-link");
-      if (link && admin.data) link.hidden = false;
-
-      var sessions = await withTimeout(sb.from("sessions_with_seats")
-        .select("id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status")
-        .gte("starts_at", nowIso)
-        .in("status", ["open", "full"])
-        .order("starts_at", { ascending: true }), 12000);
-      if (gen !== loadGen) return;
-      if (sessions.error) throw sessions.error;
-
-      var mine = await withTimeout(sb.from("bookings")
-        .select("id, status, session_id, sessions(title,room,speaker_name,level,starts_at,duration_min,max_participants,status)")
-        .eq("user_id", uid)
-        .order("created_at", { ascending: false }), 12000);
-      if (gen !== loadGen) return;
-      if (mine.error) throw mine.error;
+      document.getElementById("admin-link").hidden = !admin.data;
 
       var bookedIds = {};
       (mine.data || []).forEach(function (b) { if (b.status === "booked") bookedIds[b.session_id] = true; });
 
       // Zoom-ссылки отдаются только тем, кто записан (RLS на session_links)
       var links = {};
-      var linkRes = await withTimeout(sb.from("session_links").select("session_id, zoom_url"), 12000);
-      if (gen !== loadGen) return;
       (linkRes.data || []).forEach(function (l) { links[l.session_id] = l.zoom_url; });
 
       var list = document.getElementById("sessions");
@@ -330,6 +331,8 @@
   document.getElementById("logout").addEventListener("click", async function () {
     await sb.auth.signOut();
     user = null;
+    welcomeCheckedFor = null;
+    loadGen += 1;
     show("auth");
   });
 

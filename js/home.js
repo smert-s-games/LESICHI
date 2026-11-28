@@ -1,20 +1,17 @@
 (function () {
-  var cfg = window.LESICHI_SUPABASE || {};
-  if (!cfg.url || !window.supabase) return;
-  var sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+  var api = window.LesichiPublicData;
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  sb.from("speakers").select("name,origin,bio,topic").eq("is_active", true)
-    .then(function (res) {
-      if (res.error) return fillSpeakersFromSessions();
-      var people = (res.data || []).map(function (p) {
+  api?.read("speakers", { select: "name,origin,bio,topic", is_active: "eq.true" })
+    .then(function (rows) {
+      var people = rows.map(function (p) {
         return { name: p.name, room: p.origin || p.topic || "", bio: p.bio || "" };
       });
       if (!people.length) return fillSpeakersFromSessions();
       showSpeakers(people);
-    });
+    }).catch(function () { return fillSpeakersFromSessions(); });
 
   function showSpeakers(people) {
     var box = document.getElementById("speaker-list");
@@ -36,25 +33,30 @@
   }
 
   function fillSpeakersFromSessions() {
-    sb.from("sessions").select("speaker_name,room").not("speaker_name", "is", null).then(function (res) {
-      if (!res.data) return;
-      var seen = {};
+    return api.read("sessions", { select: "speaker_name,room", speaker_name: "not.is.null" }).then(function (rows) {
+      var seen = new Set();
       var people = [];
-      res.data.forEach(function (row) {
+      rows.forEach(function (row) {
         var name = (row.speaker_name || "").trim();
-        if (!name || seen[name.toLowerCase()]) return;
-        seen[name.toLowerCase()] = true;
+        if (!name || seen.has(name.toLowerCase())) return;
+        seen.add(name.toLowerCase());
         people.push({ name: name, room: row.room || "", bio: "" });
       });
       showSpeakers(people);
-    });
+    }).catch(function () { /* The page can still show its static club information. */ });
   }
 
-  sb.from("packages").select("code,title,sessions_count,price_byn").eq("is_active", true).order("price_byn")
-    .then(function (res) {
-      var box = document.getElementById("price-list");
-      if (!box || !res.data || !res.data.length) return;
-      box.innerHTML = res.data.map(function (p, i) {
+  var box = document.getElementById("price-list");
+  async function loadPrices() {
+    try {
+      var prices = await api.read("packages", {
+        select: "code,title,sessions_count,price_byn", is_active: "eq.true", order: "price_byn"
+      });
+      if (!prices.length) {
+        box.textContent = "Доступных пакетов пока нет.";
+        return;
+      }
+      box.innerHTML = prices.map(function (p, i) {
         var hot = i === 1;
         return '<div class="price-card reveal visible' + (hot ? " hot" : "") + '">' +
           (hot ? '<div class="badge">Оптимально</div>' : "") +
@@ -64,5 +66,13 @@
           '" class="btn' + (hot ? "" : " btn-ghost") + '" style="width:100%;justify-content:center">' +
           (hot ? "Взять" : "Выбрать") + "</a></div>";
       }).join("");
-    });
+    } catch {
+      box.innerHTML = '<p>Не удалось загрузить тарифы. <button type="button" class="btn btn-ghost">Повторить</button></p>';
+      box.querySelector("button").addEventListener("click", function () {
+        box.textContent = "Загружаем тарифы…";
+        loadPrices();
+      });
+    }
+  }
+  loadPrices();
 })();

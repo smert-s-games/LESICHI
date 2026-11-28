@@ -59,9 +59,11 @@
 
   async function renderTab(panel, tab) {
     if (tab === "sessions") {
-      var rows = await sb.from("sessions").select("*").order("starts_at", { ascending: false });
-      var booked = await sb.from("bookings").select("session_id,status,profiles(full_name,email,telegram)").eq("status", "booked");
-      var linkRes = await sb.from("session_links").select("session_id,zoom_url");
+      var [rows, booked, linkRes] = await Promise.all([
+        sb.from("sessions").select("*").order("starts_at", { ascending: false }),
+        sb.from("bookings").select("session_id,profiles(full_name,email,telegram)").eq("status", "booked"),
+        sb.from("session_links").select("session_id,zoom_url")
+      ]);
       if (rows.error || booked.error || linkRes.error) throw Error("schedule load failed");
       var zoomBy = {};
       (linkRes.data || []).forEach(function (l) { zoomBy[l.session_id] = l.zoom_url; });

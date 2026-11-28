@@ -64,9 +64,11 @@
     }
 
     // Цена и состав берутся из базы, чтобы совпадать с тем, что спишет сервер
-    var packRes = await sb.from("packages")
-      .select("code,title,sessions_count,price_byn")
-      .eq("code", key).eq("is_active", true).maybeSingle();
+    var [packRes, profile] = await Promise.all([
+      sb.from("packages").select("code,title,sessions_count,price_byn")
+        .eq("code", key).eq("is_active", true).maybeSingle(),
+      sb.from("profiles").select("full_name,email,telegram").eq("id", user.id).maybeSingle()
+    ]);
     if (packRes.error) { showGateError(); return; }
     pack = packRes.data;
     var gate = document.getElementById("gate");
@@ -79,7 +81,6 @@
     document.getElementById("pack-meta").textContent =
       pack.sessions_count + " " + plural(pack.sessions_count) + " по 60 минут · группа до 6";
 
-    var profile = await sb.from("profiles").select("full_name,email,telegram").eq("id", user.id).maybeSingle();
     var p = profile.data || {};
     document.getElementById("name").value = p.full_name || "";
     var email = document.getElementById("email");

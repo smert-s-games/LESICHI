@@ -2,8 +2,6 @@
   const list = document.getElementById("meet-list");
   const level = document.getElementById("meet-level");
   const retry = document.getElementById("meet-retry");
-  const config = window.LESICHI_SUPABASE || {};
-  const client = config.url && window.supabase && window.supabase.createClient(config.url, config.anonKey);
   let meetings = [];
 
   function card(meeting) {
@@ -52,18 +50,19 @@
     retry.hidden = true;
     level.disabled = true;
     try {
-      if (!client) throw Error("unavailable");
       const since = new Date().toISOString();
       const pageSize = 200;
       meetings = [];
       let page;
       do {
-        const result = await client.from("sessions_with_seats")
-          .select("id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status")
-          .in("status", ["open", "full"]).gte("starts_at", since)
-          .order("starts_at").order("id").range(meetings.length, meetings.length + pageSize - 1);
-        if (result.error) throw result.error;
-        page = result.data;
+        page = await LesichiPublicData.read("sessions_with_seats", {
+          select: "id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status",
+          status: "in.(open,full)",
+          starts_at: "gte." + since,
+          order: "starts_at.asc,id.asc",
+          offset: meetings.length,
+          limit: pageSize
+        });
         meetings.push(...page);
       } while (page.length === pageSize);
       level.replaceChildren(new Option("Все уровни", ""));
@@ -78,6 +77,6 @@
   }
 
   level.addEventListener("change", render);
-  retry.addEventListener("click", () => client ? load() : location.reload());
+  retry.addEventListener("click", () => window.LesichiPublicData ? load() : location.reload());
   load();
 })();

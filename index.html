@@ -17,15 +17,11 @@
 <meta property="og:image:alt" content="Лесик — лис-талисман Lesichi и слоган Speak More, Live More">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dfd3f8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
-<link rel="preload" as="image" href="image/site/hero-fox-print.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" imagesrcset="image/site/hero-fox-420.webp 420w, image/site/hero-fox-640.webp 640w, image/site/hero-fox-print.webp 1100w" imagesizes="(max-width: 500px) 74vw, (max-width: 700px) 370px, (max-width: 1330px) 39vw, 520px" type="image/webp" fetchpriority="high">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/site/icon2.png", "email": "hello@lesichi.club", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://t.me/lesichi", "https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
 <title>Lesichi — speaking club онлайн: говори с иностранцами</title>
-<link rel="icon" href="image/site/icon2.png" type="image/png">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&amp;display=swap" rel="stylesheet">
+<link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
 <style>
 html{scroll-behavior:smooth}
@@ -103,6 +99,11 @@ section{padding:44px 0;scroll-margin-top:12px}
 @media(max-width:480px){.contacts-grid{grid-template-columns:1fr 1fr;gap:10px}}
 </style>
 <link rel="stylesheet" href="css/masthead.css">
+<script defer src="js/config.js"></script>
+<script defer src="js/public-data.js"></script>
+<script defer src="js/schedule.js"></script>
+<script defer src="js/public-schedule.js?v=2"></script>
+<script defer src="js/home.js?v=2"></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -110,7 +111,7 @@ section{padding:44px 0;scroll-margin-top:12px}
 <nav class="site-nav" aria-label="Основное меню">
   <div class="nav-inner">
     <a href="./" class="logo" aria-label="LESICHI — главная">
-      <span class="logo-mark"><img src="image/site/hero-fox-print.webp" alt=""></span>
+      <span class="logo-mark"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></span>
       <span>LESICHI</span>
     </a>
     <div class="nav-links">
@@ -137,7 +138,7 @@ section{padding:44px 0;scroll-margin-top:12px}
       </div>
     </div>
     <div class="hero-art">
-      <img class="hero-fox" fetchpriority="high" decoding="async" width="1100" height="1042" src="image/site/hero-fox-print.webp" alt="Лесик, лис в тёмных очках и худи">
+      <img class="hero-fox" fetchpriority="high" decoding="async" width="1100" height="1042" src="image/site/hero-fox-640.webp" srcset="image/site/hero-fox-420.webp 420w, image/site/hero-fox-640.webp 640w, image/site/hero-fox-print.webp 1100w" sizes="(max-width: 500px) 74vw, (max-width: 700px) 370px, (max-width: 1330px) 39vw, 520px" alt="Лесик, лис в тёмных очках и худи">
     </div>
   </div>
 </section>
@@ -168,7 +169,7 @@ section{padding:44px 0;scroll-margin-top:12px}
 <div class="card speaker reveal reveal-delay-2"><div class="speaker-av s3">👨‍🍳</div><h3>Carlos</h3><div class="from">🇲🇽 Mexico City</div><p>Энергия 200%.</p><div class="tags"><span>Life</span></div></div>
 </div></div></section>
 <section id="lesik"><div class="container"><div class="lesik-block reveal-scale">
-<div class="lesik-emoji"><img loading="lazy" decoding="async" width="1100" height="1042" src="image/site/hero-fox-print.webp" alt=""></div>
+<div class="lesik-emoji"><img loading="lazy" decoding="async" width="320" height="303" src="image/site/hero-fox-320.webp" alt=""></div>
 <div><h2>Лесик — голос клуба</h2>
 <p>Ведёт по комнатам. Не учит — проводит.</p>
 <div class="sticker-row">
@@ -186,11 +187,7 @@ section{padding:44px 0;scroll-margin-top:12px}
 </div></section>
 <section id="pricing"><div class="container">
 <h2 class="section-title reveal">Цены</h2>
-<div class="prices" id="price-list">
-<div class="price-card reveal"><h3>Разовый</h3><div class="price-num">15 <span>BYN</span></div><div class="price-desc">Попробовать</div><a href="order.html?pack=single" class="btn btn-ghost" style="width:100%;justify-content:center">Выбрать</a></div>
-<div class="price-card hot reveal"><div class="badge">Оптимально</div><h3>4 созвона</h3><div class="price-num">50 <span>BYN</span></div><div class="price-desc">Нормальный объём</div><a href="order.html?pack=pack4" class="btn" style="width:100%;justify-content:center">Взять</a></div>
-<div class="price-card reveal"><h3>8 созвонов</h3><div class="price-num">90 <span>BYN</span></div><div class="price-desc">Максимум практики</div><a href="order.html?pack=pack8" class="btn btn-ghost" style="width:100%;justify-content:center">Выбрать</a></div>
-</div>
+<div class="prices" id="price-list" aria-live="polite">Загружаем тарифы…</div>
 <div class="promo reveal"><div><h3>Первый созвон — free</h3><p>Зарегистрируйся и подтверди почту — первое занятие уже на балансе</p></div><a href="#meets" class="btn">Попробовать</a></div>
 </div></section>
 <section id="faq"><div class="container">
@@ -228,10 +225,5 @@ section{padding:44px 0;scroll-margin-top:12px}
 (function(){const bar=document.getElementById('scrollProgress');function onScroll(){const h=document.documentElement;const max=h.scrollHeight-h.clientHeight;if(bar)bar.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';}window.addEventListener('scroll',onScroll,{passive:true});onScroll();})();
 (function(){document.querySelectorAll('.faq-q').forEach(btn=>{btn.addEventListener('click',()=>{const item=btn.parentElement;const open=item.classList.contains('open');document.querySelectorAll('.faq-item.open').forEach(i=>i.classList.remove('open'));if(!open)item.classList.add('open');});});})();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script src="js/config.js"></script>
-<script src="js/schedule.js"></script>
-<script src="js/public-schedule.js"></script>
-<script src="js/home.js"></script>
 </body>
 </html>
