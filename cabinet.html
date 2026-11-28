@@ -13,6 +13,9 @@
 <style>
 #auth { max-width: 570px; }
 #app-msg:empty { display: none; }
+.booking-dialog { margin: auto; width: min(94%, 460px); }
+.booking-dialog::backdrop { background: rgb(36 19 65 / 50%); }
+.booking-dialog p { margin-block: 10px; }
 .head-row, .head-actions, .row { display: flex; align-items: center; gap: 12px; }
 .head-row, .head-actions { flex-wrap: wrap; }
 .head-row, .row { justify-content: space-between; }
@@ -87,7 +90,7 @@
           <button class="btn ghost" id="logout" type="button">Выйти</button>
         </div>
       </div>
-      <p id="app-msg" class="muted"></p>
+      <p id="app-msg" class="muted" role="status"></p>
       <div class="grid-2">
         <form id="profile-form" class="card form-fields">
           <h2>Профиль</h2>
@@ -114,8 +117,18 @@
       </div>
       <div class="card">
         <h2>Ближайшие созвоны</h2>
+        <p id="no-credit" hidden>На балансе нет занятий. <a href="index.html#pricing">Посмотреть пакеты</a></p>
         <div id="sessions"></div>
       </div>
+      <dialog id="booking-dialog" class="card booking-dialog" aria-labelledby="booking-title">
+        <h2 id="booking-title">Подтвердить запись</h2>
+        <p id="booking-description"></p>
+        <p id="booking-cost"></p>
+        <form method="dialog" class="head-actions">
+          <button type="submit" class="btn ghost" value="back" autofocus>Назад</button>
+          <button type="submit" class="btn" value="confirm">Подтвердить запись</button>
+        </form>
+      </dialog>
     </div>
   </main>
 <footer>

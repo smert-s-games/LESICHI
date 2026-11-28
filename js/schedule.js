@@ -1,22 +1,35 @@
 (function () {
   const defaultZone = "Europe/Minsk";
 
-  function details(session, zone = defaultZone) {
-    let formatter;
+  function dateTimeFormat(zone, showSeconds = false) {
     const options = { timeZone: zone || defaultZone, year: "numeric", month: "short",
       day: "numeric", hour: "2-digit", minute: "2-digit" };
+    if (showSeconds) options.second = "2-digit";
     try {
-      formatter = new Intl.DateTimeFormat("ru-RU", options);
+      return new Intl.DateTimeFormat("ru-RU", options);
     } catch {
-      formatter = new Intl.DateTimeFormat("ru-RU", { ...options, timeZone: defaultZone });
+      return new Intl.DateTimeFormat("ru-RU", { ...options, timeZone: defaultZone });
     }
+  }
+
+  function timeZoneLabel(formatter) {
     const tz = formatter.resolvedOptions().timeZone;
+    return tz === defaultZone ? "Минск, UTC+3" : tz;
+  }
+
+  function details(session, zone = defaultZone) {
+    const formatter = dateTimeFormat(zone);
     const start = new Date(session.starts_at);
     const end = new Date(start.getTime() + session.duration_min * 60000);
-    const time = formatter.formatRange(start, end) + " (" + (tz === defaultZone ? "Минск, UTC+3" : tz) + ")";
+    const time = formatter.formatRange(start, end) + " (" + timeZoneLabel(formatter) + ")";
     return [time, session.level || "Уровень уточняется", session.speaker_name || "Спикер уточняется",
       session.room, "Мест в группе: " + session.max_participants].filter(Boolean).join(" · ");
   }
 
-  window.LesichiSchedule = { details };
+  function deadline(date, zone) {
+    const formatter = dateTimeFormat(zone, date.getUTCSeconds() !== 0);
+    return formatter.format(date) + " (" + timeZoneLabel(formatter) + ")";
+  }
+
+  window.LesichiSchedule = { details, deadline };
 })();

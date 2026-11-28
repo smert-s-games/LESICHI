@@ -10,6 +10,9 @@
   var appEl = document.getElementById("app");
   var authMsg = document.getElementById("auth-msg");
   var appMsg = document.getElementById("app-msg");
+  var bookingDialog = document.getElementById("booking-dialog");
+  var pendingBooking;
+  var cancellationWindow = 2 * 60 * 60 * 1000;
 
   function show(el) {
     setupEl.hidden = el !== "setup";
@@ -31,7 +34,7 @@
     if (m.indexOf("already booked") !== -1) return "Ты уже записан на этот созвон";
     if (m.indexOf("no sessions left") !== -1) return "Закончились занятия в пакете";
     if (m.indexOf("already started") !== -1) return "Созвон уже начался";
-    if (m.indexOf("too late to cancel") !== -1) return "Отмена возможна не позднее чем за 2 часа до начала";
+    if (m.indexOf("too late to cancel") !== -1) return "До встречи осталось 2 часа или меньше. Отмена закрыта.";
     if (m.indexOf("no seats") !== -1) return "Мест на этот созвон уже нет";
     if (m.indexOf("session unavailable") !== -1) return "Этот созвон недоступен";
     if (m.indexOf("email not confirmed") !== -1) return "Подтверди почту, чтобы получить бесплатное занятие";
@@ -82,17 +85,19 @@
         if (wl.error) welcomeHint = mapError(wl.error);
       } catch (e) { /* не критично, баланс загрузится ниже */ }
 
-      var packs = await withTimeout(sb.from("user_packages").select("sessions_left, sessions_total, source").eq("user_id", uid), 12000);
+      var nowIso = new Date().toISOString();
+      var packs = await withTimeout(sb.from("user_packages").select("sessions_left").eq("user_id", uid)
+        .or("expires_at.is.null,expires_at.gt." + nowIso), 12000);
       if (gen !== loadGen) return;
       if (packs.error) throw packs.error;
       var left = 0;
       (packs.data || []).forEach(function (p) { left += p.sessions_left || 0; });
       document.getElementById("balance").textContent = String(left);
+      document.getElementById("no-credit").hidden = left > 0;
       var admin = await withTimeout(sb.from("admin_users").select("user_id").eq("user_id", uid).maybeSingle(), 12000);
       var link = document.getElementById("admin-link");
       if (link && admin.data) link.hidden = false;
 
-      var nowIso = new Date().toISOString();
       var sessions = await withTimeout(sb.from("sessions_with_seats")
         .select("id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status")
         .gte("starts_at", nowIso)
@@ -129,8 +134,8 @@
         btn.className = "btn btn-orange";
         btn.type = "button";
         btn.textContent = bookedIds[s.id] ? "Уже записан" : (available ? "Записаться" : "Мест нет");
-        btn.disabled = !!bookedIds[s.id] || !available;
-        btn.addEventListener("click", function () { book(s.id, btn); });
+        btn.disabled = !!bookedIds[s.id] || !available || left < 1;
+        btn.addEventListener("click", function () { confirmBooking(s, profile.timezone, left, btn); });
         row.innerHTML = "<div><strong>" + escapeHtml(s.title) + "</strong><div class='muted'>" +
           escapeHtml(LesichiSchedule.details(s, profile.timezone)) + seats + "</div></div>";
         row.appendChild(btn);
@@ -140,12 +145,12 @@
       if (selectedSession) {
         var selection = document.createElement("p");
         selection.textContent = selected ? "Выбранная встреча: " + selected.title + ". На балансе: " + left + "."
-          : "Выбранная встреча недоступна для записи. Посмотри другие даты ниже.";
+          : "Выбранная встреча недоступна для записи.";
         list.prepend(selection);
         list.scrollIntoView({ block: "nearest" });
       }
-      if (!(sessions.data || []).length && !selectedSession) {
-        list.innerHTML = "<p class='muted'>Ближайших созвонов пока нет.</p>";
+      if (!(sessions.data || []).length) {
+        list.insertAdjacentHTML("beforeend", "<p class='muted'>Ближайших созвонов пока нет. <a href='index.html#contacts'>Узнать о следующих встречах</a></p>");
       }
 
       var my = document.getElementById("bookings");
@@ -185,19 +190,27 @@
         btn.className = "btn ghost";
         btn.type = "button";
         btn.textContent = "Отменить";
-        btn.title = "Отмена возможна не позднее чем за 2 часа до начала";
-        btn.addEventListener("click", function () { cancel(b.id, btn); });
+        var deadline = Date.parse(s.starts_at) - cancellationWindow;
+        var deadlineNote = document.createElement("p");
+        deadlineNote.className = "muted";
+        btn.disabled = Date.now() >= deadline;
+        deadlineNote.textContent = btn.disabled ? "Отмена закрыта." :
+          "Отменить с возвратом занятия можно до " + LesichiSchedule.deadline(new Date(deadline), profile.timezone) + ".";
+        row.firstElementChild.appendChild(deadlineNote);
+        btn.addEventListener("click", function () {
+          if (Date.now() >= deadline) {
+            btn.disabled = true;
+            deadlineNote.textContent = "Отмена закрыта.";
+            return;
+          }
+          cancel(b.id, btn);
+        });
         row.appendChild(btn);
         my.appendChild(row);
       });
       history.parentElement.hidden = !history.children.length;
       if (!my.children.length) {
         my.innerHTML = "<p class='muted'>Записей пока нет." + (welcomeHint ? " " + escapeHtml(welcomeHint) + "." : "") + "</p>";
-      } else {
-        var note = document.createElement("p");
-        note.className = "muted";
-        note.textContent = "Отмена — не позднее чем за 2 часа до начала, занятие вернётся на баланс.";
-        my.appendChild(note);
       }
       if (gen === loadGen) setMsg(appMsg, "", false);
     } catch (e) {
@@ -212,13 +225,26 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  function confirmBooking(session, zone, left, button) {
+    pendingBooking = { id: session.id, button: button };
+    document.getElementById("booking-description").textContent = session.title + " · " + LesichiSchedule.details(session, zone);
+    document.getElementById("booking-cost").textContent = "Спишется одно занятие. Сейчас на балансе: " + left + ".";
+    bookingDialog.returnValue = "";
+    bookingDialog.showModal();
+  }
+
+  bookingDialog.addEventListener("close", function () {
+    if (bookingDialog.returnValue === "confirm" && pendingBooking) book(pendingBooking.id, pendingBooking.button);
+    pendingBooking = null;
+  });
+
   async function book(id, btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Записываю…"; }
     try {
       var res = await withTimeout(sb.rpc("book_session", { p_session_id: id }), 12000);
       var ok = await loadApp();
       if (res.error) setMsg(appMsg, mapError(res.error), true);
-      else if (ok) setMsg(appMsg, "Ты в группе. Место списано с пакета.", false);
+      else if (ok) setMsg(appMsg, "Ты в группе. С баланса списано одно занятие.", false);
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = "Записаться"; }
       setMsg(appMsg, mapError(e), true);
