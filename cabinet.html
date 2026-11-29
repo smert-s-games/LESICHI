@@ -9,7 +9,25 @@
 <link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
 <style>
-#auth { max-width: 570px; }
+#auth, #recover, #reset { max-width: 570px; }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+.password-field input { min-height: 44px; }
+.password-toggle {
+  display: grid; place-items: center; min-height: 44px; padding: 0;
+  border: 1px solid #9c8bad; border-radius: 11px; background: var(--card); color: var(--purple);
+  cursor: pointer;
+}
+.password-toggle:hover, .password-toggle[aria-pressed="true"] { background: var(--purple-soft); }
+.password-toggle .eye-slash { display: none; }
+.password-toggle[aria-pressed="true"] .eye-slash { display: initial; }
+.password-field input::-ms-reveal { display: none; }
+.password-help-link {
+  min-height: 44px; padding: 0; border: 0; background: none; color: var(--purple);
+  text-decoration: underline; cursor: pointer;
+}
+.auth-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.password-status { margin-top: 10px; }
+.password-status:empty { display: none; }
 #app-msg:empty { display: none; }
 .booking-dialog { margin: auto; width: min(94%, 460px); }
 .booking-dialog::backdrop { background: rgb(36 19 65 / 50%); }
@@ -29,7 +47,7 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/cabinet.js?v=6"></script>
+<script defer src="js/cabinet.js?v=7"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -75,10 +93,63 @@
         <label for="email">Email</label>
         <input id="email" type="email" required autocomplete="email">
         <label for="password">Пароль</label>
-        <input id="password" type="password" required minlength="6" autocomplete="current-password">
+        <div class="password-field">
+          <input id="password" name="password" type="password" required minlength="6" autocomplete="current-password">
+          <button type="button" class="password-toggle" aria-controls="password" aria-label="Показывать пароль" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
         <p id="auth-msg" class="muted" role="status" style="margin-top:10px"></p>
-        <p style="margin-top:16px"><button class="btn" id="auth-submit" type="submit">Войти</button></p>
+        <div class="auth-actions">
+          <button class="btn" id="auth-submit" type="submit">Войти</button>
+          <button class="password-help-link" id="forgot-password" type="button">Забыл пароль?</button>
+        </div>
       </form>
+    </div>
+
+    <div id="recover" class="card" hidden>
+      <h2>Восстановление пароля</h2>
+      <form id="recover-form" class="form-fields">
+        <label for="recover-email">Email аккаунта</label>
+        <input id="recover-email" type="email" required autocomplete="email">
+        <p id="recover-status" class="muted password-status" role="status"></p>
+        <div class="auth-actions">
+          <button class="btn" type="submit">Отправить ссылку</button>
+          <button class="password-help-link" id="recover-back" type="button">Ко входу</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="reset" class="card" hidden>
+      <h2>Новый пароль</h2>
+      <form id="reset-form" class="form-fields">
+        <label for="new-password">Новый пароль</label>
+        <div class="password-field">
+          <input id="new-password" name="password" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="password-toggle" aria-controls="new-password" aria-label="Показывать пароль" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
+        <label for="confirm-password">Повтори новый пароль</label>
+        <div class="password-field">
+          <input id="confirm-password" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="password-toggle" aria-controls="confirm-password" aria-label="Показывать подтверждение пароля" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
+        <div class="auth-actions"><button class="btn" type="submit">Сохранить пароль</button></div>
+      </form>
+      <p id="reset-status" class="muted password-status" role="status"></p>
+      <a id="reset-continue" class="btn" href="cabinet.html" hidden>Продолжить</a>
     </div>
 
     <div id="app" class="stack" hidden>

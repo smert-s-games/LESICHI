@@ -3,6 +3,12 @@
   var sb = null;
   var user = null;
   var params = new URLSearchParams(location.search);
+  var callback = new URLSearchParams(location.hash.slice(1));
+  var callbackError = callback.get("error_code") || params.get("error_code") || callback.get("error") || params.get("error");
+  var recoveryLink = callback.get("type") === "recovery" && callback.has("access_token");
+  var recoveryPage = params.get("recovery") === "1" || recoveryLink;
+  var recoveryKey = "lesichi-password-recovery";
+  var recoverySessionId;
   var selectedSession = params.get("session");
   var uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   if (!uuid.test(selectedSession || "")) selectedSession = null;
@@ -12,6 +18,13 @@
   var authEl = document.getElementById("auth");
   var appEl = document.getElementById("app");
   var authMsg = document.getElementById("auth-msg");
+  var loginPassword = document.getElementById("password");
+  var loginPasswordToggle = document.querySelector('.password-toggle[aria-controls="password"]');
+  var recoverEl = document.getElementById("recover");
+  var recoverEmail = document.getElementById("recover-email");
+  var recoverStatus = document.getElementById("recover-status");
+  var resetEl = document.getElementById("reset");
+  var resetStatus = document.getElementById("reset-status");
   var appMsg = document.getElementById("app-msg");
   var retryApp = document.getElementById("retry-app");
   var bookingDialog = document.getElementById("booking-dialog");
@@ -124,6 +137,8 @@
     setupEl.hidden = el !== "setup";
     authEl.hidden = el !== "auth";
     appEl.hidden = el !== "app";
+    recoverEl.hidden = el !== "recover";
+    resetEl.hidden = el !== "reset";
   }
 
   function setMsg(node, text, isError) {
@@ -387,9 +402,153 @@
     }
   }
 
+  function setPasswordVisibility(button, visible) {
+    document.getElementById(button.getAttribute("aria-controls")).type = visible ? "text" : "password";
+    button.setAttribute("aria-pressed", String(visible));
+    button.title = visible ? "Скрыть пароль" : "Показать пароль";
+  }
+
+  document.querySelectorAll(".password-toggle").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setPasswordVisibility(button, button.getAttribute("aria-pressed") !== "true");
+    });
+  });
+
+  function recoverySessionKey(session) {
+    try {
+      var payload = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(payload)).session_id;
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberRecovery(id) {
+    recoverySessionId = id;
+    try {
+      if (id) sessionStorage.setItem(recoveryKey, id);
+      else sessionStorage.removeItem(recoveryKey);
+    } catch { /* A recovery link also works in this tab with storage disabled. */ }
+  }
+
+  function storedRecovery() {
+    try { return sessionStorage.getItem(recoveryKey); }
+    catch { return null; }
+  }
+
+  function recoveryUrl() {
+    var url = new URL(confirmationUrl());
+    url.searchParams.set("recovery", "1");
+    return url.href;
+  }
+
+  function requestPasswordReset(message) {
+    if (!recoverEmail.value) recoverEmail.value = document.getElementById("email").value;
+    setPasswordVisibility(loginPasswordToggle, false);
+    setMsg(recoverStatus, message, Boolean(message));
+    show("recover");
+    recoverEmail.focus();
+  }
+
+  function resetLinkExpired() {
+    rememberRecovery(null);
+    history.replaceState(history.state, "", confirmationUrl());
+    requestPasswordReset("Ссылка устарела или уже использована. Запроси новую.");
+  }
+
+  function openPasswordReset(sessionId) {
+    rememberRecovery(sessionId);
+    history.replaceState(history.state, "", recoveryUrl());
+    show("reset");
+  }
+
+  document.getElementById("forgot-password").addEventListener("click", function () {
+    requestPasswordReset();
+  });
+
+  document.getElementById("recover-back").addEventListener("click", function () {
+    show("auth");
+    document.getElementById("forgot-password").focus();
+  });
+
+  document.getElementById("recover-form").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var submit = this.querySelector('button[type="submit"]');
+    if (!sb || submit.disabled) return;
+    submit.disabled = true;
+    setMsg(recoverStatus, "Отправляем ссылку…", false);
+    try {
+      var result = await sb.auth.resetPasswordForEmail(recoverEmail.value.trim(), { redirectTo: recoveryUrl() });
+      if (result.error && !["user_not_found", "email_not_confirmed"].includes(result.error.code)) throw result.error;
+      setMsg(recoverStatus, "Если email зарегистрирован, на него придёт ссылка для восстановления пароля.", false);
+    } catch (error) {
+      setMsg(recoverStatus, error?.status === 429
+        ? "Слишком много запросов. Подожди немного и попробуй снова."
+        : "Не удалось отправить ссылку. Попробуй ещё раз.", true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.getElementById("reset-form").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var form = this;
+    var submit = form.querySelector('button[type="submit"]');
+    if (!recoverySessionId || submit.disabled) return;
+    var password = document.getElementById("new-password");
+    var repeated = document.getElementById("confirm-password");
+    if (password.value !== repeated.value) {
+      setMsg(resetStatus, "Пароли не совпадают.", true);
+      repeated.focus();
+      return;
+    }
+
+    var replacement = password.value;
+    submit.disabled = true;
+    setMsg(resetStatus, "Сохраняем пароль…", false);
+    try {
+      var auth = await sb.auth.getSession();
+      if (auth.error) throw auth.error;
+      if (recoverySessionKey(auth.data.session) !== recoverySessionId) {
+        resetLinkExpired();
+        return;
+      }
+      var result = await sb.auth.updateUser({ password: replacement });
+      if (result.error) throw result.error;
+
+      rememberRecovery(null);
+      history.replaceState(history.state, "", confirmationUrl());
+      form.reset();
+      form.querySelectorAll(".password-toggle").forEach(function (button) {
+        setPasswordVisibility(button, false);
+      });
+      form.hidden = true;
+      setMsg(resetStatus, "Пароль изменён.", false);
+      var proceed = document.getElementById("reset-continue");
+      proceed.href = confirmationUrl();
+      proceed.hidden = false;
+      proceed.focus();
+    } catch (error) {
+      if (["session_not_found", "session_expired", "bad_jwt"].includes(error?.code) || error?.name === "AuthSessionMissingError") {
+        resetLinkExpired();
+      } else {
+        var message = {
+          same_password: "Новый пароль должен отличаться от прежнего.",
+          weak_password: "Придумай более длинный и сложный пароль."
+        }[error?.code];
+        setMsg(resetStatus, message || "Не удалось изменить пароль. Попробуй ещё раз.", true);
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   function setTab(mode) {
     var login = mode === "login";
     document.getElementById("reg-extra").hidden = login;
+    document.getElementById("forgot-password").hidden = !login;
+    loginPassword.autocomplete = login ? "current-password" : "new-password";
+    setPasswordVisibility(loginPasswordToggle, false);
     document.getElementById("auth-submit").textContent = login ? "Войти" : "Создать аккаунт";
     document.getElementById("auth-mode").value = mode;
     document.getElementById("tab-login").className = login ? "on" : "";
@@ -405,7 +564,7 @@
     submit.disabled = true;
     setMsg(authMsg, "Подожди…", false);
     var email = document.getElementById("email").value.trim();
-    var password = document.getElementById("password").value;
+    var password = loginPassword.value;
     var mode = document.getElementById("auth-mode").value;
     try {
       var res = mode === "register"
@@ -425,6 +584,8 @@
       }
       user = res.data.user || res.data.session?.user;
       if (!user) throw new Error("Не удалось войти. Попробуй ещё раз.");
+      loginPassword.value = "";
+      setPasswordVisibility(loginPasswordToggle, false);
       setMsg(authMsg, "", false);
       openCabinet();
     } catch (error) {
@@ -467,12 +628,30 @@
       return;
     }
     sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    if (recoveryPage && recoveryLink && !callbackError) {
+      sb.auth.onAuthStateChange(function (event, session) {
+        if (event !== "PASSWORD_RECOVERY" || session?.access_token !== callback.get("access_token")) return;
+        var id = recoverySessionKey(session);
+        if (uuid.test(id || "")) openPasswordReset(id);
+      });
+    }
     var session = await sb.auth.getSession();
+    if (recoveryPage) {
+      if (!callbackError && !recoveryLink) {
+        var id = recoverySessionKey(session.data?.session);
+        if (id && id === storedRecovery()) openPasswordReset(id);
+      }
+      // The SDK emits PASSWORD_RECOVERY after saving and loading the callback session.
+      if (recoveryLink && !callbackError && !recoverySessionId) {
+        await new Promise(function (resolve) { setTimeout(resolve, 0); });
+      }
+      if (!recoverySessionId) resetLinkExpired();
+      return;
+    }
     user = session.data && session.data.session && session.data.session.user;
     if (user) openCabinet();
     else {
       show("auth");
-      var callbackError = new URLSearchParams(location.hash.slice(1)).get("error_code") || params.get("error_code");
       if (callbackError === "otp_expired") setMsg(authMsg, "Ссылка из письма устарела или уже использована. Если почта подтверждена, войди в кабинет.", true);
       else if (callbackError) setMsg(authMsg, "Не удалось подтвердить почту по ссылке. Попробуй войти.", true);
       else if (session.error) setMsg(authMsg, mapError(session.error), true);
