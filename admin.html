@@ -26,6 +26,7 @@ th { background: var(--purple-soft); }
 .rowform input[type="hidden"] { display: none; }
 #panel .btn:not(.primary) { background: var(--purple-soft); color: var(--text); box-shadow: none; }
 .crm-heading { margin-bottom: 14px; }
+#lead-notice { margin-bottom: 12px; }
 .crm-facts { display: flex; gap: 12px 26px; flex-wrap: wrap; margin: 14px 0; }
 .crm-facts > div, .crm-form > div { min-width: 0; }
 .crm-facts dt { color: var(--muted); font-size: .8rem; }
@@ -83,7 +84,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/admin.js?v=4"></script>
+<script defer src="js/admin.js?v=5"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -115,6 +116,7 @@ th { background: var(--purple-soft); }
 </div>
 <div id="app" hidden>
   <div class="tabs" id="tabs"></div>
+  <button id="lead-notice" class="btn ghost" type="button" aria-live="polite" hidden></button>
   <div id="panel"></div>
 </div>
 </main>

@@ -16,6 +16,12 @@
   var bookingDialog = document.getElementById("booking-dialog");
   var pendingBooking;
   var cancellationWindow = 2 * 60 * 60 * 1000;
+  var telegramCard = document.getElementById("telegram-card");
+  var telegramStatus = document.getElementById("telegram-status");
+  var telegramStart = document.getElementById("telegram-start");
+  var telegramLink = document.getElementById("telegram-link");
+  var telegramStop = document.getElementById("telegram-stop");
+  var telegramTimer;
 
   function returnTarget(value) {
     if (value === "admin.html") return value;
@@ -38,7 +44,69 @@
     }
     show("app");
     loadApp();
+    refreshTelegram();
   }
+
+  async function refreshTelegram() {
+    var account = user?.id;
+    if (!account) return;
+    try {
+      var result = await sb.rpc("telegram_status").maybeSingle();
+      if (user?.id !== account || result.error) return;
+      telegramCard.hidden = !result.data?.username;
+      if (telegramCard.hidden) return;
+      var connected = result.data.connected;
+      telegramStart.hidden = connected;
+      telegramStop.hidden = !connected;
+      if (connected) {
+        clearTimeout(telegramTimer);
+        telegramLink.hidden = true;
+        telegramStatus.textContent = "Telegram подключён.";
+      } else if (telegramLink.hidden) {
+        telegramStatus.textContent = "Подключи бота, чтобы получать напоминания о своих встречах.";
+      }
+    } catch { /* The cabinet remains usable when notification settings are unavailable. */ }
+  }
+
+  telegramStart.onclick = async function () {
+    var account = user?.id;
+    telegramStart.disabled = true;
+    try {
+      var result = await sb.rpc("telegram_start_link");
+      if (user?.id !== account) return;
+      if (result.error || !result.data) throw result.error || Error("telegram unavailable");
+      telegramLink.href = result.data;
+      telegramLink.hidden = false;
+      telegramStatus.textContent = "Открой бота и нажми «Старт». Статус обновится после привязки.";
+    } catch {
+      telegramStatus.textContent = "Не удалось получить ссылку. Попробуй ещё раз.";
+    } finally {
+      telegramStart.disabled = false;
+    }
+  };
+
+  telegramLink.onclick = function () {
+    clearTimeout(telegramTimer);
+    var until = Date.now() + 3 * 60 * 1000;
+    async function check() {
+      if (!document.hidden) await refreshTelegram();
+      if (!telegramLink.hidden && Date.now() < until) telegramTimer = setTimeout(check, 8000);
+    }
+    telegramTimer = setTimeout(check, 8000);
+  };
+
+  telegramStop.onclick = async function () {
+    telegramStop.disabled = true;
+    try {
+      var result = await sb.rpc("telegram_disconnect");
+      if (result.error) throw result.error;
+      await refreshTelegram();
+    } catch {
+      telegramStatus.textContent = "Не удалось отключить Telegram. Попробуй ещё раз.";
+    } finally {
+      telegramStop.disabled = false;
+    }
+  };
 
   function show(el) {
     setupEl.hidden = el !== "setup";
@@ -363,6 +431,10 @@
   document.getElementById("logout").addEventListener("click", async function () {
     await sb.auth.signOut();
     user = null;
+    clearTimeout(telegramTimer);
+    telegramCard.hidden = true;
+    telegramLink.hidden = true;
+    telegramLink.removeAttribute("href");
     welcomeCheckedFor = null;
     loadGen += 1;
     show("auth");

@@ -134,3 +134,6 @@ sql(as_member(FIRST, f"select public.cancel_booking('{booking_id}');"))
 if sql(f"select sessions_left from public.user_packages where payment_id = '{ORDER}';") != "0":
     raise RuntimeError("Cancelling a booking restored credit from a refunded order")
 print("Order retries, original price and quantity, one credit grant, and refund followed by cancellation passed.")
+
+sql((ROOT / "scripts" / "check_telegram.sql").read_text(encoding="utf-8"))
+print("Telegram linking, both reminders, new leads, cancellation and deduplication passed with the simulated Bot API.")

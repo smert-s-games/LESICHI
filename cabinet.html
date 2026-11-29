@@ -28,7 +28,7 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/cabinet.js?v=3"></script>
+<script defer src="js/cabinet.js?v=4"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -123,6 +123,15 @@
         <p id="no-credit" hidden>На балансе нет занятий. <a href="index.html#pricing">Посмотреть пакеты</a></p>
         <div id="sessions"></div>
       </div>
+      <section id="telegram-card" class="card form-fields" hidden>
+        <h2>Уведомления в Telegram</h2>
+        <p id="telegram-status" class="muted" role="status"></p>
+        <div class="head-actions">
+          <button class="btn ghost" type="button" id="telegram-start">Подключить Telegram</button>
+          <a class="btn" id="telegram-link" target="_blank" rel="noopener noreferrer" hidden>Открыть бота</a>
+          <button class="btn ghost" type="button" id="telegram-stop" hidden>Отключить</button>
+        </div>
+      </section>
       <dialog id="booking-dialog" class="card booking-dialog" aria-labelledby="booking-title">
         <h2 id="booking-title">Подтвердить запись</h2>
         <p id="booking-description"></p>

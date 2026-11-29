@@ -19,6 +19,7 @@
   var bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл", cancelled: "Запись отменена" };
   var paymentLabels = { pending: "Ожидает оплаты", paid: "Оплачено", failed: "Не прошло", refunded: "Возвращено" };
   var leadLabels = { new: "Новая заявка", contacted: "Связались", converted: "Перешёл в CRM", closed: "Закрыта" };
+  var leadSources = { site: "Главная", schedule: "Расписание", admin: "Админка", order: "Старый заказ" };
   var levelLabels = { unknown: "Не указан", beginner: "Начальный", intermediate: "Средний", advanced: "Уверенный" };
   var clientStages = {
     registered: "Зарегистрирован",
@@ -176,15 +177,21 @@
         btn.onclick = function () { gift(btn.dataset.gift); };
       });
     } else if (tab === "leads") {
-      var leads = await sb.from("leads").select("*").order("created_at", { ascending: false });
+      var leads = await sb.from("leads")
+        .select("id,name,contact,contact_channel,level,source,created_at,message,status,sessions(title,starts_at)")
+        .order("created_at", { ascending: false });
       if (leads.error) throw leads.error;
       panel.innerHTML = '<form class="card rowform" id="add-lead">' +
         '<input name="lead_name" aria-label="Имя" placeholder="Имя" maxlength="100">' +
         '<input name="contact" aria-label="Email или Telegram" placeholder="Email или Telegram" maxlength="200" required>' +
         '<button class="btn primary" type="submit">Добавить заявку</button></form>' +
-        "<div class='card'><table><tr><th>Имя</th><th>Контакт</th><th>Дата заявки</th><th>Текст</th><th>Статус</th></tr>" +
+        "<div class='card'><table><tr><th>Имя</th><th>Контакт</th><th>Уровень</th><th>Встреча</th><th>Источник и дата</th><th>Текст</th><th>Статус</th></tr>" +
         (leads.data || []).map(function (r) {
-          return "<tr><td>" + esc(r.name) + "</td><td>" + esc(r.contact) + "</td><td>" + esc(crmDate(r.created_at)) +
+          var channel = { email: "Email", telegram: "Telegram" }[r.contact_channel];
+          var contact = [channel, r.contact].filter(Boolean).join(" · ");
+          var meeting = r.sessions ? [r.sessions.title, crmDate(r.sessions.starts_at)].join(" · ") : "—";
+          return "<tr><td>" + esc(r.name) + "</td><td>" + esc(contact) + "</td><td>" + esc(levelLabels[r.level] || "—") +
+            "</td><td>" + esc(meeting) + "</td><td>" + esc([leadSources[r.source] || r.source, crmDate(r.created_at)].filter(Boolean).join(" · ")) +
             "</td><td>" + esc(r.message) + "</td><td><select data-lead='" + esc(r.id) + "' aria-label='Статус заявки'>" +
             Object.keys(leadLabels).map(function (s) {
               return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + leadLabels[s] + "</option>";
@@ -192,7 +199,11 @@
         }).join("") + "</table></div>";
       panel.querySelector("#add-lead").onsubmit = addLead;
       panel.querySelectorAll("[data-lead]").forEach(function (sel) {
-        sel.onchange = function () { sb.from("leads").update({ status: sel.value }).eq("id", sel.dataset.lead).then(done); };
+        bindStatus(sel, async function (status) {
+          var result = await sb.from("leads").update({ status: status }).eq("id", sel.dataset.lead).select("id").single();
+          if (!result.error) refreshLeadNotice();
+          return result;
+        });
       });
     } else if (tab === "clients") {
       await renderClients(panel);
@@ -586,6 +597,18 @@
     else { msg("Сохранено"); render(); }
   }
 
+  async function refreshLeadNotice() {
+    try {
+      var result = await sb.from("leads").select("id", { count: "exact", head: true })
+        .in("source", ["site", "schedule"]).eq("status", "new");
+      if (result.error || !Number.isFinite(result.count)) return;
+      var notice = document.getElementById("lead-notice");
+      var label = "Новые заявки с сайта · " + result.count;
+      if (notice.textContent !== label) notice.textContent = label;
+      notice.hidden = !result.count;
+    } catch { /* A failed refresh leaves the last known count visible. */ }
+  }
+
   async function boot() {
     if (!sb) { deny(); return; }
     var session = await sb.auth.getSession();
@@ -606,6 +629,14 @@
       box.querySelectorAll("button").forEach(function (b) { b.className = b.dataset.tab === id ? "on" : ""; });
       render();
     };
+    document.getElementById("lead-notice").onclick = function () {
+      box.querySelector('[data-tab="leads"]').click();
+    };
+    refreshLeadNotice();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshLeadNotice();
+    });
+    setInterval(function () { if (!document.hidden) refreshLeadNotice(); }, 30000);
     render();
   }
 
