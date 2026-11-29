@@ -19,7 +19,7 @@
 <meta name="theme-color" content="#dfd3f8">
 <link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
 <link rel="preload" as="image" imagesrcset="image/site/hero-fox-420.webp 420w, image/site/hero-fox-640.webp 640w, image/site/hero-fox-print.webp 1100w" imagesizes="(max-width: 500px) 74vw, (max-width: 700px) 370px, (max-width: 1330px) 39vw, 520px" type="image/webp" fetchpriority="high">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/site/icon2.png", "email": "hello@lesichi.club", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://t.me/lesichi", "https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/site/icon2.png", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
 <title>Lesichi — speaking club онлайн: говори с иностранцами</title>
 <link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=2">
@@ -76,13 +76,16 @@ section{padding:44px 0}
 .faq-q span.icon{flex:none;width:28px;height:28px;border-radius:50%;background:var(--purple-soft);color:var(--purple-deep);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
 .faq-item[open] .faq-q span.icon{transform:rotate(45deg);background:var(--purple);color:#fff}
 .faq-a{padding:0 18px 16px;color:var(--muted);font-size:14.5px}
-.contacts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.contacts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
 .contact-card{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:clamp(10px,2.2vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--masthead-bg);color:var(--text);font-weight:800;text-decoration:none}
+.contact-card--form{background:var(--purple);color:#fff}
 .contact-card:hover{background:#d0c0f3}
+.contact-card--form:hover{background:#4d29ad}
 .contact-card span{color:var(--purple);font-size:1.2rem}
+.contact-card--form span{color:inherit}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
-@media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}.promo{text-align:center;justify-content:center}.contacts-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}.promo{text-align:center;justify-content:center}.contacts-grid{grid-template-columns:repeat(2,1fr)}.contact-card--form{grid-column:1 / -1}}
 @media(max-width:700px){
   .lesik-block{padding:22px 16px;text-align:center}
   .sticker-row{justify-content:center}
@@ -92,7 +95,7 @@ section{padding:44px 0}
   .card{padding:18px}
   .faq-q{font-size:15px;padding:14px 16px}
 }
-@media(max-width:480px){.contacts-grid{grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:480px){.contacts-grid{gap:10px}}
 </style>
 <link rel="stylesheet" href="css/masthead.css?v=2">
 <script defer src="js/config.js"></script>
@@ -197,10 +200,9 @@ section{padding:44px 0}
 <section id="contacts"><div class="container">
 <h2 class="section-title">Контакты</h2>
 <div class="contacts-grid">
-<a class="contact-card" href="https://t.me/lesichi" target="_blank" rel="noopener">Telegram <span aria-hidden="true">↗</span></a>
+<a class="contact-card contact-card--form" href="apply.html">Оставить заявку <span aria-hidden="true">→</span></a>
 <a class="contact-card" href="https://instagram.com/lesichi" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
 <a class="contact-card" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">TikTok <span aria-hidden="true">↗</span></a>
-<a class="contact-card" href="mailto:hello@lesichi.club">Почта <span aria-hidden="true">↗</span></a>
 </div></div></section>
 <section class="cta container"><div class="cta-rest">
 <div class="cta-copy"><h2>Иногда страшно начать</h2>
