@@ -334,6 +334,7 @@
       '<div class="crm-details-body"><section data-history="packs"><h3>Доступные пакеты</h3></section>' +
       '<section data-history="payments"><h3>История оплат</h3></section>' +
       '<section data-history="bookings"><h3>История посещений</h3></section></div>' +
+      '<section class="crm-support" data-history="support"><h3>Обращения в поддержку</h3></section>' +
       '<form class="crm-feedback"><label for="feedback-' + profileId + '">Обратная связь</label>' +
       '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
       '<p class="muted" role="status"></p><button type="submit" class="btn" disabled>Сохранить обратную связь</button></form>' +
@@ -407,7 +408,30 @@
           session?.status === "cancelled" ? "Встреча отменена клубом" : bookingLabels[booking.status] || booking.status
         ]);
       }, "Записей на встречи пока нет.");
+    loadClientSupport(details.querySelector('[data-history="support"]'), uid);
     loadClientFeedback(details.querySelector("form"), uid);
+  }
+
+  function loadClientSupport(section, uid) {
+    var support = window.LesichiSupport;
+    if (!support) {
+      section.insertAdjacentHTML("beforeend", '<p>Не удалось открыть историю. <a href="support.html">Все обращения</a></p>');
+      return;
+    }
+    clientHistory(section,
+      function () { return sb.from("support_threads").select("id,subject,category,created_at,waiting_for_support").eq("profile_id", uid); },
+      function (row) {
+        return '<li><details data-support-thread="' + esc(row.id) + '"><summary>' + esc(row.subject) + '</summary>' +
+          '<p class="muted">' + esc([support.categoryLabel(row.category), crmDate(row.created_at),
+            row.waiting_for_support ? "Ждёт ответа" : "Есть ответ"].join(" · ")) + '</p>' +
+          '<p><a href="' + esc(support.chatUrl(row.id)) + '">Открыть диалог</a></p><div data-chat-history></div></details></li>';
+      }, "Обращений пока нет.");
+    section.addEventListener("toggle", function (event) {
+      var thread = event.target;
+      if (!thread.matches("details[data-support-thread]") || !thread.open) return;
+      if (thread.historyView) thread.historyView.refresh();
+      else thread.historyView = support.mountHistory(sb, thread.querySelector("[data-chat-history]"), thread.dataset.supportThread);
+    }, true);
   }
 
   async function loadClientFeedback(form, uid) {

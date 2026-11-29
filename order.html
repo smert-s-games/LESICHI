@@ -14,6 +14,7 @@
 .price { color: var(--text); font-size: 2.5rem; font-weight: 900; line-height: 1.2; margin-block: 10px; }
 .price span { font-size: 1rem; }
 .msg { margin-top: 12px; }
+.payment-help { margin-top: 12px; }
 #done { text-align: center; }
 #done h2 { margin-bottom: 10px; }
 @media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } }
@@ -65,12 +66,14 @@
       <h2 id="pack-title">4 созвона</h2>
       <div class="price" id="pack-price">50 <span>BYN</span></div>
       <p class="muted" id="pack-meta">4 созвона по 60 минут · группа до 6</p>
+      <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
     </aside>
   </div>
   <div class="card" id="done" hidden>
     <h2>Заказ принят</h2>
     <p class="muted" id="done-text"></p>
     <p style="margin-top:18px"><a class="btn" href="cabinet.html">В кабинет</a></p>
+    <p class="payment-help"><a href="support.html?topic=payment">Вопрос по оплате</a></p>
   </div>
 </main>
 <footer>

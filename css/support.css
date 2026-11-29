@@ -1,0 +1,28 @@
+.support-main { max-width: 800px; }
+.support-main [role="status"]:empty, .support-thread-meta:empty { display: none; }
+.support-main summary, .crm-support summary {
+  cursor: pointer;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.support-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.support-form textarea { display: block; width: 100%; resize: vertical; }
+.support-form .btn { margin-top: 12px; }
+.support-form [role="status"], .support-list + p { margin-block: 8px; }
+.support-list, .support-messages { list-style: none; padding: 0; margin: 0; }
+.support-list li { padding-block: 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.support-list li:last-child { border-bottom: 0; }
+.support-list a { font-weight: 750; }
+.support-chat { overflow-wrap: anywhere; }
+.support-chat-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
+.support-chat #chat-history { margin-block: 16px; }
+.support-messages { display: grid; gap: 8px; margin-block: 8px; }
+.support-message { min-width: 0; padding: 10px 12px; background: var(--bg); border-radius: 12px; }
+.support-message--staff { background: var(--purple-soft); }
+.support-message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-message time { font-size: .82rem; color: var(--muted); }
+.support-history-status { margin-block: 8px; }
+.crm-support { margin-top: 16px; }
+.crm-support details[open] summary { margin-bottom: 6px; }
+.crm-support li .support-message { border-bottom: 0; padding: 10px 12px; margin: 0; }
+.crm-support .btn { margin-top: 6px; }

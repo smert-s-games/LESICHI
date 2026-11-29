@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#dfd3f8">
+<link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
+<title>Поддержка — Lesichi</title>
+<link rel="icon" href="image/site/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/support.css">
+<script defer src="js/vendor/supabase-2.119.0.min.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/support-history.js"></script>
+<script defer src="js/support.js"></script>
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a href="index.html" class="logo" aria-label="LESICHI — главная">
+      <span class="logo-mark"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></span>
+      <span>LESICHI</span>
+    </a>
+    <div class="nav-links">
+      <a href="schedule.html">Расписание</a>
+      <a href="about.html">О нас</a>
+      <a href="cabinet.html">Кабинет</a>
+    </div>
+    <a href="support.html" class="masthead-button nav-cta" aria-current="page">Поддержка</a>
+  </div>
+</nav>
+<main id="main" class="container page-main support-main" tabindex="-1">
+  <div class="page-hero"><h1 class="page-title">Поддержка</h1></div>
+  <p id="support-status" class="muted" role="status">Проверяем вход…</p>
+  <button id="support-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
+  <noscript><p>Включи JavaScript, чтобы открыть переписку.</p></noscript>
+  <div id="support-index" class="stack" hidden>
+    <details id="support-new" class="card">
+      <summary>Задать вопрос</summary>
+      <form id="support-form" class="form-fields support-form">
+        <fieldset>
+          <label for="question-category">С чем нужна помощь?</label>
+          <select id="question-category" name="category">
+            <option value="other">Другое</option>
+            <option value="booking">Запись на встречу</option>
+            <option value="zoom">Вход в Zoom</option>
+            <option value="payment">Оплата и баланс</option>
+          </select>
+          <label for="question-subject">Тема</label>
+          <input id="question-subject" name="subject" required minlength="3" maxlength="120">
+          <label for="question-body">Вопрос</label>
+          <textarea id="question-body" name="body" rows="5" maxlength="4000" required></textarea>
+          <p class="muted" role="status"></p>
+          <button type="submit" class="btn">Отправить вопрос</button>
+        </fieldset>
+      </form>
+    </details>
+    <section class="card" aria-labelledby="support-list-title">
+      <h2 id="support-list-title">Мои обращения</h2>
+      <ul id="support-list" class="support-list"></ul>
+      <p id="support-list-status" class="muted" role="status"></p>
+      <button id="support-more" type="button" class="btn ghost" hidden>Показать ещё</button>
+    </section>
+  </div>
+  <section id="support-chat" class="card support-chat" aria-labelledby="chat-title" hidden>
+    <div class="support-chat-nav">
+      <a href="support.html">Все обращения</a>
+      <a href="admin.html" id="support-admin-link" hidden>Админка</a>
+    </div>
+    <h2 id="chat-title"></h2>
+    <p id="chat-context" class="muted"></p>
+    <div id="chat-history"></div>
+    <form id="reply-form" class="form-fields support-form">
+      <fieldset>
+        <label for="reply-body">Сообщение</label>
+        <textarea id="reply-body" name="body" rows="4" maxlength="4000" required></textarea>
+        <p class="muted" role="status"></p>
+        <button class="btn" type="submit">Отправить сообщение</button>
+      </fieldset>
+    </form>
+  </section>
+</main>
+<footer>
+  <div class="container">
+    <div class="footer-logo">LESICHI</div>
+    <div class="footer-links">
+      <a href="cabinet.html">Кабинет</a>
+      <a href="policy.html">Политика</a>
+      <a href="apply.html">Оставить заявку</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

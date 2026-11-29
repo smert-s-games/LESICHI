@@ -8,6 +8,7 @@
 <title>Админка — Lesichi</title>
 <link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/support.css">
 <style>
 .session-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); margin-block:16px; }
 .session-form label { display:grid; gap:4px; min-width:0; }
@@ -97,7 +98,8 @@ th { background: var(--purple-soft); }
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/admin.js?v=6"></script>
+<script defer src="js/support-history.js"></script>
+<script defer src="js/admin.js?v=7"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -128,6 +130,7 @@ th { background: var(--purple-soft); }
   <p style="margin-top:10px"><a class="btn primary" href="index.html">На сайт</a></p>
 </div>
 <div id="app" hidden>
+  <a class="btn ghost" href="support.html">Поддержка</a>
   <div class="tabs" id="tabs"></div>
   <button id="lead-notice" class="btn ghost" type="button" aria-live="polite" hidden></button>
   <div id="panel"></div>

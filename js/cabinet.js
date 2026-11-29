@@ -4,7 +4,8 @@
   var user = null;
   var params = new URLSearchParams(location.search);
   var selectedSession = params.get("session");
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(selectedSession || "")) selectedSession = null;
+  var uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(selectedSession || "")) selectedSession = null;
   var next = returnTarget(params.get("next"));
 
   var setupEl = document.getElementById("setup");
@@ -24,7 +25,18 @@
   var telegramTimer;
 
   function returnTarget(value) {
-    if (value === "admin.html") return value;
+    if (value === "admin.html" || value === "support.html") return value;
+    if (value?.startsWith("support.html?")) {
+      var source = new URLSearchParams(value.slice("support.html?".length));
+      var target = new URLSearchParams();
+      var topic = source.get("topic");
+      if (["other", "zoom", "booking", "payment"].includes(topic)) target.set("topic", topic);
+      for (var key of ["thread", "session"]) {
+        var id = source.get(key);
+        if (uuid.test(id || "")) target.set(key, id);
+      }
+      return target.size ? "support.html?" + target : "support.html";
+    }
     if (!value || !value.startsWith("order.html?")) return "";
     var pack = new URLSearchParams(value.slice("order.html?".length)).get("pack");
     return pack ? "order.html?pack=" + encodeURIComponent(pack) : "";
@@ -297,7 +309,10 @@
         btn.disabled = Date.now() >= deadline;
         deadlineNote.textContent = btn.disabled ? "Отмена закрыта." :
           "Отменить можно до " + LesichiSchedule.deadline(new Date(deadline), profile.timezone) + ".";
-        row.firstElementChild.appendChild(deadlineNote);
+        var help = document.createElement("a");
+        help.href = "support.html?topic=zoom&session=" + encodeURIComponent(b.session_id);
+        help.textContent = "Нужна помощь со входом?";
+        row.firstElementChild.append(deadlineNote, help);
         btn.addEventListener("click", function () {
           if (Date.now() >= deadline) {
             btn.disabled = true;
