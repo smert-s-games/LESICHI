@@ -64,6 +64,13 @@ for name in ("schema.sql", "rebook.sql", "admin.sql", "speakers.sql", "hardening
 for migration in sorted((sql_dir / "migrations").glob("*.sql")):
     sql(migration.read_text(encoding="utf-8"))
 
+# Match the Data API table privileges used by the production flows. RLS still applies.
+sql("""
+grant select on public.profiles, public.bookings, public.user_packages, public.packages to authenticated;
+grant select, update on public.leads, public.payments to authenticated;
+grant select, insert, update on public.sessions, public.session_links to authenticated;
+""")
+
 sql(f"""
 insert into auth.users (id,email) values ('{FIRST}','first@example.invalid'), ('{SECOND}','second@example.invalid');
 insert into public.user_packages (user_id,sessions_total,sessions_left)
@@ -136,4 +143,4 @@ if sql(f"select sessions_left from public.user_packages where payment_id = '{ORD
 print("Order retries, original price and quantity, one credit grant, and refund followed by cancellation passed.")
 
 sql((ROOT / "scripts" / "check_telegram.sql").read_text(encoding="utf-8"))
-print("Telegram linking, both reminders, new leads, cancellation and deduplication passed with the simulated Bot API.")
+print("CRM flow and Telegram passed: inquiry, registration, booking, room access, attendance, payment, reminders and deduplication.")
