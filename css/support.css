@@ -16,6 +16,15 @@
 .support-chat { overflow-wrap: anywhere; }
 .support-chat-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
 .support-chat #chat-history { margin-block: 16px; }
+.support-state-row, .crm-direct-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.support-state-row { margin-top: 12px; }
+.crm-direct-nav { margin-bottom: 12px; }
+.support-state {
+  display: inline-block; width: fit-content; max-width: 100%; padding: 4px 9px; border-radius: 8px;
+  background: var(--purple-soft); color: var(--text); font-size: .84rem; font-weight: 700;
+}
+.support-state--closed { background: var(--bg); color: var(--muted); }
+.crm-support summary .support-state { margin-inline-start: 4px; }
 .support-messages { display: grid; gap: 8px; margin-block: 8px; }
 .support-message { min-width: 0; padding: 10px 12px; background: var(--bg); border-radius: 12px; }
 .support-message--staff { background: var(--purple-soft); }

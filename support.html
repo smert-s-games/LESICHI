@@ -9,11 +9,11 @@
 <title>Поддержка — Lesichi</title>
 <link rel="icon" href="image/site/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
-<link rel="stylesheet" href="css/support.css">
+<link rel="stylesheet" href="css/support.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/support-history.js"></script>
-<script defer src="js/support.js"></script>
+<script defer src="js/support-history.js?v=2"></script>
+<script defer src="js/support.js?v=2"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -67,10 +67,15 @@
   <section id="support-chat" class="card support-chat" aria-labelledby="chat-title" hidden>
     <div class="support-chat-nav">
       <a href="support.html">Все обращения</a>
-      <a href="admin.html" id="support-admin-link" hidden>Админка</a>
+      <a id="support-client-link" hidden></a>
     </div>
     <h2 id="chat-title"></h2>
     <p id="chat-context" class="muted"></p>
+    <div class="support-state-row">
+      <p id="chat-thread-state" class="support-state" role="status"></p>
+      <button id="chat-change-state" class="btn ghost" type="button" hidden>Закрыть вопрос</button>
+    </div>
+    <p id="chat-state-notice" class="muted" role="status"></p>
     <div id="chat-history"></div>
     <form id="reply-form" class="form-fields support-form">
       <fieldset>

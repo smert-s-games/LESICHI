@@ -146,4 +146,4 @@ sql((ROOT / "scripts" / "check_telegram.sql").read_text(encoding="utf-8"))
 print("CRM flow and Telegram passed: inquiry, registration, booking, room access, attendance, payment, reminders and deduplication.")
 
 sql((ROOT / "scripts" / "check_support.sql").read_text(encoding="utf-8"))
-print("Support passed: CRM history, role isolation, two-way chat, idempotency and Telegram links.")
+print("Support passed: CRM history, role isolation, question statuses, customer directory, two-way chat, idempotency and Telegram links.")

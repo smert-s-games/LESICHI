@@ -62,3 +62,60 @@ select pg_temp.check_support((select count(*) = 2 and bool_and(chat_id=45678 and
   where message like '%support.html?thread=b39e0000-3033-4000-8000-000000000001'), 'Only two direct links sent to the connected admin');
 select pg_temp.check_support((select count(*) = 2 from lesichi_telegram.deliveries
   where event_key like 'support:b39e0000%' and status='sent'), 'No outbound duplicates or alert for a staff reply');
+
+-- Each customer has one support directory entry and independent question statuses.
+select pg_temp.check_support(not has_table_privilege('anon','public.support_contacts','select')
+  and not has_function_privilege('anon','public.set_support_thread_status(uuid,text)','execute')
+  and not has_table_privilege('authenticated','public.support_threads','update'), 'Directory and status writes are private');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000002',false);
+select public.open_support_thread('c40e0000-3033-4000-8000-000000000001',
+  'Another topic','payment','A separate question',null);
+select pg_temp.check_support(not exists(select 1 from public.support_contacts), 'Members cannot read the staff directory');
+do $$
+begin
+  perform public.set_support_thread_status('b39e0000-3033-4000-8000-000000000001','closed');
+  raise exception 'A member changed the status';
+exception when insufficient_privilege then null;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select public.open_support_thread('c40e0000-3033-4000-8000-000000000002',
+  'Independent profile','other','Another customer question',null);
+select pg_temp.check_support((select count(*) = 1 from public.support_threads), 'Member sees only their question');
+
+select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000001',false);
+select pg_temp.check_support(public.set_support_thread_status('b39e0000-3033-4000-8000-000000000001','closed') = 'closed',
+  'Administrator closes one question');
+select pg_temp.check_support(public.set_support_thread_status('b39e0000-3033-4000-8000-000000000001','closed') = 'closed',
+  'Retry of the close action is idempotent');
+select pg_temp.check_support((select count(*) = 2 from public.support_contacts), 'One row for each customer');
+select pg_temp.check_support((select open_count = 1 and closed_count = 1 from public.support_contacts
+  where profile_id='b39a0000-3033-4000-8000-000000000002'), 'Closing one question preserves the status of the other');
+
+select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000002',false);
+select pg_temp.check_support((select count(*) = 3 from public.support_messages
+  where thread_id='b39e0000-3033-4000-8000-000000000001'), 'Participant can read the closed conversation');
+select public.reply_to_support_thread('b39e0000-3033-4000-8000-000000000001',
+  'b39e0000-3033-4000-8000-000000000003','Private follow-up');
+do $$
+begin
+  perform public.reply_to_support_thread('b39e0000-3033-4000-8000-000000000001',
+    'c40e0000-3033-4000-8000-000000000003','Reply to closed question');
+  raise exception 'Closed question accepted a new reply';
+exception when raise_exception then
+  if sqlerrm <> 'support thread closed' then raise; end if;
+end;
+$$;
+
+select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000001',false);
+select pg_temp.check_support(public.set_support_thread_status('b39e0000-3033-4000-8000-000000000001','open') = 'open',
+  'Administrator reopens a question');
+select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000002',false);
+select public.reply_to_support_thread('b39e0000-3033-4000-8000-000000000001',
+  'c40e0000-3033-4000-8000-000000000003','Reply after reopening');
+select pg_temp.check_support((select count(*) = 4 from public.support_messages
+  where thread_id='b39e0000-3033-4000-8000-000000000001'), 'Reopened question accepts replies and preserves history');
+reset role;

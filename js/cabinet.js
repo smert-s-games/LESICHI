@@ -38,7 +38,11 @@
   var telegramTimer;
 
   function returnTarget(value) {
-    if (value === "admin.html" || value === "support.html") return value;
+    if (value === "admin.html" || value === "admin.html?tab=clients" || value === "support.html") return value;
+    if (value?.startsWith("admin.html?")) {
+      var client = new URLSearchParams(value.slice("admin.html?".length)).get("client");
+      return uuid.test(client || "") ? "admin.html?client=" + encodeURIComponent(client) : "";
+    }
     if (value?.startsWith("support.html?")) {
       var source = new URLSearchParams(value.slice("support.html?".length));
       var target = new URLSearchParams();

@@ -14,6 +14,15 @@
     return "support.html?thread=" + encodeURIComponent(id);
   }
 
+  function clientUrl(id) {
+    return "admin.html?client=" + encodeURIComponent(id);
+  }
+
+  function threadLabel(thread) {
+    if (thread.status === "closed") return "Закрыт";
+    return thread.waiting_for_support ? "Открыт · Ждёт ответа" : "Открыт · Есть ответ";
+  }
+
   function categoryLabel(value) {
     return categories[value] || categories.other;
   }
@@ -105,5 +114,5 @@
     };
   }
 
-  window.LesichiSupport = { chatUrl, categoryLabel, formatDate, mountHistory };
+  window.LesichiSupport = { chatUrl, clientUrl, threadLabel, categoryLabel, formatDate, mountHistory };
 })();

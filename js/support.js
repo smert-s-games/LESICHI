@@ -15,7 +15,7 @@
     location.replace("cabinet.html?next=" + encodeURIComponent("support.html" + location.search));
   }
 
-  function bindSend(form, rpc, getFields, sent) {
+  function bindSend(form, rpc, getFields, sent, refreshOnClosed) {
     const fieldset = form.querySelector("fieldset");
     const notice = form.querySelector('[role="status"]');
     let pending;
@@ -40,8 +40,11 @@
         pending = null;
         notice.textContent = "Отправлено.";
         sent(result.data);
-      } catch {
-        notice.textContent = "Не удалось отправить. Текст сохранён в форме. Попробуй ещё раз.";
+      } catch (error) {
+        notice.textContent = error?.message === "support thread closed"
+          ? "Вопрос закрыт. Текст сохранён в форме."
+          : "Не удалось отправить. Текст сохранён в форме. Попробуй ещё раз.";
+        if (error?.message === "support thread closed") refreshOnClosed?.();
       } finally {
         fieldset.disabled = false;
       }
@@ -57,7 +60,7 @@
 
     if (admin) {
       create.hidden = true;
-      document.getElementById("support-list-title").textContent = "Обращения клиентов";
+      document.getElementById("support-list-title").textContent = "Пользователи поддержки";
     } else {
       const form = document.getElementById("support-form");
       const category = params.get("topic");
@@ -79,27 +82,25 @@
       more.disabled = true;
       listStatus.textContent = "Загружаем обращения…";
       try {
-        const selected = "id,subject,category,updated_at,waiting_for_support";
-        let query = db.from("support_threads").select(selected + (admin ? ",profiles(full_name,email)" : ""));
-        if (admin) query = query.order("waiting_for_support", { ascending: false });
-        else query = query.eq("profile_id", user.id);
-        const result = await query.order("updated_at", { ascending: false }).order("id", { ascending: false })
-          .range(offset, offset + pageSize);
+        const query = admin
+          ? db.from("support_contacts").select("profile_id,full_name,email,open_count,closed_count,last_activity")
+            .order("open_count", { ascending: false }).order("last_activity", { ascending: false }).order("profile_id")
+          : db.from("support_threads").select("id,subject,category,status,updated_at,waiting_for_support")
+            .eq("profile_id", user.id).order("updated_at", { ascending: false }).order("id", { ascending: false });
+        const result = await query.range(offset, offset + pageSize);
         if (result.error) throw result.error;
         const rows = result.data.slice(0, pageSize);
         for (const row of rows) {
           const item = document.createElement("li");
           const link = document.createElement("a");
-          link.href = support.chatUrl(row.id);
-          link.textContent = row.subject;
+          link.href = admin ? support.clientUrl(row.profile_id) : support.chatUrl(row.id);
+          link.textContent = admin ? (row.full_name || row.email || "Без имени") : row.subject;
           const description = document.createElement("p");
           description.className = "muted";
-          description.textContent = [
-            row.profiles?.full_name || row.profiles?.email,
-            support.categoryLabel(row.category),
-            row.waiting_for_support ? "Ждёт ответа" : "Есть ответ",
-            support.formatDate(row.updated_at)
-          ].filter(Boolean).join(" · ");
+          description.textContent = admin
+            ? [row.full_name ? row.email : "", "Открытых: " + row.open_count, "Закрытых: " + row.closed_count,
+              support.formatDate(row.last_activity)].filter(Boolean).join(" · ")
+            : [support.categoryLabel(row.category), support.threadLabel(row), support.formatDate(row.updated_at)].join(" · ");
           item.append(link, description);
           list.append(item);
         }
@@ -127,7 +128,7 @@
       return;
     }
     const result = await db.from("support_threads").select(
-      "id,subject,category,sessions(title)" + (admin ? ",profiles(full_name,email)" : "")
+      "id,profile_id,subject,category,status,waiting_for_support,sessions(title)" + (admin ? ",profiles(full_name,email)" : "")
     ).eq("id", threadId).maybeSingle();
     if (result.error) throw result.error;
     const thread = result.data;
@@ -138,24 +139,87 @@
 
     document.getElementById("chat-title").textContent = thread.subject;
     document.getElementById("chat-context").textContent = [
-      thread.profiles?.full_name || thread.profiles?.email,
       support.categoryLabel(thread.category), thread.sessions?.title
     ].filter(Boolean).join(" · ");
-    document.getElementById("support-admin-link").hidden = !admin;
-    document.getElementById("support-chat").hidden = false;
+    if (admin) {
+      const client = document.getElementById("support-client-link");
+      client.href = support.clientUrl(thread.profile_id);
+      client.textContent = thread.profiles?.full_name || thread.profiles?.email || "Карточка клиента";
+      client.hidden = false;
+    }
 
-    const history = support.mountHistory(db, document.getElementById("chat-history"), thread.id);
     const form = document.getElementById("reply-form");
+    const label = document.getElementById("chat-thread-state");
+    const change = document.getElementById("chat-change-state");
+    const notice = document.getElementById("chat-state-notice");
+    let saving = false;
+    let checking = false;
+    let revision = 0;
+
+    function showState(row) {
+      thread.status = row.status;
+      thread.waiting_for_support = row.waiting_for_support;
+      const closed = row.status === "closed";
+      const text = support.threadLabel(row);
+      if (label.textContent !== text) label.textContent = text;
+      label.classList.toggle("support-state--closed", closed);
+      form.hidden = closed;
+      change.textContent = closed ? "Открыть снова" : "Закрыть вопрос";
+    }
+
+    async function refreshState() {
+      if (saving || checking) return;
+      checking = true;
+      const startedAt = revision;
+      try {
+        const fresh = await db.from("support_threads").select("status,waiting_for_support").eq("id", thread.id).maybeSingle();
+        if (!fresh.error && fresh.data && startedAt === revision) showState(fresh.data);
+      } catch { /* Keep the current status until the next successful refresh. */ }
+      finally { checking = false; }
+    }
+
+    if (admin) {
+      change.hidden = false;
+      change.addEventListener("click", async () => {
+        if (saving) return;
+        saving = true;
+        change.disabled = true;
+        revision += 1;
+        notice.textContent = "";
+        try {
+          const nextState = thread.status === "closed" ? "open" : "closed";
+          const changed = await db.rpc("set_support_thread_status", { p_thread_id: thread.id, p_status: nextState });
+          if (changed.error) throw changed.error;
+          showState({ status: changed.data, waiting_for_support: thread.waiting_for_support });
+        } catch {
+          notice.textContent = "Не удалось сохранить статус. Попробуй ещё раз.";
+        } finally {
+          saving = false;
+          change.disabled = false;
+          refreshState();
+        }
+      });
+    }
+
+    showState(thread);
+    document.getElementById("support-chat").hidden = false;
+    const history = support.mountHistory(db, document.getElementById("chat-history"), thread.id);
+    function refresh() {
+      if (document.hidden) return;
+      history.refresh();
+      refreshState();
+    }
+
     bindSend(form, "reply_to_support_thread", values => ({
       p_thread_id: thread.id,
       p_body: values.get("body").trim()
     }), () => {
       form.elements.body.value = "";
-      history.refresh();
-    });
+      refresh();
+    }, refreshState);
 
-    setInterval(() => { if (!document.hidden) history.refresh(); }, 15000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) history.refresh(); });
+    setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
   }
 
   async function boot() {
