@@ -77,6 +77,8 @@
       return;
     }
 
+    window.LesichiSupportNotices?.start(sb, user.id);
+
     // Цена и состав берутся из базы, чтобы совпадать с тем, что спишет сервер
     var [packRes, profile] = await Promise.all([
       getPack(),

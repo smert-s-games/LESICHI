@@ -49,6 +49,7 @@ sql("""
 create role anon nologin;
 create role authenticated nologin;
 create schema auth;
+create publication supabase_realtime;
 create table auth.users (
   id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb
 );
@@ -68,6 +69,7 @@ for migration in sorted((sql_dir / "migrations").glob("*.sql")):
 sql("""
 grant select on public.profiles, public.bookings, public.user_packages, public.packages to authenticated;
 grant select, update on public.leads, public.payments to authenticated;
+grant update on public.user_packages to authenticated;
 grant select, insert, update on public.sessions, public.session_links to authenticated;
 """)
 
@@ -147,3 +149,6 @@ print("CRM flow and Telegram passed: inquiry, registration, booking, room access
 
 sql((ROOT / "scripts" / "check_support.sql").read_text(encoding="utf-8"))
 print("Support passed: CRM history, role isolation, question statuses, customer directory, two-way chat, idempotency and Telegram links.")
+
+sql((ROOT / "scripts" / "check_customer_tools.sql").read_text(encoding="utf-8"))
+print("Customer tools passed: private unread counters, live publication, CRM totals and edits.")

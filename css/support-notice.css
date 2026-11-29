@@ -1,0 +1,18 @@
+.support-inbox-notice {
+  position: fixed;
+  z-index: 150;
+  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto;
+  max-width: calc(100% - 24px);
+}
+.support-inbox-notice a {
+  display: block;
+  padding: 11px 15px;
+  border: 1px solid var(--purple);
+  border-radius: 14px;
+  background: var(--purple-deep);
+  color: white;
+  font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 3px 12px rgb(36 19 65 / 18%);
+}
+.support-inbox-notice a:hover { background: var(--purple); }

@@ -72,6 +72,7 @@
       return;
     }
     show("app");
+    window.LesichiSupportNotices?.start(sb, user.id);
     loadApp();
     refreshTelegram();
   }
@@ -617,6 +618,7 @@
   document.getElementById("logout").addEventListener("click", async function () {
     await sb.auth.signOut();
     user = null;
+    window.LesichiSupportNotices?.stop();
     clearTimeout(telegramTimer);
     telegramCard.hidden = true;
     telegramLink.hidden = true;

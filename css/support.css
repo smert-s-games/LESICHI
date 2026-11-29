@@ -16,6 +16,7 @@
 .support-chat { overflow-wrap: anywhere; }
 .support-chat-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
 .support-chat #chat-history { margin-block: 16px; }
+#chat-history .support-messages { max-height: min(52vh, 460px); overflow: auto; overflow-anchor: none; }
 .support-state-row, .crm-direct-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .support-state-row { margin-top: 12px; }
 .crm-direct-nav { margin-bottom: 12px; }

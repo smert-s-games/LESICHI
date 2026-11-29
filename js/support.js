@@ -203,7 +203,14 @@
 
     showState(thread);
     document.getElementById("support-chat").hidden = false;
-    const history = support.mountHistory(db, document.getElementById("chat-history"), thread.id);
+    let lastRead;
+    const reading = new Set();
+    const history = support.mountHistory(db, document.getElementById("chat-history"), thread.id, async through => {
+      if (document.hidden || lastRead === through || reading.has(through)) return;
+      reading.add(through);
+      if (await window.LesichiSupportNotices?.markRead(thread.id, through)) lastRead = through;
+      reading.delete(through);
+    });
     function refresh() {
       if (document.hidden) return;
       history.refresh();
@@ -220,6 +227,9 @@
 
     setInterval(refresh, 15000);
     document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("lesichi-support-change", event => {
+      if (!event.detail || event.detail === thread.id) refresh();
+    });
   }
 
   async function boot() {
@@ -238,6 +248,7 @@
     const result = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
     if (result.error) throw result.error;
     status.textContent = "";
+    window.LesichiSupportNotices?.start(db, user.id);
     if (params.has("thread")) await showChat(Boolean(result.data));
     else await showIndex(user, Boolean(result.data));
   }

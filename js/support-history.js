@@ -45,7 +45,7 @@
     return item;
   }
 
-  function mountHistory(db, root, id) {
+  function mountHistory(db, root, id, onRead) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn ghost";
@@ -56,12 +56,23 @@
     const list = document.createElement("ul");
     list.className = "support-messages";
     list.setAttribute("aria-label", "Сообщения");
+    if (onRead) list.setAttribute("aria-live", "polite");
     root.replaceChildren(button, status, list);
     let oldest;
     let newest;
     let more = false;
     let retry;
     let pending;
+
+    function nearBottom() {
+      return list.scrollHeight - list.clientHeight - list.scrollTop < 48;
+    }
+
+    function seen() {
+      if (onRead && newest && nearBottom()) onRead(newest);
+    }
+
+    if (onRead) list.addEventListener("scroll", seen, { passive: true });
 
     async function load(mode) {
       button.disabled = true;
@@ -74,6 +85,8 @@
         if (result.error) throw result.error;
 
         const rows = result.data.slice(0, pageSize);
+        const scrollHeight = list.scrollHeight;
+        const follow = onRead && (mode === "initial" || nearBottom());
         if (mode === "new") {
           if (rows.length) newest = rows.at(-1).created_at;
           list.append(...rows.map(messageItem));
@@ -85,6 +98,11 @@
             list.prepend(...rows.map(messageItem));
           }
           more = result.data.length > pageSize;
+        }
+        if (onRead) {
+          if (mode === "older") list.scrollTop += list.scrollHeight - scrollHeight;
+          else if (follow) list.scrollTop = list.scrollHeight;
+          seen();
         }
         if (retry === mode) retry = null;
         status.textContent = retry ? "Не удалось загрузить переписку." : (newest ? "" : "Сообщений пока нет.");
