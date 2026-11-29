@@ -22,11 +22,10 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/site/icon2.png", "email": "hello@lesichi.club", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://t.me/lesichi", "https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
 <title>Lesichi — speaking club онлайн: говори с иностранцами</title>
 <link rel="icon" href="image/site/favicon-48.png" type="image/png">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=2">
 <style>
-html{scroll-behavior:smooth}
-body{overflow-x:hidden}
-section{padding:44px 0;scroll-margin-top:12px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+section{padding:44px 0}
 .section-title{font-size:clamp(24px,3.4vw,32px);font-weight:800;margin-bottom:6px}
 .section-sub{color:var(--muted);font-size:15px;margin-bottom:16px;max-width:480px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -52,7 +51,6 @@ section{padding:44px 0;scroll-margin-top:12px}
 .club-sticker--lavender{background:#dfd3f8;border-radius:2px;transform:rotate(-4deg)}
 .event{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:9px;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
 .event h3{font-size:15px;font-weight:700;margin-bottom:3px}
-.event-meta{display:flex;gap:11px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:500}
 .spot{background:var(--purple-soft);color:var(--purple-deep);padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
 .spot.hot{background:#FEE2E2;color:#DC2626}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -73,19 +71,17 @@ section{padding:44px 0;scroll-margin-top:12px}
 .cta-copy h2{font-size:clamp(24px,3.5vw,32px);font-weight:800;margin-bottom:12px}.cta-copy p{color:var(--muted);margin-bottom:12px;font-size:15px}.cta-copy .cta-soft{font-size:14px;color:var(--purple-deep);font-weight:600;margin-bottom:20px}
 .faq-list{max-width:720px}.faq-item{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
 .faq-q{width:100%;text-align:left;background:none;border:none;padding:16px 18px;font-family:"Golos Text",system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.faq-q span.icon{width:28px;height:28px;border-radius:50%;background:var(--purple-soft);color:var(--purple-deep);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
-.faq-item.open .faq-q span.icon{transform:rotate(45deg);background:var(--purple);color:#fff}
-.faq-a{max-height:0;overflow:hidden;transition:max-height .35s,padding .25s;padding:0 18px;color:var(--muted);font-size:14.5px}
-.faq-item.open .faq-a{max-height:220px;padding:0 18px 16px}
+.faq-q::-webkit-details-marker{display:none}
+.faq-q:focus-visible{outline-offset:-4px;border-radius:inherit}
+.faq-q span.icon{flex:none;width:28px;height:28px;border-radius:50%;background:var(--purple-soft);color:var(--purple-deep);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.faq-item[open] .faq-q span.icon{transform:rotate(45deg);background:var(--purple);color:#fff}
+.faq-a{padding:0 18px 16px;color:var(--muted);font-size:14.5px}
 .contacts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
 .contact-card{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:clamp(10px,2.2vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--masthead-bg);color:var(--text);font-weight:800;text-decoration:none}
 .contact-card:hover{background:#d0c0f3}
 .contact-card span{color:var(--purple);font-size:1.2rem}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
-.reveal{opacity:0;transform:translateY(28px);transition:opacity .65s,transform .65s}.reveal-left{opacity:0;transform:translateX(-32px);transition:opacity .7s,transform .7s}.reveal-right{opacity:0;transform:translateX(32px);transition:opacity .7s,transform .7s}.reveal-scale{opacity:0;transform:scale(.92);transition:opacity .65s,transform .65s}
-.reveal.visible,.reveal-left.visible,.reveal-right.visible,.reveal-scale.visible{opacity:1;transform:none}
-.reveal-delay-1{transition-delay:.08s}.reveal-delay-2{transition-delay:.16s}.reveal-delay-3{transition-delay:.24s}.reveal-delay-4{transition-delay:.32s}.reveal-delay-5{transition-delay:.4s}
 @media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}.promo{text-align:center;justify-content:center}.contacts-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){
   .lesik-block{padding:22px 16px;text-align:center}
@@ -98,12 +94,12 @@ section{padding:44px 0;scroll-margin-top:12px}
 }
 @media(max-width:480px){.contacts-grid{grid-template-columns:1fr 1fr;gap:10px}}
 </style>
-<link rel="stylesheet" href="css/masthead.css">
+<link rel="stylesheet" href="css/masthead.css?v=2">
 <script defer src="js/config.js"></script>
 <script defer src="js/public-data.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/public-schedule.js?v=2"></script>
-<script defer src="js/home.js?v=2"></script>
+<script defer src="js/public-schedule.js?v=3"></script>
+<script defer src="js/home.js?v=3"></script>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -143,32 +139,32 @@ section{padding:44px 0;scroll-margin-top:12px}
   </div>
 </section>
 <section id="why"><div class="container">
-<h2 class="section-title reveal">Почему люди остаются</h2>
-<p class="section-sub reveal reveal-delay-1">Потому что здесь реально получается говорить.</p>
+<h2 class="section-title">Почему люди остаются</h2>
+<p class="section-sub">Потому что здесь реально получается говорить.</p>
 <div class="grid-3">
-<div class="card c1 reveal"><div class="ico"><img loading="lazy" decoding="async" width="89" height="79" src="image/mini%20icon/people.webp" alt=""></div><h3>Максимум 6 в группе</h3><p>Ты говоришь, а не только слушаешь.</p></div>
-<div class="card c2 reveal reveal-delay-1"><div class="ico"><img loading="lazy" decoding="async" width="84" height="79" src="image/mini%20icon/internet_globus.webp" alt=""></div><h3>Живые иностранцы</h3><p>Живой акцент, реакции, мемы.</p></div>
-<div class="card c3 reveal reveal-delay-2"><div class="ico"><img loading="lazy" decoding="async" width="90" height="79" src="image/mini%20icon/comment.webp" alt=""></div><h3>Говоришь, а не готовишься</h3><p>Заходишь и сразу начинаешь говорить.</p></div>
-<div class="card c4 reveal reveal-delay-3"><div class="ico"><img loading="lazy" decoding="async" width="63" height="72" src="image/mini%20icon/heart.webp" alt=""></div><h3>Без cringe и давления</h3><p>Можно ошибаться и продолжать.</p></div>
-<div class="card c5 reveal reveal-delay-4"><div class="ico"><img loading="lazy" decoding="async" width="67" height="74" src="image/mini%20icon/star.webp" alt=""></div><h3>Темы, от которых не скучно</h3><p>Travel, tech, фильмы, мемы.</p></div>
-<div class="card c6 reveal reveal-delay-5"><div class="ico"><img loading="lazy" decoding="async" width="56" height="85" src="image/mini%20icon/lightning_purple.webp" alt=""></div><h3>Зашёл — и уже в разговоре</h3><p>Одна Zoom-ссылка.</p></div>
+<div class="card c1"><div class="ico"><img loading="lazy" decoding="async" width="89" height="79" src="image/mini%20icon/people.webp" alt=""></div><h3>Максимум 6 в группе</h3><p>Ты говоришь, а не только слушаешь.</p></div>
+<div class="card c2"><div class="ico"><img loading="lazy" decoding="async" width="84" height="79" src="image/mini%20icon/internet_globus.webp" alt=""></div><h3>Живые иностранцы</h3><p>Живой акцент, реакции, мемы.</p></div>
+<div class="card c3"><div class="ico"><img loading="lazy" decoding="async" width="90" height="79" src="image/mini%20icon/comment.webp" alt=""></div><h3>Говоришь, а не готовишься</h3><p>Заходишь и сразу начинаешь говорить.</p></div>
+<div class="card c4"><div class="ico"><img loading="lazy" decoding="async" width="63" height="72" src="image/mini%20icon/heart.webp" alt=""></div><h3>Без cringe и давления</h3><p>Можно ошибаться и продолжать.</p></div>
+<div class="card c5"><div class="ico"><img loading="lazy" decoding="async" width="67" height="74" src="image/mini%20icon/star.webp" alt=""></div><h3>Темы, от которых не скучно</h3><p>Travel, tech, фильмы, мемы.</p></div>
+<div class="card c6"><div class="ico"><img loading="lazy" decoding="async" width="56" height="85" src="image/mini%20icon/lightning_purple.webp" alt=""></div><h3>Зашёл — и уже в разговоре</h3><p>Одна Zoom-ссылка.</p></div>
 </div></div></section>
 <section id="rooms" class="rooms"><div class="container">
-<h2 class="section-title reveal">Speaking комнаты</h2>
-<p class="section-sub reveal reveal-delay-1">Выбирай вайб.</p>
+<h2 class="section-title">Speaking комнаты</h2>
+<p class="section-sub">Выбирай вайб.</p>
 <div class="grid-3">
-<div class="card c1 reveal"><div class="room-tag">01</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="105" height="95" src="image/mini%20icon/airplane.webp" alt=""></div><h3>Travel & Stories</h3><p>Истории, поездки.</p></div>
-<div class="card c2 reveal reveal-delay-1"><div class="room-tag">02</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="118" height="108" src="image/mini%20icon/laptop.webp" alt=""></div><h3>Tech & Future</h3><p>ИИ, гаджеты, стартапы.</p></div>
-<div class="card c3 reveal reveal-delay-2"><div class="room-tag">03</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="91" height="85" src="image/mini%20icon/headphones.webp" alt=""></div><h3>Movies & Memes</h3><p>Кино, сериалы, мемы.</p></div>
+<div class="card c1"><div class="room-tag">01</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="105" height="95" src="image/mini%20icon/airplane.webp" alt=""></div><h3>Travel & Stories</h3><p>Истории, поездки.</p></div>
+<div class="card c2"><div class="room-tag">02</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="118" height="108" src="image/mini%20icon/laptop.webp" alt=""></div><h3>Tech & Future</h3><p>ИИ, гаджеты, стартапы.</p></div>
+<div class="card c3"><div class="room-tag">03</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="91" height="85" src="image/mini%20icon/headphones.webp" alt=""></div><h3>Movies & Memes</h3><p>Кино, сериалы, мемы.</p></div>
 </div></div></section>
 <section id="speakers" class="speakers-section"><div class="container">
-<h2 class="section-title reveal">Спикеры</h2>
+<h2 class="section-title">Спикеры</h2>
 <div class="grid-3" id="speaker-list">
-<div class="card speaker reveal"><div class="speaker-av s1">👨‍🎤</div><h3>Alex</h3><div class="from">🇺🇸 California</div><p>Спокойный, с юмором.</p><div class="tags"><span>Travel</span></div></div>
-<div class="card speaker reveal reveal-delay-1"><div class="speaker-av s2">👩‍💻</div><h3>Emma</h3><div class="from">🇬🇧 London</div><p>Быстрая, с сарказмом.</p><div class="tags"><span>Tech</span></div></div>
-<div class="card speaker reveal reveal-delay-2"><div class="speaker-av s3">👨‍🍳</div><h3>Carlos</h3><div class="from">🇲🇽 Mexico City</div><p>Энергия 200%.</p><div class="tags"><span>Life</span></div></div>
+<div class="card speaker"><div class="speaker-av s1">👨‍🎤</div><h3>Alex</h3><div class="from">🇺🇸 California</div><p>Спокойный, с юмором.</p><div class="tags"><span>Travel</span></div></div>
+<div class="card speaker"><div class="speaker-av s2">👩‍💻</div><h3>Emma</h3><div class="from">🇬🇧 London</div><p>Быстрая, с сарказмом.</p><div class="tags"><span>Tech</span></div></div>
+<div class="card speaker"><div class="speaker-av s3">👨‍🍳</div><h3>Carlos</h3><div class="from">🇲🇽 Mexico City</div><p>Энергия 200%.</p><div class="tags"><span>Life</span></div></div>
 </div></div></section>
-<section id="lesik"><div class="container"><div class="lesik-block reveal-scale">
+<section id="lesik"><div class="container"><div class="lesik-block">
 <div class="lesik-emoji"><img loading="lazy" decoding="async" width="320" height="303" src="image/site/hero-fox-320.webp" alt=""></div>
 <div><h2>Лесик — голос клуба</h2>
 <p>Ведёт по комнатам. Не учит — проводит.</p>
@@ -179,35 +175,35 @@ section{padding:44px 0;scroll-margin-top:12px}
 </div>
 </div></div></div></section>
 <section id="meets"><div class="container">
-<h2 class="section-title reveal">Ближайшие созвоны</h2>
+<h2 class="section-title">Ближайшие созвоны</h2>
 <p><label for="meet-level">Уровень группы</label> <select id="meet-level"><option value="">Все уровни</option></select></p>
 <div id="meet-list" data-limit="3" aria-live="polite">Загружаем расписание…</div>
 <button id="meet-retry" type="button" class="btn" hidden>Повторить загрузку</button>
 <p class="schedule-all"><a href="schedule.html">Полное расписание →</a> · <a href="apply.html">Оставить заявку</a></p>
 </div></section>
 <section id="pricing"><div class="container">
-<h2 class="section-title reveal">Цены</h2>
+<h2 class="section-title">Цены</h2>
 <div class="prices" id="price-list" aria-live="polite">Загружаем тарифы…</div>
-<div class="promo reveal"><div><h3>Первый созвон — free</h3><p>Зарегистрируйся и подтверди почту — первое занятие уже на балансе</p></div><a href="#meets" class="btn">Попробовать</a></div>
+<div class="promo"><div><h3>Первый созвон — free</h3><p>Зарегистрируйся и подтверди почту — первое занятие уже на балансе</p></div><a href="#meets" class="btn">Попробовать</a></div>
 </div></section>
 <section id="faq"><div class="container">
-<h2 class="section-title reveal">FAQ</h2>
+<h2 class="section-title">FAQ</h2>
 <div class="faq-list">
-<div class="faq-item reveal"><button type="button" class="faq-q">Нужен ли Zoom и камера? <span class="icon">+</span></button><div class="faq-a">Да, Zoom. Камера желательна, но не обязательна.</div></div>
-<div class="faq-item reveal"><button type="button" class="faq-q">Какой уровень нужен? <span class="icon">+</span></button><div class="faq-a">Если можешь сказать пару фраз — уже можно.</div></div>
-<div class="faq-item reveal"><button type="button" class="faq-q">Сколько человек в группе? <span class="icon">+</span></button><div class="faq-a">Максимум 6.</div></div>
-<div class="faq-item reveal"><button type="button" class="faq-q">Первый созвон бесплатный? <span class="icon">+</span></button><div class="faq-a">Да, можно прийти free.</div></div>
+<details class="faq-item" name="faq"><summary class="faq-q">Нужен ли Zoom и камера? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Да, Zoom. Камера желательна, но не обязательна.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Какой уровень нужен? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Если можешь сказать пару фраз — уже можно.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Сколько человек в группе? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Максимум 6.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Первый созвон бесплатный? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Да, можно прийти free.</div></details>
 </div></div></section>
 <section id="contacts"><div class="container">
-<h2 class="section-title reveal">Контакты</h2>
+<h2 class="section-title">Контакты</h2>
 <div class="contacts-grid">
-<a class="contact-card reveal" href="https://t.me/lesichi" target="_blank" rel="noopener">Telegram <span aria-hidden="true">↗</span></a>
-<a class="contact-card reveal" href="https://instagram.com/lesichi" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
-<a class="contact-card reveal" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">TikTok <span aria-hidden="true">↗</span></a>
-<a class="contact-card reveal" href="mailto:hello@lesichi.club">Почта <span aria-hidden="true">↗</span></a>
+<a class="contact-card" href="https://t.me/lesichi" target="_blank" rel="noopener">Telegram <span aria-hidden="true">↗</span></a>
+<a class="contact-card" href="https://instagram.com/lesichi" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
+<a class="contact-card" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">TikTok <span aria-hidden="true">↗</span></a>
+<a class="contact-card" href="mailto:hello@lesichi.club">Почта <span aria-hidden="true">↗</span></a>
 </div></div></section>
 <section class="cta container"><div class="cta-rest">
-<div class="cta-copy reveal-right"><h2>Иногда страшно начать</h2>
+<div class="cta-copy"><h2>Иногда страшно начать</h2>
 <p>Выбери тему, которая тебе интересна, и приходи на ближайший созвон.</p>
 <a href="#meets" class="btn btn-orange">Разбудить голос</a></div>
 </div></section>
@@ -221,9 +217,7 @@ section{padding:44px 0;scroll-margin-top:12px}
 <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
 </div></footer>
 <script>
-(function(){const els=document.querySelectorAll('.reveal,.reveal-left,.reveal-right,.reveal-scale');if(!('IntersectionObserver' in window)){els.forEach(el=>el.classList.add('visible'));return;}const io=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');else e.target.classList.remove('visible');});},{threshold:0.12,rootMargin:'0px 0px -40px 0px'});els.forEach(el=>io.observe(el));})();
 (function(){const bar=document.getElementById('scrollProgress');function onScroll(){const h=document.documentElement;const max=h.scrollHeight-h.clientHeight;if(bar)bar.style.width=(max>0?(h.scrollTop/max)*100:0)+'%';}window.addEventListener('scroll',onScroll,{passive:true});onScroll();})();
-(function(){document.querySelectorAll('.faq-q').forEach(btn=>{btn.addEventListener('click',()=>{const item=btn.parentElement;const open=item.classList.contains('open');document.querySelectorAll('.faq-item.open').forEach(i=>i.classList.remove('open'));if(!open)item.classList.add('open');});});})();
 </script>
 </body>
 </html>

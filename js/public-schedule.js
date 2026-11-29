@@ -6,7 +6,7 @@
 
   function card(meeting) {
     const article = document.createElement("article");
-    article.className = "card event visible";
+    article.className = "card event";
     const info = document.createElement("div");
     const title = document.createElement("h3");
     title.textContent = meeting.title;

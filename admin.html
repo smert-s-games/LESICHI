@@ -21,6 +21,19 @@
 table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--purple-soft); }
+#panel .card { overflow-wrap: anywhere; }
+.leads-table td:last-child { white-space: nowrap; }
+.lead-field { display: none; }
+@media (max-width: 760px) {
+  #panel .leads-card { padding-block: 4px; }
+  .leads-table, .leads-table tbody, .leads-table tr { display: block; }
+  .leads-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .leads-table tbody tr { padding-block: 12px; }
+  .leads-table tbody tr + tr { border-top: 1px solid var(--line); }
+  .leads-table td { display: block; padding: 3px 0; border: 0; }
+  .lead-field { display: block; color: var(--muted); font-weight: 700; }
+  .leads-table select { min-height: 44px; max-width: 100%; }
+}
 .rowform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rowform input, .rowform select { flex: 1 1 125px; }
 .rowform input[type="hidden"] { display: none; }
@@ -84,7 +97,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/schedule.js"></script>
-<script defer src="js/admin.js?v=5"></script>
+<script defer src="js/admin.js?v=6"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>

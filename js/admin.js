@@ -181,22 +181,29 @@
         .select("id,name,contact,contact_channel,level,source,created_at,message,status,sessions(title,starts_at)")
         .order("created_at", { ascending: false });
       if (leads.error) throw leads.error;
+      var fields = ["Имя", "Контакт", "Уровень", "Встреча", "Источник и дата", "Текст", "Статус"];
       panel.innerHTML = '<form class="card rowform" id="add-lead">' +
         '<input name="lead_name" aria-label="Имя" placeholder="Имя" maxlength="100">' +
         '<input name="contact" aria-label="Email или Telegram" placeholder="Email или Telegram" maxlength="200" required>' +
         '<button class="btn primary" type="submit">Добавить заявку</button></form>' +
-        "<div class='card'><table><tr><th>Имя</th><th>Контакт</th><th>Уровень</th><th>Встреча</th><th>Источник и дата</th><th>Текст</th><th>Статус</th></tr>" +
-        (leads.data || []).map(function (r) {
+        '<div class="card leads-card"><table class="leads-table" role="table" aria-label="Заявки"><thead role="rowgroup"><tr role="row">' +
+        fields.map(function (field) { return '<th scope="col" role="columnheader">' + field + '</th>'; }).join("") +
+        '</tr></thead><tbody role="rowgroup">' + leads.data.map(function (r) {
           var channel = { email: "Email", telegram: "Telegram" }[r.contact_channel];
           var contact = [channel, r.contact].filter(Boolean).join(" · ");
           var meeting = r.sessions ? [r.sessions.title, crmDate(r.sessions.starts_at)].join(" · ") : "—";
-          return "<tr><td>" + esc(r.name) + "</td><td>" + esc(contact) + "</td><td>" + esc(levelLabels[r.level] || "—") +
-            "</td><td>" + esc(meeting) + "</td><td>" + esc([leadSources[r.source] || r.source, crmDate(r.created_at)].filter(Boolean).join(" · ")) +
-            "</td><td>" + esc(r.message) + "</td><td><select data-lead='" + esc(r.id) + "' aria-label='Статус заявки'>" +
+          var source = [leadSources[r.source] || r.source, crmDate(r.created_at)].filter(Boolean).join(" · ");
+          var status = '<select data-lead="' + esc(r.id) + '" aria-label="Статус заявки">' +
             Object.keys(leadLabels).map(function (s) {
               return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + leadLabels[s] + "</option>";
-            }).join("") + "</select></td></tr>";
-        }).join("") + "</table></div>";
+            }).join("") + "</select>";
+          var cells = [r.name, contact, levelLabels[r.level], meeting, source, r.message]
+            .map(function (value) { return esc(value || "—"); });
+          cells.push(status);
+          return '<tr role="row">' + cells.map(function (cell, index) {
+            return '<td role="cell"><span class="lead-field" aria-hidden="true">' + fields[index] + '</span>' + cell + '</td>';
+          }).join("") + '</tr>';
+        }).join("") + "</tbody></table></div>";
       panel.querySelector("#add-lead").onsubmit = addLead;
       panel.querySelectorAll("[data-lead]").forEach(function (sel) {
         bindStatus(sel, async function (status) {

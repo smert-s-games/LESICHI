@@ -340,7 +340,9 @@ footer {
 #meet-list, .schedule-all { margin-block: 16px; }
 .content-page #meet-list .event { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 #meet-list .event > div { min-width: 0; overflow-wrap: anywhere; }
+#meet-list .event-meta { font-size: .875rem; line-height: 1.5; }
 #meet-list .event .btn { flex: none; }
+#meet-level { min-height: 44px; max-width: 100%; }
 #meet-retry[hidden] { display: none; }
 @media (max-width: 640px) {
   .content-page #meet-list .event { align-items: flex-start; flex-direction: column; }

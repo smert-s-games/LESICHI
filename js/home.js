@@ -27,7 +27,7 @@
       var letter = esc(p.name.charAt(0).toUpperCase());
       var room = p.room ? '<div class="from">' + esc(p.room) + "</div>" : "";
       var bio = p.bio ? "<p>" + esc(p.bio) + "</p>" : "";
-      return '<div class="card speaker reveal visible"><div class="speaker-av ' + tones[i % 3] + '">' + letter +
+      return '<div class="card speaker"><div class="speaker-av ' + tones[i % 3] + '">' + letter +
         "</div><h3>" + esc(p.name) + "</h3>" + room + bio + "</div>";
     }).join("");
   }
@@ -58,7 +58,7 @@
       }
       box.innerHTML = prices.map(function (p, i) {
         var hot = i === 1;
-        return '<div class="price-card reveal visible' + (hot ? " hot" : "") + '">' +
+        return '<div class="price-card' + (hot ? " hot" : "") + '">' +
           (hot ? '<div class="badge">Оптимально</div>' : "") +
           "<h3>" + esc(p.title) + '</h3><div class="price-num">' + esc(p.price_byn) +
           ' <span>BYN</span></div><div class="price-desc">' + esc(p.sessions_count) +

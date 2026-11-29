@@ -269,19 +269,24 @@
           return;
         }
         var zoomUrl = links[b.session_id];
-        var zoom = document.createElement("span");
-        zoom.textContent = linkRes.error ? "Ссылка не загрузилась. Обнови страницу." : "Ссылка появится перед встречей.";
+        var actions = document.createElement("div");
+        actions.className = "booking-actions";
+        row.innerHTML = "<div><strong>" + escapeHtml(s.title || "Созвон") + "</strong><div class='muted'>" +
+          escapeHtml(meta) + "</div></div>";
         if (zoomUrl && /^https:\/\//i.test(zoomUrl)) {
           var zoomLink = document.createElement("a");
+          zoomLink.className = "btn";
           zoomLink.href = zoomUrl;
           zoomLink.target = "_blank";
           zoomLink.rel = "noopener";
           zoomLink.textContent = "Открыть Zoom";
-          zoom.replaceChildren(zoomLink);
+          actions.appendChild(zoomLink);
+        } else {
+          var zoomNote = document.createElement("p");
+          zoomNote.className = "muted";
+          zoomNote.textContent = linkRes.error ? "Ссылка не загрузилась. Обнови страницу." : "Ссылка появится перед встречей.";
+          row.firstElementChild.appendChild(zoomNote);
         }
-        row.innerHTML = "<div><strong>" + escapeHtml(s.title || "Созвон") + "</strong><div class='muted'>" +
-          escapeHtml(meta) + "</div></div>";
-        row.firstElementChild.appendChild(zoom);
         var btn = document.createElement("button");
         btn.className = "btn ghost";
         btn.type = "button";
@@ -301,7 +306,8 @@
           }
           cancel(b.id, btn);
         });
-        row.appendChild(btn);
+        actions.appendChild(btn);
+        row.appendChild(actions);
         my.appendChild(row);
       });
       history.parentElement.hidden = !history.children.length;
