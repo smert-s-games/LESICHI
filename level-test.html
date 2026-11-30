@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Голосовой тест LESICHI. Ответь на четыре задания на английском и узнай, с какой группы разговорного клуба начать.">
+<meta name="theme-color" content="#dfd3f8">
+<title>Тест разговорного английского — LESICHI</title>
+<link rel="icon" href="image/icons/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/support-notice.css?v=2">
+<link rel="stylesheet" href="css/level-test.css">
+<script defer src="js/config.js"></script>
+<script defer src="js/support-notices.js" data-public></script>
+<script defer src="js/level-test-content.js"></script>
+<script defer src="js/level-test-voice.js"></script>
+<script defer src="js/level-test.js"></script>
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a class="logo" href="index.html" aria-label="LESICHI — главная"><span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span><span>LESICHI</span></a>
+    <div class="nav-links"><a href="schedule.html">Расписание</a><a href="about.html">О нас</a><a href="blog.html">Блог</a><a href="cabinet.html">Кабинет</a></div>
+    <a href="schedule.html" class="masthead-button nav-cta">Записаться</a>
+  </div>
+</nav>
+<main id="main" class="container page-main level-main" tabindex="-1">
+  <header id="test-hero" class="page-hero level-hero">
+    <div>
+      <h1 class="page-title">Какой у тебя разговорный английский?</h1>
+      <p class="page-sub">Поболтай с Лесиком и узнай, с какой группы начать.</p>
+      <p class="level-length">4 голосовых задания · около 5 минут</p>
+    </div>
+    <img class="level-hero-art" width="320" height="303" src="image/site/hero-fox-320.webp" alt="" decoding="async">
+  </header>
+
+  <section id="test-setup" class="card level-panel" aria-labelledby="topics-title">
+    <h2 id="topics-title">Выбери тему</h2>
+    <div class="level-topics" role="group" aria-labelledby="topics-title">
+      <button type="button" class="level-topic" data-topic="movies" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/movies.webp" alt=""><span>Кино</span></button>
+      <button type="button" class="level-topic" data-topic="travel" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/travel.webp" alt=""><span>Путешествия</span></button>
+      <button type="button" class="level-topic" data-topic="tech" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/tech.webp" alt=""><span>Технологии</span></button>
+    </div>
+    <p class="muted level-note">Понадобятся микрофон и звук. Ответы обрабатывает распознаватель речи. LESICHI их не сохраняет.</p>
+    <p class="muted" id="setup-status" role="status"></p>
+    <button id="test-start" type="button" class="btn" disabled>Начать тест</button>
+    <noscript><p>Для голосового теста нужен JavaScript.</p></noscript>
+  </section>
+
+  <section id="test-stage" class="card level-panel" aria-labelledby="task-title" hidden>
+    <div class="level-stage-top">
+      <p id="step-text" class="level-step" aria-live="polite"></p>
+      <button class="level-link" id="test-back" type="button">Сменить тему</button>
+    </div>
+    <progress id="test-progress" aria-label="Выполнено заданий" max="4" value="0"></progress>
+    <h1 id="task-title" tabindex="-1"></h1>
+    <p id="task-instructions" class="muted"></p>
+
+    <div class="level-cue">
+      <img width="128" height="128" src="image/icons/fox.webp" alt="">
+      <div>
+        <p id="cue-text" lang="en" hidden></p>
+        <button id="cue-play" type="button" class="btn ghost">Послушать реплику</button>
+        <audio id="cue-audio" preload="none"></audio>
+      </div>
+    </div>
+
+    <div class="level-answer" id="answer-box" hidden>
+      <h3>Распознанный ответ</h3>
+      <p id="answer-text" lang="en"></p>
+    </div>
+    <p id="voice-status" class="muted level-note" role="status"></p>
+    <div class="level-actions">
+      <button id="answer-record" type="button" class="btn level-record">Ответить голосом</button>
+      <button id="answer-next" type="button" class="btn ghost" disabled>Дальше</button>
+    </div>
+    <button id="answer-local" type="button" class="level-link" hidden>Запустить распознавание на устройстве</button>
+  </section>
+
+  <section id="test-result" class="card level-panel level-result" aria-labelledby="result-title" hidden>
+    <div class="level-result-header">
+      <div>
+        <h1 id="result-title" tabindex="-1">Твой разговорный уровень</h1>
+        <p class="level-band" id="result-band"></p>
+        <p id="result-summary"></p>
+      </div>
+      <img width="128" height="128" src="image/icons/compass.webp" alt="">
+    </div>
+    <h2>Что показали ответы</h2>
+    <ul class="level-feedback" id="result-feedback"></ul>
+    <p class="muted level-note">Это предварительная рекомендация по четырём голосовым заданиям.</p>
+    <div class="level-actions">
+      <a id="result-apply" class="btn" href="apply.html">Подобрать группу</a>
+      <a class="btn ghost" href="schedule.html">Расписание</a>
+      <button id="test-again" class="level-link" type="button">Пройти ещё раз</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="container">
+    <div class="footer-logo">LESICHI</div>
+    <div class="footer-links"><a href="index.html">Главная</a><a href="schedule.html">Расписание</a><a href="cabinet.html">Кабинет</a><a href="policy.html">Политика</a></div>
+  </div>
+</footer>
+</body>
+</html>

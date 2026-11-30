@@ -27,6 +27,9 @@
     fields.lead_name.value = draft.payload.p_name;
     fields.channel.value = draft.payload.p_contact_channel;
     fields.level.value = draft.payload.p_level;
+  } else {
+    const suggestedLevel = params.get("level");
+    if (["beginner", "intermediate", "advanced"].includes(suggestedLevel)) fields.level.value = suggestedLevel;
   }
   setContactField();
   if (draft?.payload) fields.contact.value = draft.payload.p_contact;
