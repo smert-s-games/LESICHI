@@ -3,20 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Голосовой тест LESICHI. Ответь на четыре задания на английском и узнай, с какой группы разговорного клуба начать.">
+<meta name="description" content="Быстрый тест английского от LESICHI. 20 заданий по чтению, лексике, грамматике и аудированию с разбором ответов.">
 <meta name="theme-color" content="#dfd3f8">
-<title>Тест разговорного английского — LESICHI</title>
+<title>Тест на уровень английского — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
 <link rel="stylesheet" href="css/support-notice.css?v=2">
-<link rel="stylesheet" href="css/level-test.css">
+<link rel="stylesheet" href="css/level-test.css?v=2">
 <script defer src="js/config.js"></script>
 <script defer src="js/support-notices.js" data-public></script>
-<script defer src="js/level-test-content.js"></script>
-<script defer src="js/level-test-voice.js"></script>
-<script defer src="js/level-test.js"></script>
+<script defer src="js/level-test-content.js?v=2"></script>
+<script defer src="js/level-test.js?v=2"></script>
 </head>
-<body class="content-page">
+<body class="content-page quiz-page">
 <a class="skip-link" href="#main">К содержимому</a>
 <nav class="site-nav" aria-label="Основное меню">
   <div class="nav-inner">
@@ -25,76 +24,93 @@
     <a href="schedule.html" class="masthead-button nav-cta">Записаться</a>
   </div>
 </nav>
-<main id="main" class="container page-main level-main" tabindex="-1">
-  <header id="test-hero" class="page-hero level-hero">
-    <div>
-      <h1 class="page-title">Какой у тебя разговорный английский?</h1>
-      <p class="page-sub">Поболтай с Лесиком и узнай, с какой группы начать.</p>
-      <p class="level-length">4 голосовых задания · около 5 минут</p>
+<main id="main" class="container page-main quiz-main" tabindex="-1">
+  <section id="quiz-intro" class="quiz-board quiz-intro" aria-labelledby="quiz-title">
+    <div class="quiz-intro-copy">
+      <p class="quiz-meta">20 заданий <span aria-hidden="true">·</span> около 10 минут</p>
+      <h1 id="quiz-title" tabindex="-1">Какой у тебя <span>английский?</span></h1>
+      <p class="quiz-intro-text">Проверь, как ты понимаешь английский в текстах и на слух. Лесик покажет результат и поможет подобрать группу.</p>
+      <ul class="quiz-sections">
+        <li><img width="128" height="128" src="image/icons/notebook.webp" alt="">Чтение, слова и грамматика</li>
+        <li><img width="128" height="128" src="image/icons/music.webp" alt="">Аудирование с короткими диалогами</li>
+      </ul>
+      <button id="quiz-start" class="btn quiz-primary" type="button" disabled><span id="quiz-start-label">Начать тест</span><span aria-hidden="true">→</span></button>
+      <p id="quiz-resume" class="quiz-intro-note muted">Для аудирования понадобится звук.</p>
+      <noscript><p class="muted">Для теста нужен JavaScript.</p></noscript>
     </div>
-    <img class="level-hero-art" width="320" height="303" src="image/site/hero-fox-320.webp" alt="" decoding="async">
-  </header>
-
-  <section id="test-setup" class="card level-panel" aria-labelledby="topics-title">
-    <h2 id="topics-title">Выбери тему</h2>
-    <div class="level-topics" role="group" aria-labelledby="topics-title">
-      <button type="button" class="level-topic" data-topic="movies" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/movies.webp" alt=""><span>Кино</span></button>
-      <button type="button" class="level-topic" data-topic="travel" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/travel.webp" alt=""><span>Путешествия</span></button>
-      <button type="button" class="level-topic" data-topic="tech" aria-pressed="false"><img class="feature-icon" width="128" height="128" src="image/icons/tech.webp" alt=""><span>Технологии</span></button>
-    </div>
-    <p class="muted level-note">Понадобятся микрофон и звук. Ответы обрабатывает распознаватель речи. LESICHI их не сохраняет.</p>
-    <p class="muted" id="setup-status" role="status"></p>
-    <button id="test-start" type="button" class="btn" disabled>Начать тест</button>
-    <noscript><p>Для голосового теста нужен JavaScript.</p></noscript>
+    <figure class="quiz-meme quiz-meme--intro">
+      <div class="quiz-meme-art">
+        <img width="320" height="303" src="image/site/hero-fox-320.webp" alt="">
+      </div>
+      <figcaption>Когда сказал <span lang="en">“I’m fine”</span> и собеседник задал второй вопрос</figcaption>
+    </figure>
   </section>
 
-  <section id="test-stage" class="card level-panel" aria-labelledby="task-title" hidden>
-    <div class="level-stage-top">
-      <p id="step-text" class="level-step" aria-live="polite"></p>
-      <button class="level-link" id="test-back" type="button">Сменить тему</button>
-    </div>
-    <progress id="test-progress" aria-label="Выполнено заданий" max="4" value="0"></progress>
-    <h1 id="task-title" tabindex="-1"></h1>
-    <p id="task-instructions" class="muted"></p>
-
-    <div class="level-cue">
-      <img width="128" height="128" src="image/icons/fox.webp" alt="">
-      <div>
-        <p id="cue-text" lang="en" hidden></p>
-        <button id="cue-play" type="button" class="btn ghost">Послушать реплику</button>
-        <audio id="cue-audio" preload="none"></audio>
+  <section id="quiz-stage" class="quiz-stage" aria-labelledby="quiz-prompt" hidden>
+    <div class="quiz-board quiz-question">
+      <div class="quiz-question-top">
+        <p id="quiz-step" class="quiz-step" aria-live="polite"></p>
+        <button id="quiz-exit" class="quiz-text-button" type="button">К началу</button>
       </div>
+      <progress id="quiz-progress" value="0" max="20" aria-label="Заданий с ответом"></progress>
+      <p id="quiz-context" class="quiz-context" lang="en" hidden></p>
+      <h1 id="quiz-prompt" lang="en" tabindex="-1"></h1>
+      <div id="quiz-player" class="quiz-player" hidden>
+        <div class="quiz-player-top">
+          <button id="quiz-play" class="quiz-play" type="button" aria-label="Послушать аудио"><span aria-hidden="true">▶</span></button>
+          <div class="quiz-player-copy">
+            <p id="quiz-audio-title"></p>
+            <p id="quiz-audio-status" class="muted" role="status"></p>
+          </div>
+        </div>
+        <progress id="quiz-audio-progress" value="0" max="1" aria-label="Воспроизведение аудио"></progress>
+        <audio id="quiz-audio" preload="none"></audio>
+      </div>
+      <form id="quiz-form" class="quiz-form">
+        <fieldset id="quiz-options">
+          <legend>Выбери один ответ</legend>
+          <div id="quiz-choices" class="quiz-choices" lang="en"></div>
+        </fieldset>
+        <div class="quiz-question-actions">
+          <button id="quiz-back" type="button" class="btn ghost">Назад</button>
+          <button id="quiz-next" type="submit" class="btn quiz-primary" disabled>Дальше</button>
+        </div>
+        <figure id="quiz-meme" class="quiz-meme quiz-meme--step">
+          <div class="quiz-meme-art"><img id="quiz-meme-image" width="198" height="215" src="image/stickers/qwestion.webp" alt="" loading="lazy"></div>
+          <figcaption id="quiz-meme-text"></figcaption>
+        </figure>
+      </form>
     </div>
-
-    <div class="level-answer" id="answer-box" hidden>
-      <h3>Распознанный ответ</h3>
-      <p id="answer-text" lang="en"></p>
-    </div>
-    <p id="voice-status" class="muted level-note" role="status"></p>
-    <div class="level-actions">
-      <button id="answer-record" type="button" class="btn level-record">Ответить голосом</button>
-      <button id="answer-next" type="button" class="btn ghost" disabled>Дальше</button>
-    </div>
-    <button id="answer-local" type="button" class="level-link" hidden>Запустить распознавание на устройстве</button>
+    <details id="quiz-map" class="quiz-board quiz-map" open>
+      <summary>Задания</summary>
+      <div id="quiz-map-steps"></div>
+      <p class="muted quiz-map-note">К пройденным вопросам можно вернуться.</p>
+    </details>
   </section>
 
-  <section id="test-result" class="card level-panel level-result" aria-labelledby="result-title" hidden>
-    <div class="level-result-header">
+  <section id="quiz-result" class="quiz-board quiz-result" aria-labelledby="quiz-result-title" hidden>
+    <div class="quiz-result-top">
       <div>
-        <h1 id="result-title" tabindex="-1">Твой разговорный уровень</h1>
-        <p class="level-band" id="result-band"></p>
-        <p id="result-summary"></p>
+        <h1 id="quiz-result-title" tabindex="-1">Твой результат</h1>
+        <p class="quiz-band" id="quiz-band"></p>
+        <p id="quiz-result-summary" class="quiz-result-summary"></p>
       </div>
-      <img width="128" height="128" src="image/icons/compass.webp" alt="">
+      <figure class="quiz-meme quiz-meme--result">
+        <div class="quiz-meme-art"><img width="190" height="215" src="image/stickers/happy.webp" alt="" loading="lazy"></div>
+        <figcaption>Лесик, когда дошёл до конца и уже примеряет наушники для созвона</figcaption>
+      </figure>
     </div>
-    <h2>Что показали ответы</h2>
-    <ul class="level-feedback" id="result-feedback"></ul>
-    <p class="muted level-note">Это предварительная рекомендация по четырём голосовым заданиям.</p>
-    <div class="level-actions">
-      <a id="result-apply" class="btn" href="apply.html">Подобрать группу</a>
-      <a class="btn ghost" href="schedule.html">Расписание</a>
-      <button id="test-again" class="level-link" type="button">Пройти ещё раз</button>
+    <p class="quiz-score" id="quiz-total"></p>
+    <div id="quiz-breakdown" class="quiz-breakdown"></div>
+    <p class="muted quiz-result-note">Это предварительная рекомендация группы по чтению, грамматике, лексике и аудированию.</p>
+    <div class="quiz-result-actions">
+      <a id="quiz-apply" class="btn quiz-primary" href="apply.html">Подобрать группу</a>
+      <button id="quiz-again" class="quiz-text-button" type="button">Пройти ещё раз</button>
     </div>
+    <details id="quiz-review" class="quiz-review">
+      <summary>Разбор ответов</summary>
+      <ol id="quiz-review-list"></ol>
+    </details>
   </section>
 </main>
 <footer>

@@ -18,7 +18,7 @@ jobs:
         run: python3 scripts/check_site.py
       - name: Check JavaScript syntax
         run: find js -name '*.js' -print0 | xargs -0 -n 1 node --check
-      - name: Check speaking test branches and prompt assets
+      - name: Check level quiz questions, scoring and audio assets
         run: node scripts/check_level_test.js
 
   booking-checks:
