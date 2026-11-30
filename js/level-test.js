@@ -1,8 +1,9 @@
 (function () {
   "use strict";
 
-  const { sections, clips, score } = window.LesichiLevelTest;
-  const questions = sections.flatMap(section => section.questions);
+  const { sections } = window.LesichiLevelTest;
+  const { clips } = window.LesichiAdaptiveBank;
+  const { allQuestions, legacyQuestions, questionsPerSection, plan } = window.LesichiQuizRouting;
   const byId = id => document.getElementById(id);
   const intro = byId("quiz-intro");
   const stage = byId("quiz-stage");
@@ -21,7 +22,7 @@
   const play = byId("quiz-play");
   const meme = byId("quiz-meme");
   const memeImage = byId("quiz-meme-image");
-  const storageKey = "lesichi-level-quiz-v2";
+  const storageKey = "lesichi-level-quiz-v3";
 
   const memes = {
     reading: [
@@ -37,30 +38,52 @@
   };
 
   function emptyProgress() {
-    return { index: 0, answers: [], heard: [], complete: false };
+    return { index: 0, answers: {}, heard: [], complete: false, legacy: false };
   }
 
   function restore() {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey));
-      if (saved && Array.isArray(saved.answers) && saved.answers.length <= questions.length &&
-          saved.answers.every((value, index) => Number.isInteger(value) && value >= 0 && value < questions[index].options.length) &&
-          Number.isInteger(saved.index) && saved.index >= 0 && saved.index < questions.length && saved.index <= saved.answers.length) {
-        return {
-          index: saved.index,
-          answers: saved.answers,
-          heard: Array.isArray(saved.heard) ? saved.heard.filter(clip => Object.hasOwn(clips, clip)) : [],
-          complete: saved.complete === true && saved.answers.length === questions.length
-        };
+      const current = sessionStorage.getItem(storageKey);
+      let saved = JSON.parse(current);
+      if (!current) {
+        const previous = JSON.parse(sessionStorage.getItem("lesichi-level-quiz-v2"));
+        if (previous?.answers?.length && Array.isArray(previous.answers)) {
+          const answers = Object.fromEntries(previous.answers.slice(0, legacyQuestions.length)
+            .map((answer, index) => [legacyQuestions[index].id, answer]));
+          saved = { ...previous, legacy: true, answers };
+        }
       }
+      if (!saved?.answers || typeof saved.answers !== "object") return emptyProgress();
+      const answers = Object.fromEntries(Object.entries(saved.answers).filter(([id, value]) => {
+        const question = allQuestions.get(id);
+        return question && Number.isInteger(value) && value >= 0 && value < question.options.length;
+      }));
+      const legacy = saved.legacy === true;
+      const restored = plan(answers, legacy);
+      return {
+        index: Number.isInteger(saved.index) ? Math.min(Math.max(0, saved.index), restored.questions.length - 1) : 0,
+        answers,
+        heard: Array.isArray(saved.heard) ? saved.heard.filter(clip => typeof clip === "string" && Object.hasOwn(clips, clip)) : [],
+        complete: saved.complete === true && Boolean(restored.result),
+        legacy
+      };
     } catch { /* The test can also run without session storage. */ }
     return emptyProgress();
   }
 
   let state = restore();
+  let journey = plan(state.answers, state.legacy);
   let loadedClip;
   let playAttempt = 0;
   const mapButtons = [];
+
+  function sectionSize() {
+    return state.legacy ? sections[0].questions.length : questionsPerSection;
+  }
+
+  function answeredCount() {
+    return journey.questions.filter(question => Object.hasOwn(state.answers, question.id)).length;
+  }
 
   function save() {
     try { sessionStorage.setItem(storageKey, JSON.stringify(state)); }
@@ -77,22 +100,28 @@
 
   function showIntro(focus) {
     stopAudio();
-    const resolved = state.answers.length;
+    const resolved = answeredCount();
+    const total = sectionSize() * sections.length;
+    byId("quiz-meta").textContent = state.legacy ? "20 заданий · около 10 минут" : "24 задания · около 10–12 минут";
     byId("quiz-start-label").textContent = resolved ? "Продолжить тест" : "Начать тест";
     byId("quiz-resume").textContent = resolved
-      ? "Сохранено " + resolved + " из " + questions.length + " ответов."
+      ? "Сохранено " + resolved + " из " + total + " ответов."
       : "Для аудирования понадобится звук.";
     show(intro, focus ? byId("quiz-title") : null);
   }
 
   function buildMap() {
     const groups = byId("quiz-map-steps");
+    groups.replaceChildren();
+    mapButtons.length = 0;
+    const length = sectionSize();
+    byId("quiz-progress").max = length * sections.length;
     for (const section of sections) {
       const title = document.createElement("h2");
       title.textContent = section.label;
       const grid = document.createElement("div");
       grid.className = "quiz-map-grid";
-      section.questions.forEach(() => {
+      for (let step = 0; step < length; step += 1) {
         const index = mapButtons.length;
         const button = document.createElement("button");
         button.type = "button";
@@ -100,21 +129,22 @@
         button.addEventListener("click", () => showQuestion(index));
         grid.append(button);
         mapButtons.push(button);
-      });
+      }
       groups.append(title, grid);
     }
   }
 
   function updateControls() {
-    const { clip } = questions[state.index];
+    const { id, clip } = journey.questions[state.index];
     options.disabled = Boolean(clip && !state.heard.includes(clip));
-    next.disabled = options.disabled || state.answers[state.index] === undefined;
+    next.disabled = options.disabled || !Object.hasOwn(state.answers, id);
     back.disabled = state.index === 0;
-    byId("quiz-progress").value = state.answers.length;
+    byId("quiz-progress").value = answeredCount();
     mapButtons.forEach((button, index) => {
-      const answered = state.answers[index] !== undefined;
+      const question = journey.questions[index];
+      const answered = Boolean(question && Object.hasOwn(state.answers, question.id));
       button.dataset.answered = String(answered);
-      button.disabled = index > state.answers.length;
+      button.disabled = !question;
       button.setAttribute("aria-label", "Задание " + (index + 1) + (answered ? ", есть ответ" : ""));
       if (index === state.index) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
@@ -128,7 +158,7 @@
   }
 
   function updatePlayer() {
-    const clip = questions[state.index].clip;
+    const { clip } = journey.questions[state.index];
     const current = loadedClip === clip;
     const playing = current && !audio.paused && !audio.ended;
     const action = playing ? "Пауза" : state.heard.includes(clip) ? "Послушать ещё раз" : "Послушать аудио";
@@ -139,18 +169,19 @@
   }
 
   function showQuestion(index) {
-    if (index < 0 || index >= questions.length || index > state.answers.length) return;
+    const question = journey.questions[index];
+    if (!question) return;
     stopAudio();
     state.index = index;
     save();
-    const question = questions[index];
     const { clip } = question;
-    byId("quiz-step").textContent = "Задание " + (index + 1) + " из " + questions.length + " · " +
+    const total = sectionSize() * sections.length;
+    byId("quiz-step").textContent = "Задание " + (index + 1) + " из " + total + " · " +
       (clip ? "Аудирование" : question.type);
     prompt.textContent = question.prompt;
     context.hidden = !question.context;
     context.textContent = question.context || "";
-    next.textContent = index === questions.length - 1 ? "Узнать результат" : "Дальше";
+    next.textContent = index === total - 1 ? "Узнать результат" : "Дальше";
     choices.replaceChildren(...question.options.map((text, option) => {
       const label = document.createElement("label");
       label.className = "quiz-choice";
@@ -158,7 +189,7 @@
       radio.type = "radio";
       radio.name = "answer";
       radio.value = option;
-      radio.checked = state.answers[index] === option;
+      radio.checked = state.answers[question.id] === option;
       label.append(radio, text);
       return label;
     }));
@@ -178,23 +209,40 @@
     show(stage, prompt);
   }
 
-  function renderReview() {
+  function renderReview(errorsOnly) {
+    const errorsButton = byId("quiz-errors");
+    const allButton = byId("quiz-all");
+    const mistakes = journey.questions.filter(question => state.answers[question.id] !== question.correct).length;
+    errorsButton.textContent = "С ошибками (" + mistakes + ")";
+    allButton.textContent = "Все задания (" + journey.questions.length + ")";
+    for (const [button, selected] of [[errorsButton, errorsOnly], [allButton, !errorsOnly]]) {
+      button.classList.toggle("on", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    byId("quiz-review-note").textContent = errorsOnly && !mistakes ? "Все ответы верные." : "";
     const included = new Set();
-    byId("quiz-review-list").replaceChildren(...questions.map((question, index) => {
+    byId("quiz-review-list").replaceChildren(...journey.questions.flatMap((question, index) => {
+      const selected = state.answers[question.id];
+      const correct = selected === question.correct;
+      if (errorsOnly && correct) return [];
       const row = document.createElement("li");
-      const title = document.createElement("h2");
+      row.value = index + 1;
+      row.dataset.error = String(!correct);
+      const kind = document.createElement("p");
+      kind.className = "quiz-review-kind";
+      kind.textContent = (question.clip ? "Аудирование" : question.type) + " · " + question.level;
+      const title = document.createElement("h3");
       title.lang = "en";
       title.textContent = question.prompt;
       const status = document.createElement("p");
-      const selected = state.answers[index];
       status.className = "quiz-review-status";
-      status.dataset.correct = String(selected === question.correct);
-      status.textContent = selected === question.correct ? "Верно" : "Твой ответ — " + question.options[selected];
+      status.dataset.correct = String(correct);
+      status.textContent = correct ? "Верно" : "Твой ответ — " + question.options[selected];
       const answer = document.createElement("p");
       answer.textContent = "Правильный ответ — " + question.options[question.correct];
       const explanation = document.createElement("p");
       explanation.textContent = question.explanation;
-      row.append(title);
+      row.append(kind, title);
       if (question.context) {
         const excerpt = document.createElement("p");
         excerpt.className = "quiz-review-context";
@@ -223,10 +271,10 @@
 
   function showResult(focus) {
     stopAudio();
-    const { band, correct, breakdown } = score(state.answers);
+    const { band, correct, breakdown } = journey.result;
     byId("quiz-band").textContent = band.label;
     byId("quiz-result-summary").textContent = band.summary;
-    byId("quiz-total").textContent = correct + " из " + questions.length + " правильных ответов";
+    byId("quiz-total").textContent = correct + " из " + journey.questions.length + " правильных ответов";
     byId("quiz-apply").href = "apply.html?level=" + encodeURIComponent(band.key);
     byId("quiz-breakdown").replaceChildren(...breakdown.map(section => {
       const block = document.createElement("div");
@@ -234,12 +282,11 @@
       const label = document.createElement("h2");
       label.textContent = section.label;
       const points = document.createElement("p");
-      points.textContent = section.correct + " / " + section.total;
+      points.textContent = section.level + " · " + section.correct + " / " + section.total;
       block.append(label, points);
       return block;
     }));
-    renderReview();
-    byId("quiz-review").open = false;
+    renderReview(true);
     show(result, focus ? byId("quiz-result-title") : null);
   }
 
@@ -249,21 +296,28 @@
   back.addEventListener("click", () => showQuestion(state.index - 1));
   byId("quiz-again").addEventListener("click", () => {
     state = emptyProgress();
+    journey = plan(state.answers);
     save();
+    buildMap();
     showIntro(true);
   });
+  byId("quiz-errors").addEventListener("click", () => renderReview(true));
+  byId("quiz-all").addEventListener("click", () => renderReview(false));
   choices.addEventListener("change", event => {
     if (options.disabled || event.target.name !== "answer") return;
-    state.answers[state.index] = Number(event.target.value);
+    const { id } = journey.questions[state.index];
+    state.answers[id] = Number(event.target.value);
+    journey = plan(state.answers, state.legacy);
     save();
     updateControls();
   });
   byId("quiz-form").addEventListener("submit", event => {
     event.preventDefault();
     if (next.disabled) return;
-    if (state.index + 1 < questions.length) {
-      showQuestion(state.index + 1);
-    } else {
+    const following = state.index + 1;
+    if (journey.questions[following]) {
+      showQuestion(following);
+    } else if (journey.result) {
       state.complete = true;
       save();
       showResult(true);
@@ -271,7 +325,7 @@
   });
 
   play.addEventListener("click", async () => {
-    const { clip } = questions[state.index];
+    const { clip } = journey.questions[state.index];
     if (!clip) return;
     const attempt = ++playAttempt;
     if (loadedClip === clip && !audio.paused && !audio.ended) {
@@ -294,13 +348,13 @@
   });
   for (const event of ["loadedmetadata", "timeupdate", "play", "pause"]) audio.addEventListener(event, updatePlayer);
   audio.addEventListener("error", () => {
-    if (!stage.hidden && questions[state.index].clip === loadedClip) {
+    if (!stage.hidden && journey.questions[state.index].clip === loadedClip) {
       audioStatus.textContent = "Запись не загрузилась. Попробуй ещё раз.";
       updatePlayer();
     }
   });
   audio.addEventListener("ended", () => {
-    const { clip } = questions[state.index];
+    const { clip } = journey.questions[state.index];
     if (stage.hidden || clip !== loadedClip) return;
     if (!state.heard.includes(clip)) state.heard.push(clip);
     save();
