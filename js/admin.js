@@ -704,7 +704,7 @@
         render()
       ]);
       if (saved.data?.status === "draft") msg("Черновик сохранён. Для показа на сайте выбери «Опубликовать встречу».");
-      else if (saved.data?.status === "open" || saved.data?.status === "full") msg("Встреча опубликована на главной и в расписании.");
+      else if (saved.data?.status === "open" || saved.data?.status === "full") msg("Встреча опубликована в расписании. На главной показываются три ближайшие встречи.");
       else msg("Встреча сохранена. Статус указан в карточке.");
     } catch (error) {
       feedback.textContent = error.message || "Не удалось сохранить встречу. Попробуй снова.";
