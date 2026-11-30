@@ -93,7 +93,7 @@
         var editable = ["open", "full", "draft"].includes(r.status) && Date.parse(r.starts_at) > Date.now();
         var live = ["open", "full", "draft"].includes(r.status) && !editable &&
           Date.parse(r.starts_at) + r.duration_min * 60000 > Date.now();
-        var labels = { open: "Открыта запись", full: "Мест нет", draft: "Скрыта из расписания", cancelled: "Отменена", done: "Завершена" };
+        var labels = { open: "Опубликована · запись открыта", full: "Опубликована · мест нет", draft: "Черновик", cancelled: "Отменена", done: "Завершена" };
         var controls = "";
         if (editable) {
           controls = '<details><summary>Редактировать встречу</summary>' + sessionForm(r, zoomBy[r.id]) + '</details>' +
@@ -635,22 +635,26 @@
   }
 
   function sessionForm(meeting, zoom) {
-    var isNew = !meeting;
     var s = meeting || { id: crypto.randomUUID(), duration_min: 60, max_participants: 6, status: "draft" };
+    var listed = s.status === "open" || s.status === "full";
+    var publishButton = '<button class="btn primary" type="submit" value="public">' +
+      (listed ? "Сохранить в расписании" : "Опубликовать встречу") + '</button>';
+    var draftButton = '<button class="btn ghost" type="submit" value="draft">' +
+      (listed ? "Снять с публикации" : "Сохранить черновик") + '</button>';
     function field(name, label, type, value, attributes) {
       return '<label>' + esc(label) + '<input name="' + name + '" type="' + type + '" value="' +
         esc(value) + '" ' + (attributes || "") + '></label>';
     }
-    return '<form class="session-form" data-session="' + esc(s.id) + '" data-revision="' + esc(s.revision) + '">' +
+    return '<form class="session-form" data-session="' + esc(s.id) + '" data-revision="' + esc(s.revision) +
+      '" data-listed="' + listed + '">' +
       field("title", "Тема", "text", s.title, "required") + field("room", "Название комнаты", "text", s.room) +
       field("level", "Уровень группы", "text", s.level) + field("speaker_name", "Спикер", "text", s.speaker_name) +
       field("starts_at", "Начало (" + Intl.DateTimeFormat().resolvedOptions().timeZone + ")", "datetime-local", when(s.starts_at), "required step=1") +
       field("duration_min", "Длительность, минут", "number", s.duration_min, "required min=1") +
       field("max_participants", "Мест в группе", "number", s.max_participants, "required min=1") +
       field("zoom_url", "Ссылка на комнату (HTTPS)", "url", zoom, 'pattern="https://.+"') +
-      '<label class="visibility"><input type="checkbox" name="listed"' + (s.status === "draft" ? "" : " checked") +
-      '> Открыть запись в расписании</label><button class="btn primary" type="submit">' +
-      (isNew ? "Создать встречу" : "Сохранить изменения") + '</button><p role="status"></p></form>';
+      '<div class="session-form-actions">' + (listed ? publishButton + draftButton : draftButton + publishButton) +
+      '</div><p role="status"></p></form>';
   }
 
   function speakerForm() {
@@ -680,9 +684,11 @@
     event.preventDefault();
     var form = event.currentTarget;
     var fields = form.elements;
-    var button = form.querySelector("button");
+    var buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
+    if (buttons.some(function (button) { return button.disabled; })) return;
+    var listed = event.submitter ? event.submitter.value === "public" : form.dataset.listed === "true";
     var feedback = form.querySelector('[role="status"]');
-    button.disabled = true;
+    buttons.forEach(function (button) { button.disabled = true; });
     feedback.textContent = "Сохраняем…";
     try {
       var res = await sb.rpc("admin_save_session", {
@@ -690,15 +696,20 @@
         p_title: fields.namedItem("title").value, p_room: fields.room.value, p_level: fields.level.value,
         p_speaker: fields.speaker_name.value, p_start: new Date(fields.starts_at.value).toISOString(),
         p_duration: Number(fields.duration_min.value), p_capacity: Number(fields.max_participants.value),
-        p_listed: fields.listed.checked, p_zoom: fields.zoom_url.value.trim()
+        p_listed: listed, p_zoom: fields.zoom_url.value.trim()
       });
       if (res.error) throw res.error;
-      await render();
-      msg("Встреча сохранена.");
+      var [saved] = await Promise.all([
+        sb.from("sessions").select("status").eq("id", form.dataset.session).maybeSingle(),
+        render()
+      ]);
+      if (saved.data?.status === "draft") msg("Черновик сохранён. Для показа на сайте выбери «Опубликовать встречу».");
+      else if (saved.data?.status === "open" || saved.data?.status === "full") msg("Встреча опубликована на главной и в расписании.");
+      else msg("Встреча сохранена. Статус указан в карточке.");
     } catch (error) {
-      feedback.textContent = error.message || "Не удалось сохранить встречу. Попробуйте снова.";
+      feedback.textContent = error.message || "Не удалось сохранить встречу. Попробуй снова.";
     } finally {
-      button.disabled = false;
+      buttons.forEach(function (button) { button.disabled = false; });
     }
   }
 

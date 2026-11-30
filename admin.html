@@ -13,9 +13,9 @@
 <style>
 .session-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); margin-block:16px; }
 .session-form label { display:grid; gap:4px; min-width:0; }
-.session-form .visibility { display:flex; align-items:center; gap:8px; }
-.session-form .visibility input { width:auto; }
+.session-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .session-form [role=status] { grid-column:1 / -1; }
+.session-form [role=status]:empty { display: none; }
 .session-card > * + * { margin-top:8px; }
 #panel summary { cursor:pointer; font-weight:700; }
 #tabs { margin-block: 16px; }
@@ -112,7 +112,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/schedule.js"></script>
 <script defer src="js/support-history.js?v=3"></script>
 <script defer src="js/support-notices.js"></script>
-<script defer src="js/admin.js?v=9"></script>
+<script defer src="js/admin.js?v=10"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -135,7 +135,7 @@ th { background: var(--purple-soft); }
   <div class="page-hero">
     <div>
       <h1 class="page-title">Админка</h1>
-      <p class="page-sub" id="hint">Созвоны, спикеры, цены, записи, заявки, CRM и оплаты.</p>
+      <p class="page-sub" id="hint" role="status">Созвоны, спикеры, цены, записи, заявки, CRM и оплаты.</p>
     </div>
     <img class="page-hero-icon" width="128" height="128" src="image/icons/group.webp" decoding="async" alt="">
   </div>
