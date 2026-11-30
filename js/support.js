@@ -128,7 +128,8 @@
       return;
     }
     const result = await db.from("support_threads").select(
-      "id,profile_id,subject,category,status,waiting_for_support,sessions(title)" + (admin ? ",profiles(full_name,email)" : "")
+      "id,profile_id,subject,category,status,waiting_for_support,sessions!support_threads_session_id_fkey(title)" +
+      (admin ? ",profiles!support_threads_profile_id_fkey(full_name,email)" : "")
     ).eq("id", threadId).maybeSingle();
     if (result.error) throw result.error;
     const thread = result.data;
