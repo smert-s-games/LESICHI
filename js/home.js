@@ -27,7 +27,7 @@
       var letter = esc(p.name.charAt(0).toUpperCase());
       var room = p.room ? '<div class="from">' + esc(p.room) + "</div>" : "";
       var bio = p.bio ? "<p>" + esc(p.bio) + "</p>" : "";
-      return '<div class="card speaker"><div class="speaker-av ' + tones[i % 3] + '">' + letter +
+      return '<div class="card speaker"><div class="speaker-av ' + tones[i % 3] + '" aria-hidden="true">' + letter +
         "</div><h3>" + esc(p.name) + "</h3>" + room + bio + "</div>";
     }).join("");
   }

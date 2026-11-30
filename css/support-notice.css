@@ -5,7 +5,9 @@
   max-width: calc(100% - 24px);
 }
 .support-inbox-notice a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 11px 15px;
   border: 1px solid var(--purple);
   border-radius: 14px;
@@ -16,3 +18,10 @@
   box-shadow: 0 3px 12px rgb(36 19 65 / 18%);
 }
 .support-inbox-notice a:hover { background: var(--purple); }
+
+.support-inbox-notice a::before {
+  content: "";
+  flex: 0 0 28px;
+  height: 28px;
+  background: url("../image/icons/support.webp") center / contain no-repeat;
+}

@@ -138,6 +138,8 @@ main:focus { outline: none; }
 }
 .page-sub { margin-top: 10px; max-width: 43ch; color: var(--muted); }
 .page-hero-art { width: clamp(145px, 24vw, 255px); height: auto; flex: none; }
+.page-hero-icon { width: clamp(68px, 12vw, 120px); height: auto; flex: none; }
+.feature-icon { display: block; width: 54px; height: auto; flex: none; }
 
 .card {
   padding: clamp(16px, 3vw, 27px);
@@ -226,6 +228,11 @@ footer {
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
+@media (max-width: 460px) {
+  .page-hero:has(.page-hero-icon) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .page-hero-icon { grid-row: 1; width: 56px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
@@ -269,18 +276,16 @@ footer {
 
 .logo-mark {
   display: block;
-  position: relative;
-  width: 1.65em;
-  height: 1.32em;
-  overflow: hidden;
+  width: 1.62em;
+  height: 1.45em;
+  flex: none;
 }
 
 .logo-mark img {
-  position: absolute;
-  top: -.06em;
-  left: -.13em;
-  width: 2em;
-  height: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .nav-links {

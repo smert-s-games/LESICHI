@@ -19,26 +19,27 @@
 <meta name="theme-color" content="#dfd3f8">
 <link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
 <link rel="preload" as="image" imagesrcset="image/site/hero-fox-420.webp 420w, image/site/hero-fox-640.webp 640w, image/site/hero-fox-print.webp 1100w" imagesizes="(max-width: 500px) 74vw, (max-width: 700px) 370px, (max-width: 1330px) 39vw, 520px" type="image/webp" fetchpriority="high">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/site/icon2.png", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Lesichi", "alternateName": "Lesichi Speaking Club", "url": "https://smert-s-games.github.io/LESICHI/", "logo": "https://smert-s-games.github.io/LESICHI/image/icons/fox.webp", "description": "Speaking club в группах до 6 человек с иностранными спикерами. Созвоны в Zoom по 60 минут, первый созвон бесплатно. Перехитри языковой барьер.", "sameAs": ["https://instagram.com/lesichi", "https://www.tiktok.com/@lesichi"]}</script>
 <title>Lesichi — speaking club онлайн: говори с иностранцами</title>
-<link rel="icon" href="image/site/favicon-48.png" type="image/png">
-<link rel="stylesheet" href="css/support-notice.css">
-<link rel="stylesheet" href="css/site.css?v=2">
+<link rel="icon" href="image/icons/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/support-notice.css?v=2">
+<link rel="stylesheet" href="css/site.css?v=3">
 <style>
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 section{padding:44px 0}
 .section-title{font-size:clamp(24px,3.4vw,32px);font-weight:800;margin-bottom:6px}
+.section-title--icon{display:flex;align-items:center;gap:8px}
+.section-title--icon .feature-icon{width:42px}
 .section-sub{color:var(--muted);font-size:15px;margin-bottom:16px;max-width:480px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.card .ico{margin-bottom:10px}.card .ico img{width:40px;height:40px;object-fit:contain}
+.card .ico{margin-bottom:8px}
 .card h3{font-size:16px;font-weight:700;margin-bottom:5px}.card p{font-size:13.5px;color:var(--muted)}
-.card.c1{border-top:3px solid var(--orange)}.card.c2{border-top:3px solid var(--purple)}.card.c3{border-top:3px solid #EC4899}.card.c4{border-top:3px solid #F59E0B}.card.c5{border-top:3px solid #06B6D4}.card.c6{border-top:3px solid #8B5CF6}
-.rooms .card{position:relative}.room-tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;color:var(--purple-deep);background:var(--purple-soft);padding:3px 8px;border-radius:10px}
-.room-ico img{width:48px;height:48px;object-fit:contain}
+.card.c1{border-top:3px solid var(--orange)}.card.c2{border-top:3px solid var(--purple)}.card.c3,.card.c6{border-top:3px solid #a48bd7}.card.c4{border-top:3px solid var(--orange)}.card.c5{border-top:3px solid var(--purple)}
+.room-ico .feature-icon{width:64px}
 .speakers-section{background:var(--purple-pale)}
 .speaker{text-align:center}
-.speaker-av{width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px}
-.s1{background:linear-gradient(135deg,#FFD4A8,#FF7A00)}.s2{background:linear-gradient(135deg,#C4B5FD,#6A45E3)}.s3{background:linear-gradient(135deg,#F9A8D4,#EC4899)}
+.speaker-av{width:58px;height:58px;border:2px solid var(--purple-deep);border-radius:35% 39% 36% 32%;display:grid;place-items:center;font-size:25px;font-weight:850;color:var(--text);margin:0 auto 12px;box-shadow:2px 3px 0 var(--purple-deep)}
+.s1{background:#ffedce}.s2{background:var(--masthead-bg)}.s3{background:#ffcf9e}
 .speaker h3{font-size:15px}.speaker .from{font-size:12px;color:var(--purple);font-weight:600;margin:3px 0 7px}.speaker p{font-size:12.5px;color:var(--muted)}
 .tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:9px}
 .tags span{background:var(--purple-soft);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;color:var(--purple-deep)}
@@ -74,16 +75,19 @@ section{padding:44px 0}
 .faq-q{width:100%;text-align:left;background:none;border:none;padding:16px 18px;font-family:"Golos Text",system-ui,sans-serif;font-size:16px;font-weight:700;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .faq-q::-webkit-details-marker{display:none}
 .faq-q:focus-visible{outline-offset:-4px;border-radius:inherit}
-.faq-q span.icon{flex:none;width:28px;height:28px;border-radius:50%;background:var(--purple-soft);color:var(--purple-deep);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
-.faq-item[open] .faq-q span.icon{transform:rotate(45deg);background:var(--purple);color:#fff}
+.faq-mark{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--purple-soft);color:var(--purple-deep)}
+.faq-mark::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.faq-item[open] .faq-mark{background:var(--purple);color:#fff}
+.faq-item[open] .faq-mark::before{transform:translateY(2px) rotate(225deg)}
 .faq-a{padding:0 18px 16px;color:var(--muted);font-size:14.5px}
 .contacts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
 .contact-card{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:clamp(10px,2.2vw,24px);border:1px solid var(--line);border-radius:16px;background:var(--masthead-bg);color:var(--text);font-weight:800;text-decoration:none}
 .contact-card--form{background:var(--purple);color:#fff}
 .contact-card:hover{background:#d0c0f3}
 .contact-card--form:hover{background:#4d29ad}
-.contact-card span{color:var(--purple);font-size:1.2rem}
-.contact-card--form span{color:inherit}
+.contact-label{display:flex;align-items:center;min-width:0;gap:6px}
+.contact-label .feature-icon{width:clamp(30px,4vw,44px)}
+.contact-arrow{margin-inline-start:2px;flex:none;color:inherit;font-size:1.05rem}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
 @media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}.promo{text-align:center;justify-content:center}.contacts-grid{grid-template-columns:repeat(2,1fr)}.contact-card--form{grid-column:1 / -1}}
@@ -91,19 +95,20 @@ section{padding:44px 0}
   .lesik-block{padding:22px 16px;text-align:center}
   .sticker-row{justify-content:center}
   .section-title,.section-sub{text-align:center}
+  .section-title--icon{justify-content:center}
   .section-sub{margin-left:auto;margin-right:auto}
   .event a.btn{width:100%;justify-content:center}
   .card{padding:18px}
   .faq-q{font-size:15px;padding:14px 16px}
 }
-@media(max-width:480px){.contacts-grid{gap:10px}}
+@media(max-width:480px){.contacts-grid{gap:10px}.contact-card:not(.contact-card--form) .contact-arrow{display:none}}
 </style>
 <link rel="stylesheet" href="css/masthead.css?v=2">
 <script defer src="js/config.js"></script>
 <script defer src="js/public-data.js"></script>
 <script defer src="js/schedule.js"></script>
 <script defer src="js/public-schedule.js?v=3"></script>
-<script defer src="js/home.js?v=3"></script>
+<script defer src="js/home.js?v=4"></script>
 <script defer src="js/support-notices.js" data-public></script>
 </head>
 <body class="home-page">
@@ -112,7 +117,7 @@ section{padding:44px 0}
 <nav class="site-nav" aria-label="Основное меню">
   <div class="nav-inner">
     <a href="./" class="logo" aria-label="LESICHI — главная">
-      <span class="logo-mark"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></span>
+      <span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span>
       <span>LESICHI</span>
     </a>
     <div class="nav-links">
@@ -147,27 +152,27 @@ section{padding:44px 0}
 <h2 class="section-title">Почему люди остаются</h2>
 <p class="section-sub">Потому что здесь реально получается говорить.</p>
 <div class="grid-3">
-<div class="card c1"><div class="ico"><img loading="lazy" decoding="async" width="89" height="79" src="image/mini%20icon/people.webp" alt=""></div><h3>Максимум 6 в группе</h3><p>Ты говоришь, а не только слушаешь.</p></div>
-<div class="card c2"><div class="ico"><img loading="lazy" decoding="async" width="84" height="79" src="image/mini%20icon/internet_globus.webp" alt=""></div><h3>Живые иностранцы</h3><p>Живой акцент, реакции, мемы.</p></div>
-<div class="card c3"><div class="ico"><img loading="lazy" decoding="async" width="90" height="79" src="image/mini%20icon/comment.webp" alt=""></div><h3>Говоришь, а не готовишься</h3><p>Заходишь и сразу начинаешь говорить.</p></div>
-<div class="card c4"><div class="ico"><img loading="lazy" decoding="async" width="63" height="72" src="image/mini%20icon/heart.webp" alt=""></div><h3>Без cringe и давления</h3><p>Можно ошибаться и продолжать.</p></div>
-<div class="card c5"><div class="ico"><img loading="lazy" decoding="async" width="67" height="74" src="image/mini%20icon/star.webp" alt=""></div><h3>Темы, от которых не скучно</h3><p>Travel, tech, фильмы, мемы.</p></div>
-<div class="card c6"><div class="ico"><img loading="lazy" decoding="async" width="56" height="85" src="image/mini%20icon/lightning_purple.webp" alt=""></div><h3>Зашёл — и уже в разговоре</h3><p>Одна Zoom-ссылка.</p></div>
+<div class="card c1"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/group.webp" decoding="async" loading="lazy" alt=""></div><h3>Максимум 6 в группе</h3><p>Ты говоришь, а не только слушаешь.</p></div>
+<div class="card c2"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/globe.webp" decoding="async" loading="lazy" alt=""></div><h3>Живые иностранцы</h3><p>Живой акцент, реакции, мемы.</p></div>
+<div class="card c3"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/dialogue.webp" decoding="async" loading="lazy" alt=""></div><h3>Говоришь, а не готовишься</h3><p>Заходишь и сразу начинаешь говорить.</p></div>
+<div class="card c4"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/heart.webp" decoding="async" loading="lazy" alt=""></div><h3>Без cringe и давления</h3><p>Можно ошибаться и продолжать.</p></div>
+<div class="card c5"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/compass.webp" decoding="async" loading="lazy" alt=""></div><h3>Темы, от которых не скучно</h3><p>Travel, tech, фильмы, мемы.</p></div>
+<div class="card c6"><div class="ico"><img class="feature-icon" width="128" height="128" src="image/icons/video.webp" decoding="async" loading="lazy" alt=""></div><h3>Зашёл — и уже в разговоре</h3><p>Одна Zoom-ссылка.</p></div>
 </div></div></section>
 <section id="rooms" class="rooms"><div class="container">
 <h2 class="section-title">Speaking комнаты</h2>
 <p class="section-sub">Выбирай вайб.</p>
 <div class="grid-3">
-<div class="card c1"><div class="room-tag">01</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="105" height="95" src="image/mini%20icon/airplane.webp" alt=""></div><h3>Travel & Stories</h3><p>Истории, поездки.</p></div>
-<div class="card c2"><div class="room-tag">02</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="118" height="108" src="image/mini%20icon/laptop.webp" alt=""></div><h3>Tech & Future</h3><p>ИИ, гаджеты, стартапы.</p></div>
-<div class="card c3"><div class="room-tag">03</div><div class="ico room-ico"><img loading="lazy" decoding="async" width="91" height="85" src="image/mini%20icon/headphones.webp" alt=""></div><h3>Movies & Memes</h3><p>Кино, сериалы, мемы.</p></div>
+<div class="card c1"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/travel.webp" decoding="async" loading="lazy" alt=""></div><h3>Travel & Stories</h3><p>Истории, поездки.</p></div>
+<div class="card c2"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/tech.webp" decoding="async" loading="lazy" alt=""></div><h3>Tech & Future</h3><p>ИИ, гаджеты, стартапы.</p></div>
+<div class="card c3"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/movies.webp" decoding="async" loading="lazy" alt=""></div><h3>Movies & Memes</h3><p>Кино, сериалы, мемы.</p></div>
 </div></div></section>
 <section id="speakers" class="speakers-section"><div class="container">
 <h2 class="section-title">Спикеры</h2>
 <div class="grid-3" id="speaker-list">
-<div class="card speaker"><div class="speaker-av s1">👨‍🎤</div><h3>Alex</h3><div class="from">🇺🇸 California</div><p>Спокойный, с юмором.</p><div class="tags"><span>Travel</span></div></div>
-<div class="card speaker"><div class="speaker-av s2">👩‍💻</div><h3>Emma</h3><div class="from">🇬🇧 London</div><p>Быстрая, с сарказмом.</p><div class="tags"><span>Tech</span></div></div>
-<div class="card speaker"><div class="speaker-av s3">👨‍🍳</div><h3>Carlos</h3><div class="from">🇲🇽 Mexico City</div><p>Энергия 200%.</p><div class="tags"><span>Life</span></div></div>
+<div class="card speaker"><div class="speaker-av s1" aria-hidden="true">A</div><h3>Alex</h3><div class="from">California</div><p>Спокойный, с юмором.</p><div class="tags"><span>Travel</span></div></div>
+<div class="card speaker"><div class="speaker-av s2" aria-hidden="true">E</div><h3>Emma</h3><div class="from">London</div><p>Быстрая, с сарказмом.</p><div class="tags"><span>Tech</span></div></div>
+<div class="card speaker"><div class="speaker-av s3" aria-hidden="true">C</div><h3>Carlos</h3><div class="from">Mexico City</div><p>Энергия 200%.</p><div class="tags"><span>Life</span></div></div>
 </div></div></section>
 <section id="lesik"><div class="container"><div class="lesik-block">
 <div class="lesik-emoji"><img loading="lazy" decoding="async" width="320" height="303" src="image/site/hero-fox-320.webp" alt=""></div>
@@ -180,7 +185,7 @@ section{padding:44px 0}
 </div>
 </div></div></div></section>
 <section id="meets"><div class="container">
-<h2 class="section-title">Ближайшие созвоны</h2>
+<h2 class="section-title section-title--icon"><img class="feature-icon" width="128" height="128" src="image/icons/calendar.webp" decoding="async" loading="lazy" alt="">Ближайшие созвоны</h2>
 <p><label for="meet-level">Уровень группы</label> <select id="meet-level"><option value="">Все уровни</option></select></p>
 <div id="meet-list" data-limit="3" aria-live="polite">Загружаем расписание…</div>
 <button id="meet-retry" type="button" class="btn" hidden>Повторить загрузку</button>
@@ -194,17 +199,17 @@ section{padding:44px 0}
 <section id="faq"><div class="container">
 <h2 class="section-title">FAQ</h2>
 <div class="faq-list">
-<details class="faq-item" name="faq"><summary class="faq-q">Нужен ли Zoom и камера? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Да, Zoom. Камера желательна, но не обязательна.</div></details>
-<details class="faq-item" name="faq"><summary class="faq-q">Какой уровень нужен? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Если можешь сказать пару фраз — уже можно.</div></details>
-<details class="faq-item" name="faq"><summary class="faq-q">Сколько человек в группе? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Максимум 6.</div></details>
-<details class="faq-item" name="faq"><summary class="faq-q">Первый созвон бесплатный? <span class="icon" aria-hidden="true">+</span></summary><div class="faq-a">Да, можно прийти free.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Нужен ли Zoom и камера? <span class="faq-mark" aria-hidden="true"></span></summary><div class="faq-a">Да, Zoom. Камера желательна, но не обязательна.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Какой уровень нужен? <span class="faq-mark" aria-hidden="true"></span></summary><div class="faq-a">Если можешь сказать пару фраз — уже можно.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Сколько человек в группе? <span class="faq-mark" aria-hidden="true"></span></summary><div class="faq-a">Максимум 6.</div></details>
+<details class="faq-item" name="faq"><summary class="faq-q">Первый созвон бесплатный? <span class="faq-mark" aria-hidden="true"></span></summary><div class="faq-a">Да, можно прийти free.</div></details>
 </div></div></section>
 <section id="contacts"><div class="container">
 <h2 class="section-title">Контакты</h2>
 <div class="contacts-grid">
-<a class="contact-card contact-card--form" href="apply.html">Оставить заявку <span aria-hidden="true">→</span></a>
-<a class="contact-card" href="https://instagram.com/lesichi" target="_blank" rel="noopener">Instagram <span aria-hidden="true">↗</span></a>
-<a class="contact-card" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">TikTok <span aria-hidden="true">↗</span></a>
+<a class="contact-card contact-card--form" href="apply.html"><span class="contact-label"><img class="feature-icon" width="128" height="128" src="image/icons/envelope.webp" decoding="async" loading="lazy" alt="">Оставить заявку</span><span class="contact-arrow" aria-hidden="true">→</span></a>
+<a class="contact-card" href="https://instagram.com/lesichi" target="_blank" rel="noopener"><span class="contact-label"><img class="feature-icon" width="128" height="128" src="image/icons/camera.webp" decoding="async" loading="lazy" alt="">Instagram</span><span class="contact-arrow" aria-hidden="true">↗</span></a>
+<a class="contact-card" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener"><span class="contact-label"><img class="feature-icon" width="128" height="128" src="image/icons/music.webp" decoding="async" loading="lazy" alt="">TikTok</span><span class="contact-arrow" aria-hidden="true">↗</span></a>
 </div></div></section>
 <section class="cta container"><div class="cta-rest">
 <div class="cta-copy"><h2>Иногда страшно начать</h2>

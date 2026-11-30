@@ -48,12 +48,16 @@ for name, page in pages.items():
 
 for asset, max_kib in {
     "image/site/hero-fox-640.webp": 80,
-    "image/site/hero-fox-192.webp": 16,
-    "image/site/favicon-48.png": 4,
+    "image/icons/favicon-48.png": 4,
+    **{str(path.relative_to(root).as_posix()): 8 for path in (root / "image" / "icons").glob("*.webp")},
 }.items():
     path = root / asset
     if not path.exists() or path.stat().st_size > max_kib * 1024:
         errors.append(f"{asset} must be present and at most {max_kib} KiB")
+
+icons = (root / "image" / "icons").glob("*.webp")
+if sum(icon.stat().st_size for icon in icons) > 96 * 1024:
+    errors.append("The illustrated icon set must fit within 96 KiB")
 
 if errors:
     raise SystemExit("\n".join(errors))
