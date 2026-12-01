@@ -19,6 +19,10 @@
   var renderVersion = 0;
   var clientPage = 0;
   var clientPageSize = 30;
+  var crmFilterKey = "lesichi-crm-filter";
+  var crmDefaults = { query: "", role: "", level: "", stage: "", state: "active" };
+  var crmRoles = { member: "Участники", speaker: "Спикеры", admin: "Администраторы" };
+  var crmStates = { active: "В работе", archived: "Архив", all: "Все пользователи" };
   var historyPageSize = 10;
   var bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл", cancelled: "Запись отменена" };
   var paymentLabels = { pending: "Ожидает оплаты", paid: "Оплачено", failed: "Не прошло", refunded: "Возвращено" };
@@ -37,6 +41,8 @@
     lapsed: "Не продлил",
     returned: "Вернулся"
   };
+  var crmFilters = { ...crmDefaults };
+  try { Object.assign(crmFilters, JSON.parse(sessionStorage.getItem(crmFilterKey)) || {}); } catch { /* Optional storage. */ }
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -287,11 +293,15 @@
 
   async function renderClients(panel) {
     var start = clientPage * clientPageSize;
-    var clientQuery = sb.from("crm_client_overview").select("*");
-    if (clientId) clientQuery = clientQuery.eq("profile_id", clientId);
-    else clientQuery = clientQuery.order("created_at", { ascending: false }).order("profile_id").range(start, start + clientPageSize);
     var results = await Promise.all([
-      clientQuery,
+      sb.rpc("admin_crm_user_list", {
+        p_query: String(crmFilters.query || "").trim().slice(0, 160),
+        p_role: Object.hasOwn(crmRoles, crmFilters.role) ? crmFilters.role : "",
+        p_level: Object.hasOwn(levelLabels, crmFilters.level) ? crmFilters.level : "",
+        p_stage: Object.hasOwn(clientStages, crmFilters.stage) ? crmFilters.stage : "",
+        p_state: Object.hasOwn(crmStates, crmFilters.state) ? crmFilters.state : "active",
+        p_profile_id: clientId, p_offset: clientId ? 0 : start
+      }),
       sb.from("leads").select("id,name,contact,crm_clients(profile_id)").is("crm_clients", null)
         // The old checkout wrote order records into leads. Only inquiries belong in this picker.
         .or("source.is.null,source.neq.order")
@@ -309,14 +319,28 @@
     var profile = results[2]?.data;
     panel.innerHTML = (clientId
       ? '<nav class="crm-direct-nav" aria-label="Клиенты"><a href="support.html">Пользователи поддержки</a><a href="admin.html?tab=clients">Все клиенты CRM</a></nav>'
-      : '<p class="crm-heading muted">Открой клиента, чтобы проверить историю и отредактировать его данные.</p>') +
+      : crmSearchForm()) +
       clients.data.slice(0, clientPageSize).map(function (client) { return clientCard(client, options, profile?.timezone); }).join("") +
-      (clients.data.length ? "" : '<p class="muted">' + (clientId ? "Карточка клиента недоступна." : "Зарегистрированных клиентов пока нет.") + '</p>') +
+      (clients.data.length ? "" : '<p class="muted">' + (clientId ? "Карточка клиента недоступна." : "Пользователи по этим условиям не найдены.") + '</p>') +
       '<div class="crm-pages">' +
       (clientPage > 0 ? '<button class="btn ghost" type="button" data-client-page="-1">Назад</button>' : '') +
       (clients.data.length > clientPageSize ? '<button class="btn ghost" type="button" data-client-page="1">Дальше</button>' : '') + '</div>';
 
     panel.querySelectorAll("form[data-crm-profile]").forEach(function (form) { form.onsubmit = saveClient; });
+    var search = panel.querySelector("#crm-search");
+    if (search) {
+      search.onsubmit = function (event) {
+        event.preventDefault();
+        applyCrmFilters(Object.fromEntries(new FormData(search)));
+      };
+      search.querySelector("[data-crm-reset]").onclick = function () { applyCrmFilters({ ...crmDefaults }); };
+    }
+    panel.querySelectorAll("[data-crm-archive]").forEach(function (button) {
+      button.onclick = function () { archiveCrmUser(button); };
+    });
+    panel.querySelectorAll("[data-crm-delete]").forEach(function (button) {
+      button.onclick = function () { openCrmDelete(button); };
+    });
     panel.querySelectorAll("form[data-customer]").forEach(function (form) { form.onsubmit = saveCustomer; });
     panel.querySelectorAll("form[data-crm-gift]").forEach(function (form) { form.onsubmit = gift; });
     panel.querySelectorAll("details[data-crm-detail]").forEach(function (details) {
@@ -333,6 +357,93 @@
     });
   }
 
+  function applyCrmFilters(filters) {
+    crmFilters = filters;
+    clientPage = 0;
+    try { sessionStorage.setItem(crmFilterKey, JSON.stringify(filters)); } catch { /* Search also works without storage. */ }
+    render();
+  }
+
+  function crmSearchForm() {
+    function select(name, label, options, empty) {
+      return '<label>' + label + '<select name="' + name + '">' +
+        (empty ? '<option value="">' + empty + '</option>' : '') +
+        Object.entries(options).map(function ([key, value]) {
+          return '<option value="' + key + '"' + (crmFilters[name] === key ? ' selected' : '') + '>' + esc(value) + '</option>';
+        }).join("") + '</select></label>';
+    }
+    return '<form id="crm-search" class="card crm-search"><div class="crm-search-grid">' +
+      '<label>Поиск пользователей<input name="query" type="search" maxlength="160" placeholder="Имя, email, Telegram или ник" value="' +
+      esc(crmFilters.query) + '"></label>' +
+      select("role", "Роль", crmRoles, "Все роли") + select("level", "Уровень", levelLabels, "Все уровни") +
+      select("stage", "Этап CRM", clientStages, "Все этапы") + select("state", "Список", crmStates, "") + '</div>' +
+      '<div class="session-form-actions"><button type="submit" class="btn primary">Найти</button>' +
+      '<button type="button" class="btn ghost" data-crm-reset>Сбросить</button></div></form>';
+  }
+
+  function crmUserActions(client) {
+    var archived = Boolean(client.archived_at);
+    return '<section class="crm-user-actions" aria-label="Управление аккаунтом">' +
+      '<p class="muted">Архив скрывает карточку из списка «В работе». История и доступ к аккаунту сохраняются.</p>' +
+      '<div class="session-form-actions"><button type="button" class="btn ghost" data-crm-archive="' +
+      esc(client.profile_id) + '" data-archived="' + archived + '">' + (archived ? 'Вернуть из архива' : 'В архив') + '</button>' +
+      (client.deletion_reason ? '' : '<button type="button" class="btn ghost crm-danger" data-crm-delete="' +
+        esc(client.profile_id) + '" data-confirmation="' + esc(client.login_email || client.profile_id) + '">Удалить аккаунт</button>') +
+      '</div>' + (client.deletion_reason ? '<p class="muted">' + esc(client.deletion_reason) + '</p>' : '') +
+      '<p class="muted" role="status"></p></section>';
+  }
+
+  async function archiveCrmUser(button) {
+    button.disabled = true;
+    var status = button.closest("section").querySelector('[role="status"]');
+    status.textContent = "Сохраняем…";
+    try {
+      var archived = button.dataset.archived !== "true";
+      var result = await sb.rpc("admin_crm_archive_user", { p_user_id: button.dataset.crmArchive, p_archived: archived });
+      if (result.error) throw result.error;
+      await render();
+      msg(archived ? "Карточка перемещена в архив." : "Карточка возвращена в работу.");
+    } catch { status.textContent = "Не удалось изменить архив. Попробуй ещё раз."; }
+    finally { button.disabled = false; }
+  }
+
+  function openCrmDelete(button) {
+    var dialog = document.getElementById("crm-delete-dialog");
+    var form = document.getElementById("crm-delete-form");
+    var status = document.getElementById("crm-delete-status");
+    var cancel = document.getElementById("crm-delete-cancel");
+    var submit = form.querySelector('[type="submit"]');
+    var input = form.elements.confirmation;
+    var confirmation = button.dataset.confirmation;
+    document.getElementById("crm-delete-identity").textContent = confirmation;
+    form.reset();
+    status.textContent = "";
+    cancel.onclick = function () { dialog.close(); };
+    dialog.oncancel = function (event) { if (submit.disabled) event.preventDefault(); };
+    form.onsubmit = async function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      if (input.value.trim().toLowerCase() !== confirmation.toLowerCase()) {
+        status.textContent = "Подтверждение не совпадает с аккаунтом.";
+        return;
+      }
+      submit.disabled = cancel.disabled = true;
+      status.textContent = "Удаляем аккаунт…";
+      try {
+        var result = await sb.rpc("admin_crm_delete_user", {
+          p_user_id: button.dataset.crmDelete, p_confirmation: input.value.trim()
+        });
+        if (result.error) throw result.error;
+        dialog.close();
+        try { sessionStorage.setItem("lesichi-crm-deleted", "1"); } catch { /* Optional success notice. */ }
+        location.replace("admin.html?tab=clients");
+      } catch (error) {
+        status.textContent = error?.code === "P0001" ? error.message : "Не удалось удалить аккаунт. Попробуй ещё раз.";
+      } finally { submit.disabled = cancel.disabled = false; }
+    };
+    dialog.showModal();
+  }
+
   function clientCard(client, availableLeads, timezone) {
     var profileId = esc(client.profile_id);
     var override = client.stage_override;
@@ -346,8 +457,12 @@
     var emptyLeadLabel = client.lead_id ? "Отвязать заявку" : (availableLeads ? "Выбрать заявку" : "Нет свободных заявок");
     var name = esc(client.full_name || client.email || "Без имени");
     var title = clientId ? name : '<a href="admin.html?client=' + esc(encodeURIComponent(client.profile_id)) + '">' + name + '</a>';
+    var role = [client.is_admin && "Администратор", client.is_speaker && "Спикер"].filter(Boolean).join(" · ") || "Участник";
     return '<article class="card"><h2>' + title + '</h2>' +
-      '<p class="muted">' + esc([client.email, client.telegram, levelLabels[client.level] || client.level].filter(Boolean).join(" · ")) + '</p>' +
+      '<p class="muted">' + esc([client.email, client.telegram, client.username && ("@" + client.username),
+        levelLabels[client.level] || client.level].filter(Boolean).join(" · ")) + '</p>' +
+      '<p class="crm-user-labels">' + esc([role, clientStages[override || client.suggested_stage], client.archived_at && "В архиве"].filter(Boolean).join(" · ")) + '</p>' +
+      (clientId ? crmUserActions(client) : '<a href="admin.html?client=' + esc(encodeURIComponent(client.profile_id)) + '">Управление аккаунтом</a>') +
       '<dl class="crm-facts"><div><dt>Дата заявки</dt><dd>' + esc(crmDate(client.lead_created_at)) + '</dd></div>' +
       (clientId ? '<div><dt>Регистрация</dt><dd>' + esc(crmDate(client.created_at)) + '</dd></div>' +
         '<div><dt>Часовой пояс</dt><dd>' + esc(timezone || "—") + '</dd></div>' : '') +
@@ -914,6 +1029,12 @@
       if (session?.user.id !== user.id) location.reload();
     });
     document.getElementById("app").hidden = false;
+    try {
+      if (sessionStorage.getItem("lesichi-crm-deleted")) {
+        sessionStorage.removeItem("lesichi-crm-deleted");
+        msg("Аккаунт удалён.");
+      }
+    } catch { /* The list remains available without the notification. */ }
     window.LesichiSupportNotices?.start(sb, user.id);
     var box = document.getElementById("tabs");
     box.innerHTML = tabs.map(function (t) {

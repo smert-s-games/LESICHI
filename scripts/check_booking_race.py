@@ -62,7 +62,7 @@ create table storage.buckets (
   id text primary key, name text not null, public boolean not null, file_size_limit bigint, allowed_mime_types text[]
 );
 create table storage.objects (
-  bucket_id text references storage.buckets, name text not null, primary key (bucket_id, name)
+  bucket_id text references storage.buckets, name text not null, owner_id text, primary key (bucket_id, name)
 );
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated, anon;
@@ -172,3 +172,6 @@ print("Speaker role passed: confirmed account binding, assigned lessons, partici
 
 sql((ROOT / "scripts" / "check_community_profiles.sql").read_text(encoding="utf-8"))
 print("Community profiles passed: private defaults, sharing, avatar access, roster links and moderation.")
+
+sql((ROOT / "scripts" / "check_crm_user_management.sql").read_text(encoding="utf-8"))
+print("CRM users passed: server-side search, filters, archive, protected accounts and deletion.")

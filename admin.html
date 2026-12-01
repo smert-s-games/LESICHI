@@ -46,6 +46,16 @@ th { background: var(--purple-soft); }
 .rowform input[type="hidden"] { display: none; }
 #panel .btn:not(.primary) { background: var(--purple-soft); color: var(--text); box-shadow: none; }
 .crm-heading { margin-bottom: 14px; }
+.crm-search-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px 12px; }
+.crm-search-grid label { display:grid; gap:4px; min-width:0; font-weight:700; }
+.crm-search-grid label:first-child { grid-column:1 / -1; }
+.crm-search .session-form-actions, .crm-user-actions .session-form-actions { margin-top:12px; }
+.crm-user-actions { margin-block:12px; }
+.crm-user-labels { margin-block:8px; font-size:.86rem; font-weight:740; color:var(--purple-deep); }
+.crm-danger { border-color:#a64342 !important; color:#8d2928 !important; }
+#crm-delete-dialog { width:min(92%,460px); border:1px solid var(--line); border-radius:18px; padding:22px; background:var(--card); color:var(--text); overflow-wrap:anywhere; }
+#crm-delete-dialog::backdrop { background:rgb(37 19 65 / 52%); }
+#crm-delete-dialog form > * + * { margin-top:12px; }
 .crm-customer { margin-block: 12px; }
 .crm-customer-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,195px),1fr)); gap: 0 12px; }
 .crm-customer > button, .crm-gift { margin-top: 12px; }
@@ -117,7 +127,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/schedule.js"></script>
 <script defer src="js/support-history.js?v=3"></script>
 <script defer src="js/support-notices.js"></script>
-<script defer src="js/admin.js?v=13"></script>
+<script defer src="js/admin.js?v=14"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -154,6 +164,19 @@ th { background: var(--purple-soft); }
   <button id="lead-notice" class="btn ghost" type="button" aria-live="polite" hidden></button>
   <div id="panel"></div>
 </div>
+<dialog id="crm-delete-dialog" aria-labelledby="crm-delete-title">
+  <form id="crm-delete-form" class="form-fields">
+    <h2 id="crm-delete-title">Удалить аккаунт навсегда</h2>
+    <p>Аккаунт и его профиль будут удалены. Для подтверждения введи <strong id="crm-delete-identity"></strong>.</p>
+    <label for="crm-delete-input">Подтверждение</label>
+    <input id="crm-delete-input" name="confirmation" required autocomplete="off" spellcheck="false">
+    <p id="crm-delete-status" class="muted" role="status"></p>
+    <div class="session-form-actions">
+      <button id="crm-delete-cancel" class="btn ghost" type="button">Отмена</button>
+      <button class="btn ghost crm-danger" type="submit">Удалить навсегда</button>
+    </div>
+  </form>
+</dialog>
 </main>
 <footer>
   <div class="container">
