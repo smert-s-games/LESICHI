@@ -17,6 +17,11 @@
 .session-form [role=status] { grid-column:1 / -1; }
 .session-form [role=status]:empty { display: none; }
 .session-card > * + * { margin-top:8px; }
+.speaker-admin-card > * + * { margin-top:12px; }
+.speaker-access-form { padding-top:12px; border-top:1px solid var(--line); }
+.speaker-access-form fieldset { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; min-width:0; margin:0; padding:0; border:0; }
+.speaker-access-form label { display:grid; gap:4px; flex:1 1 175px; min-width:0; }
+.speaker-access-form [role=status]:empty { display:none; }
 #panel summary { cursor:pointer; font-weight:700; }
 #tabs { margin-block: 16px; }
 #panel .card { margin-bottom: 12px; overflow: auto; }
@@ -112,7 +117,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/schedule.js"></script>
 <script defer src="js/support-history.js?v=3"></script>
 <script defer src="js/support-notices.js"></script>
-<script defer src="js/admin.js?v=11"></script>
+<script defer src="js/admin.js?v=12"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>

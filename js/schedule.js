@@ -17,13 +17,14 @@
     return tz === defaultZone ? "Минск, UTC+3" : tz;
   }
 
-  function details(session, zone = defaultZone) {
+  function details(session, zone = defaultZone, { showSpeaker = true, showCapacity = true } = {}) {
     const formatter = dateTimeFormat(zone);
     const start = new Date(session.starts_at);
     const end = new Date(start.getTime() + session.duration_min * 60000);
     const time = formatter.formatRange(start, end) + " (" + timeZoneLabel(formatter) + ")";
-    return [time, session.level || "Уровень уточняется", session.speaker_name || "Спикер уточняется",
-      session.room, "Мест в группе: " + session.max_participants].filter(Boolean).join(" · ");
+    return [time, session.level || "Уровень уточняется",
+      showSpeaker && (session.speaker_name || "Спикер уточняется"),
+      session.room, showCapacity && ("Мест в группе: " + session.max_participants)].filter(Boolean).join(" · ");
   }
 
   function deadline(date, zone) {

@@ -38,7 +38,7 @@
   var telegramTimer;
 
   function returnTarget(value) {
-    if (value === "admin.html" || value === "admin.html?tab=clients" || value === "support.html") return value;
+    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "support.html", "speaker.html"].includes(value)) return value;
     if (value?.startsWith("admin.html?")) {
       var client = new URLSearchParams(value.slice("admin.html?".length)).get("client");
       return uuid.test(client || "") ? "admin.html?client=" + encodeURIComponent(client) : "";
@@ -74,7 +74,18 @@
     show("app");
     window.LesichiSupportNotices?.start(sb, user.id);
     loadApp();
+    refreshSpeakerLink();
     refreshTelegram();
+  }
+
+  async function refreshSpeakerLink() {
+    var account = user.id;
+    var link = document.getElementById("speaker-link");
+    link.hidden = true;
+    try {
+      var res = await sb.rpc("speaker_name");
+      if (user?.id === account && !res.error) link.hidden = res.data === null;
+    } catch { /* The member cabinet can load independently. */ }
   }
 
   async function refreshTelegram() {

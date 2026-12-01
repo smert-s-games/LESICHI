@@ -152,3 +152,6 @@ print("Support passed: CRM history, role isolation, question statuses, customer 
 
 sql((ROOT / "scripts" / "check_customer_tools.sql").read_text(encoding="utf-8"))
 print("Customer tools passed: private unread counters, live publication, CRM totals and edits.")
+
+sql((ROOT / "scripts" / "check_speaker_accounts.sql").read_text(encoding="utf-8"))
+print("Speaker role passed: confirmed account binding, assigned lessons, role isolation and immediate revocation.")

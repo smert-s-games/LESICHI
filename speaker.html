@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#dfd3f8">
+<title>Кабинет спикера — LESICHI</title>
+<link rel="icon" href="image/icons/favicon-48.png" type="image/png">
+<link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/support-notice.css?v=2">
+<link rel="stylesheet" href="css/speaker.css">
+<script defer src="js/vendor/supabase-2.119.0.min.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/schedule.js?v=3"></script>
+<script defer src="js/support-notices.js"></script>
+<script defer src="js/speaker.js"></script>
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a class="logo" href="index.html" aria-label="LESICHI — главная"><span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span><span>LESICHI</span></a>
+    <div class="nav-links"><a href="schedule.html">Расписание</a><a href="support.html">Поддержка</a><a href="cabinet.html">Кабинет</a></div>
+    <a href="speaker.html" class="masthead-button nav-cta" aria-current="page">Спикер</a>
+  </div>
+</nav>
+<main id="main" class="container page-main speaker-main" tabindex="-1">
+  <header class="page-hero">
+    <div>
+      <h1 class="page-title">Кабинет спикера</h1>
+      <p class="page-sub" id="speaker-name" hidden></p>
+    </div>
+    <img class="page-hero-icon" width="128" height="128" src="image/icons/dialogue.webp" alt="">
+  </header>
+  <p id="speaker-status" class="muted" role="status">Проверяем доступ…</p>
+  <a id="speaker-cabinet" class="btn ghost" href="cabinet.html" hidden>Вернуться в кабинет</a>
+  <button type="button" class="btn ghost" id="speaker-retry" hidden>Повторить загрузку</button>
+  <noscript><p>Включи JavaScript, чтобы открыть занятия.</p></noscript>
+  <div id="speaker-dashboard" class="stack" hidden>
+    <div class="speaker-toolbar">
+      <h2 id="speaker-upcoming-title">Ближайшие занятия</h2>
+      <button type="button" class="btn ghost" id="speaker-refresh">Обновить</button>
+    </div>
+    <section class="stack" aria-labelledby="speaker-upcoming-title">
+      <div class="stack" id="speaker-upcoming"></div>
+      <p id="speaker-upcoming-note" class="muted" role="status"></p>
+      <button type="button" class="btn ghost speaker-more" id="speaker-more-upcoming" hidden>Ещё ближайшие занятия</button>
+    </section>
+    <details class="card speaker-history">
+      <summary>Прошедшие и отменённые занятия</summary>
+      <div class="stack" id="speaker-history"></div>
+      <p id="speaker-history-note" class="muted" role="status"></p>
+      <button type="button" class="btn ghost speaker-more" id="speaker-more-history" hidden>Ещё занятия</button>
+    </details>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <div class="footer-logo">LESICHI</div>
+    <div class="footer-links"><a href="index.html">Главная</a><a href="cabinet.html">Кабинет</a><a href="support.html">Поддержка</a><a href="policy.html">Политика</a></div>
+  </div>
+</footer>
+</body>
+</html>
