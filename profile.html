@@ -8,18 +8,24 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css">
+<link rel="stylesheet" href="css/profile.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/profile.js"></script>
+<script defer src="js/account-return.js"></script>
+<script defer src="js/profile-social.js"></script>
+<script defer src="js/profile.js?v=2"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
 <nav class="site-nav" aria-label="Основное меню">
   <div class="nav-inner">
     <a class="logo" href="index.html" aria-label="LESICHI — главная"><span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span><span>LESICHI</span></a>
-    <div class="nav-links"><a href="schedule.html">Расписание</a><a href="about.html">О нас</a><a href="support.html">Поддержка</a></div>
-    <a href="cabinet.html" class="masthead-button nav-cta">Кабинет</a>
+    <div class="nav-links">
+      <a href="schedule.html">Расписание</a>
+      <a href="about.html">О клубе</a>
+      <a href="cabinet.html">Кабинет</a>
+    </div>
+    <a href="apply.html" class="masthead-button nav-cta">Записаться</a>
   </div>
 </nav>
 <main id="main" class="container page-main profile-main" tabindex="-1">
@@ -59,6 +65,10 @@
           <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
           <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
         </div>
+        <div id="profile-relationship" class="profile-caption" hidden>
+          <div id="profile-relationship-actions" class="profile-actions"></div>
+          <p id="profile-relationship-status" class="muted" role="status"></p>
+        </div>
         <p id="profile-visibility" class="muted profile-caption" hidden></p>
         <p id="profile-feedback" class="muted profile-caption" role="status"></p>
         <input id="profile-share-url" class="profile-share-url" aria-label="Ссылка на профиль" readonly hidden>
@@ -68,6 +78,7 @@
     </article>
     <section id="profile-editor" class="card profile-editor" aria-labelledby="profile-editor-title" hidden>
       <h2 id="profile-editor-title" tabindex="-1">Редактировать профиль</h2>
+      <p id="profile-setup-note" class="muted" hidden>Выбери имя и ник для клуба. Видимость профиля можно менять в любое время.</p>
       <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
         <legend>Аватар</legend>
         <label class="btn ghost" for="profile-upload">Загрузить фото</label>
@@ -89,11 +100,27 @@
           <label class="profile-switch"><input name="visible_to_club" type="checkbox"> Показать профиль вошедшим участникам клуба</label>
           <p id="profile-save-status" role="status" class="muted"></p>
           <div class="profile-actions">
-            <button type="submit" class="btn">Сохранить профиль</button>
+            <button id="profile-save-button" type="submit" class="btn">Сохранить профиль</button>
             <button id="profile-cancel" class="btn ghost" type="button">Закрыть</button>
+            <a id="profile-setup-later" class="btn ghost" href="cabinet.html" hidden>Заполнить позже</a>
           </div>
         </fieldset>
       </form>
+    </section>
+    <section id="profile-achievements" class="card profile-community" aria-labelledby="profile-achievements-title" hidden>
+      <h2 id="profile-achievements-title">Достижения</h2>
+      <ul id="profile-achievements-list" class="profile-achievements-list"></ul>
+      <p id="profile-achievements-empty" class="muted" hidden>Первый значок можно получить за заполнение раздела «О себе» и выбор интересов.</p>
+    </section>
+    <section id="profile-friends" class="card profile-community" aria-labelledby="profile-friends-title" hidden>
+      <h2 id="profile-friends-title">Друзья</h2>
+      <form id="profile-find-friend" class="profile-actions profile-friend-search">
+        <label>Ник участника<input name="handle" required maxlength="25" autocapitalize="off" spellcheck="false" pattern="@?[A-Za-z0-9_]{3,24}"></label>
+        <button class="btn ghost" type="submit">Найти профиль</button>
+      </form>
+      <ul id="profile-friends-list" class="profile-friends-list"></ul>
+      <p id="profile-friends-status" role="status" class="muted"></p>
+      <button id="profile-friends-more" class="btn ghost" type="button" hidden>Показать ещё</button>
     </section>
   </div>
 </main>

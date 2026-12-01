@@ -16,6 +16,8 @@
 .price span { font-size: 1rem; }
 .msg { margin-top: 12px; }
 .payment-help { margin-top: 12px; }
+.payment-placeholder { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--purple-pale); }
+.payment-placeholder .btn { margin-top: 9px; }
 #done { text-align: center; }
 #done h2 { margin-bottom: 10px; }
 @media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } }
@@ -36,18 +38,17 @@
     </a>
     <div class="nav-links">
       <a href="schedule.html">Расписание</a>
-      <a href="about.html">О нас</a>
-      <a href="blog.html">Блог</a>
+      <a href="about.html">О клубе</a>
       <a href="cabinet.html">Кабинет</a>
     </div>
-    <a href="index.html#pricing" class="masthead-button nav-cta">К ценам</a>
+    <a href="apply.html" class="masthead-button nav-cta">Записаться</a>
   </div>
 </nav>
 <main id="main" tabindex="-1" class="container page-main">
   <div class="page-hero">
     <div>
       <h1 class="page-title">Оформление заказа</h1>
-      <p class="page-sub">Оформи заказ — мы пришлём реквизиты, а занятия появятся в кабинете после подтверждения оплаты.</p>
+      <p class="page-sub">Оформи заказ, чтобы получить реквизиты. Занятия появятся в кабинете после подтверждения оплаты.</p>
     </div>
     <img class="page-hero-icon" width="128" height="128" src="image/icons/calendar.webp" decoding="async" alt="">
   </div>
@@ -69,6 +70,11 @@
       <h2 id="pack-title">4 созвона</h2>
       <div class="price" id="pack-price">50 <span>BYN</span></div>
       <p class="muted" id="pack-meta">4 созвона по 60 минут · группа до 6</p>
+      <div class="payment-placeholder">
+        <h3>Оплата онлайн</h3>
+        <p class="muted">Оплата картой пока недоступна. После оформления заказа можно оплатить по реквизитам.</p>
+        <button class="btn ghost" type="button" disabled>Оплатить картой</button>
+      </div>
       <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
     </aside>
   </div>

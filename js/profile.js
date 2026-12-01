@@ -23,6 +23,8 @@
   const params = new URLSearchParams(location.search);
   const nick = params.get("u");
   const adminUser = params.get("admin");
+  let onboarding = params.get("setup") === "1" && !nick && !adminUser;
+  const next = onboarding ? LesichiAccountReturn.target(params.get("next")) : "";
   const username = /^[a-z0-9_]{3,24}$/i;
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const interests = {
@@ -42,6 +44,7 @@
     return;
   }
   const avatars = db.storage.from("community-avatars");
+  const social = LesichiProfileSocial.create(db);
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
 
@@ -134,6 +137,17 @@
     saveStatus.textContent = "";
   }
 
+  function showSetup() {
+    setText("profile-editor-title", onboarding ? "Настрой свой профиль" : "Редактировать профиль");
+    setText("profile-save-button", onboarding && next ? "Сохранить и продолжить" : "Сохранить профиль");
+    byId("profile-setup-note").hidden = !onboarding;
+    byId("profile-owner").hidden = onboarding || !profile.is_owner || Boolean(adminUser);
+    byId("profile-cancel").hidden = onboarding;
+    const later = byId("profile-setup-later");
+    later.href = next || "cabinet.html";
+    later.hidden = !onboarding;
+  }
+
   function draft() {
     return {
       display_name: form.elements.display_name.value.trim(),
@@ -164,7 +178,9 @@
         const target = nick && username.test(nick) ? forNick(nick)
           : adminUser && uuid.test(adminUser) ? "profile.html?admin=" + encodeURIComponent(adminUser) : "profile.html";
         const login = byId("profile-login");
-        login.href = "cabinet.html?next=" + encodeURIComponent(target);
+        login.href = onboarding
+          ? "cabinet.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
+          : "cabinet.html?next=" + encodeURIComponent(target);
         login.hidden = false;
         status.textContent = "Войди, чтобы открыть профиль LESICHI.";
         return;
@@ -173,7 +189,9 @@
         status.textContent = "Профиль недоступен.";
         return;
       }
-      const result = await db.rpc("community_profile", { p_username: nick, p_admin_user: adminUser });
+      const result = onboarding
+        ? await db.rpc("ensure_community_profile")
+        : await db.rpc("community_profile", { p_username: nick, p_admin_user: adminUser });
       if (expected !== loadVersion) return;
       if (result.error) throw result.error;
       if (!result.data) {
@@ -182,10 +200,14 @@
       }
       profile = result.data;
       render(profile);
-      editor.hidden = !profile.is_owner || Boolean(adminUser) || Boolean(profile.username);
+      editor.hidden = !profile.is_owner || Boolean(adminUser) || (!onboarding && Boolean(profile.username));
+      showSetup();
       if (profile.is_owner && !adminUser) fill();
+      social.preview(onboarding);
+      social.show(adminUser ? null : profile);
       status.textContent = "";
       content.hidden = false;
+      if (onboarding) byId("profile-editor-title").focus();
       loadAvatar(profile.avatar);
     } catch (error) {
       if (expected !== loadVersion) return;
@@ -266,8 +288,16 @@
       const result = await db.rpc("save_community_profile", data);
       if (result.error) throw result.error;
       profile = result.data;
+      if (onboarding && next) { location.replace(next); return; }
+      if (onboarding) {
+        onboarding = false;
+        history.replaceState(null, "", "profile.html");
+      }
       fill();
       render(profile);
+      showSetup();
+      social.preview(false);
+      social.show(profile);
       editor.hidden = true;
       feedback.textContent = "Профиль сохранён.";
       byId("profile-edit").focus();
@@ -291,12 +321,14 @@
     editor.hidden = true;
     preview = true;
     render(card);
+    social.preview(true);
     byId("profile-preview-back").focus();
   });
   byId("profile-preview-back").addEventListener("click", () => {
     preview = false;
     editor.hidden = false;
     render(profile);
+    social.preview(false);
     byId("profile-editor-title").focus();
   });
   copy.addEventListener("click", async () => {
