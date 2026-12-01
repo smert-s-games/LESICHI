@@ -8,12 +8,13 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=2">
+<link rel="stylesheet" href="css/profile.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/account-return.js"></script>
-<script defer src="js/profile-social.js"></script>
-<script defer src="js/profile.js?v=2"></script>
+<script defer src="js/account-return.js?v=2"></script>
+<script defer src="js/profile-social.js?v=2"></script>
+<script defer src="js/profile-achievements.js"></script>
+<script defer src="js/profile.js?v=3"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -33,41 +34,37 @@
   <a id="profile-login" class="btn" href="cabinet.html?next=profile.html" hidden>Войти в LESICHI</a>
   <button id="profile-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
   <noscript><p>Включи JavaScript, чтобы открыть профиль.</p></noscript>
-  <div id="profile-content" class="stack" hidden>
+  <div id="profile-content" class="profile-page" hidden>
     <div id="profile-preview-bar" class="card profile-actions" hidden>
       <p>Так карточка выглядит для участника клуба.</p>
-      <button id="profile-preview-back" type="button" class="btn ghost">К редактированию</button>
+      <button id="profile-preview-back" type="button" class="btn ghost">Выйти из предпросмотра</button>
     </div>
     <article class="card profile-card" aria-labelledby="profile-name">
       <div class="profile-cover"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></div>
       <div class="profile-body">
-        <div class="profile-identity">
-          <div class="profile-avatar">
-            <img id="profile-photo" width="104" height="104" alt="" hidden>
-            <span id="profile-initials" aria-hidden="true">L</span>
+        <div class="profile-head">
+          <div class="profile-identity">
+            <div class="profile-avatar">
+              <img id="profile-photo" width="104" height="104" alt="" hidden>
+              <span id="profile-initials" aria-hidden="true">L</span>
+            </div>
+            <div>
+              <h1 id="profile-name">Мой профиль</h1>
+              <p id="profile-handle" class="muted"></p>
+              <div id="profile-badges" class="profile-tags">
+                <span id="profile-speaker" class="profile-tag" hidden>Спикер</span>
+                <span id="profile-level" class="profile-tag" hidden></span>
+              </div>
+            </div>
           </div>
-          <div>
-            <h1 id="profile-name">Мой профиль</h1>
-            <p id="profile-handle" class="muted"></p>
+          <div id="profile-owner" class="profile-actions" hidden>
+            <button id="profile-edit" class="btn" type="button">Редактировать профиль</button>
+            <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
           </div>
-        </div>
-        <p id="profile-badges" class="profile-tags">
-          <span id="profile-speaker" class="profile-tag" hidden>Спикер</span>
-          <span id="profile-level" class="profile-tag" hidden></span>
-        </p>
-        <div class="profile-sections">
-          <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
-          <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
-          <section id="profile-topics" hidden><h2>Интересы</h2><ul id="profile-tags" class="profile-tags"></ul></section>
-        </div>
-        <div id="profile-owner" class="profile-actions" hidden>
-          <button id="profile-edit" class="btn" type="button">Редактировать</button>
-          <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
-          <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
-        </div>
-        <div id="profile-relationship" class="profile-caption" hidden>
-          <div id="profile-relationship-actions" class="profile-actions"></div>
-          <p id="profile-relationship-status" class="muted" role="status"></p>
+          <div id="profile-relationship" hidden>
+            <div id="profile-relationship-actions" class="profile-actions"></div>
+            <p id="profile-relationship-status" class="muted" role="status"></p>
+          </div>
         </div>
         <p id="profile-visibility" class="muted profile-caption" hidden></p>
         <p id="profile-feedback" class="muted profile-caption" role="status"></p>
@@ -76,8 +73,30 @@
         <a id="profile-crm" class="profile-report" href="admin.html?tab=clients" hidden>Вернуться в CRM</a>
       </div>
     </article>
-    <section id="profile-editor" class="card profile-editor" aria-labelledby="profile-editor-title" hidden>
-      <h2 id="profile-editor-title" tabindex="-1">Редактировать профиль</h2>
+    <nav id="profile-navigation" class="profile-navigation" aria-label="Разделы профиля" hidden>
+      <a href="#overview" data-profile-view="overview">Обзор</a>
+      <a href="#achievements" data-profile-view="achievements">Достижения</a>
+      <a href="#friends" data-profile-view="friends" hidden>Друзья</a>
+      <a href="#settings" data-profile-view="settings" hidden>Настройки</a>
+    </nav>
+    <section id="overview" class="profile-overview" data-profile-panel="overview" aria-label="Обзор профиля" hidden>
+      <article id="profile-summary" class="card profile-summary">
+        <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
+        <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
+        <section id="profile-topics" hidden><h2>Интересы</h2><ul id="profile-tags" class="profile-tags"></ul></section>
+        <p id="profile-overview-empty" class="muted" hidden>Здесь появятся описание, цель и интересы после заполнения профиля.</p>
+      </article>
+      <aside id="profile-next-achievement" class="card profile-next-achievement" aria-labelledby="profile-next-title" hidden>
+        <h2 id="profile-next-title">Следующее достижение</h2>
+        <div id="profile-next-card"></div>
+        <a href="#achievements">Все достижения</a>
+      </aside>
+    </section>
+    <section id="settings" class="card profile-editor" data-profile-panel="settings" aria-labelledby="profile-editor-title" hidden>
+      <div class="profile-section-heading">
+        <h2 id="profile-editor-title" tabindex="-1">Настройки профиля</h2>
+        <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
+      </div>
       <p id="profile-setup-note" class="muted" hidden>Выбери имя и ник для клуба. Видимость профиля можно менять в любое время.</p>
       <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
         <legend>Аватар</legend>
@@ -107,12 +126,25 @@
         </fieldset>
       </form>
     </section>
-    <section id="profile-achievements" class="card profile-community" aria-labelledby="profile-achievements-title" hidden>
-      <h2 id="profile-achievements-title">Достижения</h2>
-      <ul id="profile-achievements-list" class="profile-achievements-list"></ul>
-      <p id="profile-achievements-empty" class="muted" hidden>Первый значок можно получить за заполнение раздела «О себе» и выбор интересов.</p>
+    <section id="achievements" class="profile-achievements" data-profile-panel="achievements" aria-labelledby="profile-achievements-title" hidden>
+      <header class="card achievement-summary">
+        <div class="profile-section-heading">
+          <h2 id="profile-achievements-title" tabindex="-1">Достижения</h2>
+          <p id="profile-achievement-count" class="achievement-count" hidden></p>
+        </div>
+        <progress id="profile-achievement-progress" class="achievement-meter" aria-label="Получено достижений" hidden></progress>
+        <p id="profile-achievements-status" class="muted" role="status">Загружаем достижения…</p>
+        <button id="profile-achievements-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
+        <div id="profile-achievement-filters" class="achievement-filters" role="group" aria-label="Показывать достижения" hidden>
+          <button type="button" data-achievement-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-achievement-filter="progress" aria-pressed="false">В процессе</button>
+          <button type="button" data-achievement-filter="new" aria-pressed="false">Ещё не начаты</button>
+          <button type="button" data-achievement-filter="earned" aria-pressed="false">Получены</button>
+        </div>
+      </header>
+      <div id="profile-achievement-groups" class="achievement-groups"></div>
     </section>
-    <section id="profile-friends" class="card profile-community" aria-labelledby="profile-friends-title" hidden>
+    <section id="friends" class="card profile-community" data-profile-panel="friends" aria-labelledby="profile-friends-title" hidden>
       <h2 id="profile-friends-title">Друзья</h2>
       <form id="profile-find-friend" class="profile-actions profile-friend-search">
         <label>Ник участника<input name="handle" required maxlength="25" autocapitalize="off" spellcheck="false" pattern="@?[A-Za-z0-9_]{3,24}"></label>

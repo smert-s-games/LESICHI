@@ -37,5 +37,12 @@
     return pack ? "order.html?pack=" + encodeURIComponent(pack) : "";
   }
 
-  window.LesichiAccountReturn = { target: returnTarget };
+  function target(value) {
+    var linkedView = typeof value === "string" && value.match(/^(profile\.html(?:\?[^#]*)?)#(overview|achievements|friends|settings)$/);
+    if (!linkedView) return returnTarget(value);
+    var destination = returnTarget(linkedView[1]);
+    return destination ? destination + "#" + linkedView[2] : "";
+  }
+
+  window.LesichiAccountReturn = { target: target };
 })();

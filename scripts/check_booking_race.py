@@ -176,5 +176,8 @@ print("Community profiles passed: private defaults, sharing, avatar access, rost
 sql((ROOT / "scripts" / "check_community_social.sql").read_text(encoding="utf-8"))
 print("Community social passed: profile setup, badges, friend request consent and privacy.")
 
+sql((ROOT / "scripts" / "check_achievement_progress.sql").read_text(encoding="utf-8"))
+print("Achievement progress passed: the catalogue, verified activity, partial progress and visibility.")
+
 sql((ROOT / "scripts" / "check_crm_user_management.sql").read_text(encoding="utf-8"))
 print("CRM users passed: server-side search, filters, archive, protected accounts and deletion.")

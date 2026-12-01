@@ -2,21 +2,12 @@
   "use strict";
 
   const pageSize = 20;
-  const badges = {
-    profile_ready: ["Своя карточка", "Заполнил «О себе» и выбрал интересы", "notebook"],
-    first_booking: ["Первый шаг", "Записался на встречу", "calendar"],
-    first_visit: ["Первая встреча", "Посетил одну встречу", "dialogue"],
-    five_visits: ["Свой в клубе", "Посетил пять встреч", "compass"],
-    ten_visits: ["Легенда клуба", "Посетил десять встреч", "heart"]
-  };
   const labels = { incoming: "Входящая заявка", outgoing: "Заявка отправлена", friends: "В друзьях" };
   const actionTitles = { send: "Добавить в друзья", accept: "Принять", decline: "Отклонить",
     cancel: "Отозвать заявку", remove: "Удалить из друзей" };
 
-  function create(db) {
+  function create(db, onFriendshipChange) {
     const byId = id => document.getElementById(id);
-    const achievementSection = byId("profile-achievements");
-    const friendsSection = byId("profile-friends");
     const relationship = byId("profile-relationship");
     const actions = byId("profile-relationship-actions");
     const relationshipStatus = byId("profile-relationship-status");
@@ -25,16 +16,14 @@
     let subject;
     let data;
     let entries = [];
-    let browsingPreview = false;
     let hasMore = false;
     let version = 0;
     let saving = false;
+    let loading = false;
+    let friendsOpen = false;
 
-    function showSections() {
-      const owner = subject?.is_owner;
-      achievementSection.hidden = !data || (!data.achievements?.length && (!owner || browsingPreview));
-      friendsSection.hidden = !owner || browsingPreview;
-      relationship.hidden = !data || owner || browsingPreview;
+    function showRelationship() {
+      relationship.hidden = !data || subject?.is_owner;
     }
 
     function actionButton(action, item, note) {
@@ -52,6 +41,7 @@
             p_friendship_id: item?.id || null
           });
           if (result.error) throw result.error;
+          if (action === "accept" || action === "remove") onFriendshipChange();
           note.textContent = "";
           await load(0);
         } catch (error) {
@@ -72,26 +62,6 @@
     }
 
     function render() {
-      const tags = (data.achievements || []).filter(key => Object.hasOwn(badges, key));
-      byId("profile-achievements-list").replaceChildren(...tags.map(key => {
-        const [title, description, icon] = badges[key];
-        const tile = document.createElement("li");
-        const image = document.createElement("img");
-        image.src = "image/icons/" + icon + ".webp";
-        image.alt = "";
-        image.width = image.height = 36;
-        image.loading = "lazy";
-        const label = document.createElement("div");
-        const name = document.createElement("strong");
-        name.textContent = title;
-        const hint = document.createElement("small");
-        hint.textContent = description;
-        label.append(name, hint);
-        tile.append(image, label);
-        return tile;
-      }));
-      byId("profile-achievements-empty").hidden = tags.length > 0;
-
       if (subject.is_owner) {
         byId("profile-friends-list").replaceChildren(...entries.map(item => {
           const row = document.createElement("li");
@@ -127,13 +97,13 @@
           actions.append(link);
         }
       }
-      showSections();
+      showRelationship();
     }
 
     async function load(offset) {
       if (!subject) return;
       const request = ++version;
-      more.disabled = true;
+      loading = more.disabled = true;
       const note = subject.is_owner ? friendsStatus : relationshipStatus;
       try {
         const result = await db.rpc("community_social", {
@@ -154,7 +124,7 @@
           more.textContent = "Повторить";
           more.hidden = false;
         }
-      } finally { if (request === version) more.disabled = false; }
+      } finally { if (request === version) loading = more.disabled = false; }
     }
 
     byId("profile-find-friend").onsubmit = event => {
@@ -168,16 +138,17 @@
         subject = card;
         version += 1;
         data = null;
+        loading = more.disabled = false;
         entries = [];
         more.hidden = true;
         friendsStatus.textContent = "";
         relationshipStatus.textContent = "";
-        showSections();
-        load(0);
+        showRelationship();
+        if (subject && (!subject.is_owner || friendsOpen)) load(0);
       },
-      preview(visible) {
-        browsingPreview = visible;
-        showSections();
+      showFriends(visible) {
+        friendsOpen = visible;
+        if (visible && subject?.is_owner && !data && !loading) load(0);
       }
     };
   }

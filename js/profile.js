@@ -7,7 +7,6 @@
   const status = byId("profile-status");
   const retry = byId("profile-retry");
   const content = byId("profile-content");
-  const editor = byId("profile-editor");
   const form = byId("profile-form");
   const saveFields = byId("profile-fields");
   const saveStatus = byId("profile-save-status");
@@ -23,6 +22,7 @@
   const params = new URLSearchParams(location.search);
   const nick = params.get("u");
   const adminUser = params.get("admin");
+  const views = ["overview", "achievements", "friends", "settings"];
   let onboarding = params.get("setup") === "1" && !nick && !adminUser;
   const next = onboarding ? LesichiAccountReturn.target(params.get("next")) : "";
   const username = /^[a-z0-9_]{3,24}$/i;
@@ -44,7 +44,8 @@
     return;
   }
   const avatars = db.storage.from("community-avatars");
-  const social = LesichiProfileSocial.create(db);
+  const achievements = LesichiProfileAchievements.create(db);
+  const social = LesichiProfileSocial.create(db, () => achievements.refresh());
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
 
@@ -69,6 +70,34 @@
     avatarFields.disabled = busy;
     byId("profile-edit").disabled = busy;
     byId("profile-preview").disabled = busy;
+  }
+
+  function showView(name) {
+    const owner = profile?.is_owner && !adminUser && !preview;
+    const allowed = onboarding ? ["settings"] : adminUser ? ["overview"] : owner ? views : views.slice(0, 2);
+    const view = allowed.includes(name) ? name : allowed[0];
+    byId("profile-navigation").hidden = allowed.length < 2;
+    document.querySelectorAll("[data-profile-view]").forEach(link => {
+      link.hidden = !allowed.includes(link.dataset.profileView);
+      if (link.dataset.profileView === view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    document.querySelectorAll("[data-profile-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.profilePanel !== view;
+    });
+    social.showFriends(view === "friends");
+    byId("profile-edit").hidden = view === "settings";
+  }
+
+  function requestedView() {
+    return location.hash.slice(1) || (profile?.is_owner && !profile.username ? "settings" : "overview");
+  }
+
+  function goToView(view, focusId) {
+    const hash = view === "overview" ? "" : "#" + view;
+    if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
+    showView(view);
+    if (focusId) byId(focusId).focus();
   }
 
   function showImage(blob) {
@@ -112,6 +141,9 @@
       return tag;
     }));
     byId("profile-topics").hidden = !tags.length;
+    setText("profile-overview-empty", owner
+      ? "Добавь описание, цель и интересы в настройках профиля."
+      : "О себе пока ничего не написано.").hidden = Boolean(card.bio || card.goal || tags.length);
     byId("profile-owner").hidden = !owner;
     byId("profile-preview-bar").hidden = !preview;
     copy.hidden = !shareable;
@@ -138,11 +170,12 @@
   }
 
   function showSetup() {
-    setText("profile-editor-title", onboarding ? "Настрой свой профиль" : "Редактировать профиль");
+    setText("profile-editor-title", onboarding ? "Настрой свой профиль" : "Настройки профиля");
     setText("profile-save-button", onboarding && next ? "Сохранить и продолжить" : "Сохранить профиль");
     byId("profile-setup-note").hidden = !onboarding;
     byId("profile-owner").hidden = onboarding || !profile.is_owner || Boolean(adminUser);
     byId("profile-cancel").hidden = onboarding;
+    byId("profile-preview").hidden = onboarding;
     const later = byId("profile-setup-later");
     later.href = next || "cabinet.html";
     later.hidden = !onboarding;
@@ -177,10 +210,11 @@
       if (!user) {
         const target = nick && username.test(nick) ? forNick(nick)
           : adminUser && uuid.test(adminUser) ? "profile.html?admin=" + encodeURIComponent(adminUser) : "profile.html";
+        const view = views.includes(location.hash.slice(1)) ? location.hash : "";
         const login = byId("profile-login");
         login.href = onboarding
           ? "cabinet.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
-          : "cabinet.html?next=" + encodeURIComponent(target);
+          : "cabinet.html?next=" + encodeURIComponent(target + view);
         login.hidden = false;
         status.textContent = "Войди, чтобы открыть профиль LESICHI.";
         return;
@@ -200,11 +234,12 @@
       }
       profile = result.data;
       render(profile);
-      editor.hidden = !profile.is_owner || Boolean(adminUser) || (!onboarding && Boolean(profile.username));
       showSetup();
       if (profile.is_owner && !adminUser) fill();
-      social.preview(onboarding);
       social.show(adminUser ? null : profile);
+      achievements.preview(false);
+      achievements.show(adminUser || onboarding ? null : profile);
+      showView(requestedView());
       status.textContent = "";
       content.hidden = false;
       if (onboarding) byId("profile-editor-title").focus();
@@ -249,6 +284,7 @@
       remove.hidden = false;
       showImage(blob);
       avatarStatus.textContent = "Фото сохранено.";
+      if (!onboarding) achievements.refresh();
     } catch (error) {
       avatarStatus.textContent = error?.message || "Не удалось сохранить фото.";
     } finally {
@@ -268,6 +304,7 @@
       showImage(null);
       remove.hidden = true;
       avatarStatus.textContent = "Фото удалено.";
+      if (!onboarding) achievements.refresh();
     } catch {
       avatarStatus.textContent = "Не удалось удалить фото. Попробуй ещё раз.";
     } finally { setBusy(false); }
@@ -296,11 +333,10 @@
       fill();
       render(profile);
       showSetup();
-      social.preview(false);
       social.show(profile);
-      editor.hidden = true;
+      achievements.show(profile);
       feedback.textContent = "Профиль сохранён.";
-      byId("profile-edit").focus();
+      goToView("overview", "profile-edit");
     } catch (error) {
       saveStatus.textContent = ["23505", "P0001"].includes(error?.code) ? error.message
         : "Не удалось сохранить профиль. Изменения остались в форме.";
@@ -308,28 +344,24 @@
   });
 
   byId("profile-edit").addEventListener("click", () => {
-    if (editor.hidden) fill();
-    editor.hidden = false;
-    byId("profile-editor-title").focus();
+    goToView("settings", "profile-editor-title");
   });
   byId("profile-cancel").addEventListener("click", () => {
-    editor.hidden = true;
-    byId("profile-edit").focus();
+    fill();
+    goToView("overview", "profile-edit");
   });
   byId("profile-preview").addEventListener("click", () => {
-    const card = editor.hidden ? profile : draft();
-    editor.hidden = true;
     preview = true;
-    render(card);
-    social.preview(true);
+    render(draft());
+    achievements.preview(true);
+    showView("overview");
     byId("profile-preview-back").focus();
   });
   byId("profile-preview-back").addEventListener("click", () => {
     preview = false;
-    editor.hidden = false;
     render(profile);
-    social.preview(false);
-    byId("profile-editor-title").focus();
+    achievements.preview(false);
+    goToView("settings", "profile-editor-title");
   });
   copy.addEventListener("click", async () => {
     const url = new URL(forNick(profile.username), location.href).href;
@@ -344,6 +376,14 @@
     }
   });
   retry.addEventListener("click", load);
+  content.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    const view = link?.hash.slice(1);
+    if (!views.includes(view) || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goToView(view, link.closest("#profile-navigation") ? null : "profile-achievements-title");
+  });
+  window.addEventListener("hashchange", () => { if (profile) showView(requestedView()); });
   window.addEventListener("pageshow", event => { if (event.persisted) load(); });
   db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.reload(); });
   load();
