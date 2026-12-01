@@ -38,7 +38,14 @@
   var telegramTimer;
 
   function returnTarget(value) {
-    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "support.html", "speaker.html"].includes(value)) return value;
+    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
+    if (value?.startsWith("profile.html?")) {
+      var profile = new URLSearchParams(value.slice("profile.html?".length));
+      var handle = profile.get("u");
+      var admin = profile.get("admin");
+      if (/^[a-z0-9_]{3,24}$/i.test(handle || "")) return "profile.html?u=" + encodeURIComponent(handle);
+      return uuid.test(admin || "") ? "profile.html?admin=" + encodeURIComponent(admin) : "";
+    }
     if (value?.startsWith("admin.html?")) {
       var client = new URLSearchParams(value.slice("admin.html?".length)).get("client");
       return uuid.test(client || "") ? "admin.html?client=" + encodeURIComponent(client) : "";
@@ -48,6 +55,8 @@
       var target = new URLSearchParams();
       var topic = source.get("topic");
       if (["other", "zoom", "booking", "payment"].includes(topic)) target.set("topic", topic);
+      var reportedProfile = source.get("profile");
+      if (/^[a-z0-9_]{3,24}$/i.test(reportedProfile || "")) target.set("profile", reportedProfile);
       for (var key of ["thread", "session"]) {
         var id = source.get(key);
         if (uuid.test(id || "")) target.set(key, id);

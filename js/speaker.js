@@ -51,15 +51,16 @@
       note.textContent = "Загружаем участников…";
       const isCurrent = () => active === request && details.open && details.isConnected;
       try {
-        const { data, error } = await sb.rpc("speaker_session_participants", {
+        const { data, error } = await sb.rpc("speaker_community_roster", {
           p_session_id: meetingId, p_offset: offset
         }).abortSignal(request.signal);
         if (!isCurrent()) return;
         if (error) throw error;
         const entries = (data || []).slice(0, pageSize).map(person => {
           const row = document.createElement("li");
-          const personName = document.createElement("span");
+          const personName = document.createElement(person.username ? "a" : "span");
           personName.textContent = person.display_name;
+          if (person.username) personName.href = "profile.html?u=" + encodeURIComponent(person.username);
           const state = document.createElement("span");
           state.className = "muted";
           state.textContent = bookingLabels[person.status];

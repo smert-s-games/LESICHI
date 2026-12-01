@@ -68,6 +68,11 @@
         form.elements.category.value = category;
         create.open = true;
       }
+      const reportedProfile = params.get("profile");
+      if (/^[a-z0-9_]{3,24}$/i.test(reportedProfile || "")) {
+        form.elements.subject.value = "Жалоба на профиль @" + reportedProfile;
+        create.open = true;
+      }
       const session = params.get("session");
       bindSend(form, "open_support_thread", values => ({
         p_subject: values.get("subject").trim(),

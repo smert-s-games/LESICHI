@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#dfd3f8">
+<title>Профиль клуба — LESICHI</title>
+<link rel="icon" href="image/icons/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/profile.css">
+<script defer src="js/vendor/supabase-2.119.0.min.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/profile.js"></script>
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a class="logo" href="index.html" aria-label="LESICHI — главная"><span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span><span>LESICHI</span></a>
+    <div class="nav-links"><a href="schedule.html">Расписание</a><a href="about.html">О нас</a><a href="support.html">Поддержка</a></div>
+    <a href="cabinet.html" class="masthead-button nav-cta">Кабинет</a>
+  </div>
+</nav>
+<main id="main" class="container page-main profile-main" tabindex="-1">
+  <p id="profile-status" class="muted" role="status">Загружаем профиль…</p>
+  <a id="profile-login" class="btn" href="cabinet.html?next=profile.html" hidden>Войти в LESICHI</a>
+  <button id="profile-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
+  <noscript><p>Включи JavaScript, чтобы открыть профиль.</p></noscript>
+  <div id="profile-content" class="stack" hidden>
+    <div id="profile-preview-bar" class="card profile-actions" hidden>
+      <p>Так карточка выглядит для участника клуба.</p>
+      <button id="profile-preview-back" type="button" class="btn ghost">К редактированию</button>
+    </div>
+    <article class="card profile-card" aria-labelledby="profile-name">
+      <div class="profile-cover"><img width="192" height="182" src="image/site/hero-fox-192.webp" alt=""></div>
+      <div class="profile-body">
+        <div class="profile-identity">
+          <div class="profile-avatar">
+            <img id="profile-photo" width="104" height="104" alt="" hidden>
+            <span id="profile-initials" aria-hidden="true">L</span>
+          </div>
+          <div>
+            <h1 id="profile-name">Мой профиль</h1>
+            <p id="profile-handle" class="muted"></p>
+          </div>
+        </div>
+        <p id="profile-badges" class="profile-tags">
+          <span id="profile-speaker" class="profile-tag" hidden>Спикер</span>
+          <span id="profile-level" class="profile-tag" hidden></span>
+        </p>
+        <div class="profile-sections">
+          <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
+          <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
+          <section id="profile-topics" hidden><h2>Интересы</h2><ul id="profile-tags" class="profile-tags"></ul></section>
+        </div>
+        <div id="profile-owner" class="profile-actions" hidden>
+          <button id="profile-edit" class="btn" type="button">Редактировать</button>
+          <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
+          <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
+        </div>
+        <p id="profile-visibility" class="muted profile-caption" hidden></p>
+        <p id="profile-feedback" class="muted profile-caption" role="status"></p>
+        <input id="profile-share-url" class="profile-share-url" aria-label="Ссылка на профиль" readonly hidden>
+        <a id="profile-report" class="profile-report" href="support.html" hidden>Пожаловаться на профиль</a>
+        <a id="profile-crm" class="profile-report" href="admin.html?tab=clients" hidden>Вернуться в CRM</a>
+      </div>
+    </article>
+    <section id="profile-editor" class="card profile-editor" aria-labelledby="profile-editor-title" hidden>
+      <h2 id="profile-editor-title" tabindex="-1">Редактировать профиль</h2>
+      <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
+        <legend>Аватар</legend>
+        <label class="btn ghost" for="profile-upload">Загрузить фото</label>
+        <input id="profile-upload" type="file" accept="image/jpeg,image/png,image/webp" class="profile-file" aria-label="Загрузить фото">
+        <button id="profile-remove" class="btn ghost" type="button" hidden>Удалить фото</button>
+        <p id="profile-avatar-feedback" class="muted" role="status">JPEG, PNG или WebP до 6 МБ. Фото обрежется по центру.</p>
+      </fieldset>
+      <form id="profile-form" class="form-fields">
+        <fieldset id="profile-fields">
+          <div class="profile-grid">
+            <label>Имя в клубе<input name="display_name" maxlength="50" minlength="2" required autocomplete="nickname"></label>
+            <label>Ник<input name="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required autocapitalize="off" spellcheck="false" aria-describedby="profile-nick-note"></label>
+          </div>
+          <p id="profile-nick-note" class="muted">От 3 до 24 латинских букв, цифр или знаков подчёркивания.</p>
+          <label>О себе<textarea name="bio" maxlength="360" rows="3"></textarea></label>
+          <label>Моя цель<input name="goal" maxlength="120"></label>
+          <label>Уровень английского<select name="level"><option value="">Не указывать</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+          <fieldset id="profile-interests" class="profile-interest-fields"><legend>Интересы · до шести</legend></fieldset>
+          <label class="profile-switch"><input name="visible_to_club" type="checkbox"> Показать профиль вошедшим участникам клуба</label>
+          <p id="profile-save-status" role="status" class="muted"></p>
+          <div class="profile-actions">
+            <button type="submit" class="btn">Сохранить профиль</button>
+            <button id="profile-cancel" class="btn ghost" type="button">Закрыть</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  </div>
+</main>
+<footer><div class="container"><div class="footer-logo">LESICHI</div><div class="footer-links"><a href="index.html">Главная</a><a href="cabinet.html">Кабинет</a><a href="policy.html">Политика</a></div></div></footer>
+</body>
+</html>

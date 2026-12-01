@@ -57,6 +57,20 @@ create function auth.uid() returns uuid
   language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to authenticated, anon;
+create schema storage;
+create table storage.buckets (
+  id text primary key, name text not null, public boolean not null, file_size_limit bigint, allowed_mime_types text[]
+);
+create table storage.objects (
+  bucket_id text references storage.buckets, name text not null, primary key (bucket_id, name)
+);
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated, anon;
+grant select,insert,update,delete on storage.objects to authenticated;
+create function storage.allow_only_operation(name text) returns boolean language sql stable
+  as $$ select current_setting('storage.operation', true) = name $$;
+create function storage.allow_any_operation(names text[]) returns boolean language sql stable
+  as $$ select current_setting('storage.operation', true) = any(names) $$;
 """)
 
 sql_dir = ROOT / "supabase"
@@ -155,3 +169,6 @@ print("Customer tools passed: private unread counters, live publication, CRM tot
 
 sql((ROOT / "scripts" / "check_speaker_accounts.sql").read_text(encoding="utf-8"))
 print("Speaker role passed: confirmed account binding, assigned lessons, participant rosters, isolation and revocation.")
+
+sql((ROOT / "scripts" / "check_community_profiles.sql").read_text(encoding="utf-8"))
+print("Community profiles passed: private defaults, sharing, avatar access, roster links and moderation.")

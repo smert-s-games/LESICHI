@@ -1,0 +1,318 @@
+(function () {
+  "use strict";
+
+  const byId = id => document.getElementById(id);
+  const config = window.LESICHI_SUPABASE;
+  const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
+  const status = byId("profile-status");
+  const retry = byId("profile-retry");
+  const content = byId("profile-content");
+  const editor = byId("profile-editor");
+  const form = byId("profile-form");
+  const saveFields = byId("profile-fields");
+  const saveStatus = byId("profile-save-status");
+  const avatarFields = byId("profile-avatar-fields");
+  const avatarStatus = byId("profile-avatar-feedback");
+  const upload = byId("profile-upload");
+  const remove = byId("profile-remove");
+  const photo = byId("profile-photo");
+  const initials = byId("profile-initials");
+  const copy = byId("profile-share");
+  const feedback = byId("profile-feedback");
+  const copyFallback = byId("profile-share-url");
+  const params = new URLSearchParams(location.search);
+  const nick = params.get("u");
+  const adminUser = params.get("admin");
+  const username = /^[a-z0-9_]{3,24}$/i;
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const interests = {
+    travel: "Путешествия", movies: "Кино", books: "Книги", music: "Музыка",
+    work: "Работа", technology: "Технологии", culture: "Культура", food: "Еда",
+    games: "Игры", everyday: "Повседневная жизнь"
+  };
+  let user;
+  let profile;
+  let preview = false;
+  let imageUrl;
+  let imageRequest = 0;
+  let loadVersion = 0;
+
+  if (!db) {
+    status.textContent = "Не удалось подключиться к LESICHI.";
+    return;
+  }
+  const avatars = db.storage.from("community-avatars");
+  const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
+  const avatarPath = () => user.id + "/avatar.webp";
+
+  for (const [key, title] of Object.entries(interests)) {
+    const label = document.createElement("label");
+    const field = document.createElement("input");
+    field.type = "checkbox";
+    field.name = "interest";
+    field.value = key;
+    label.append(field, title);
+    byId("profile-interests").append(label);
+  }
+
+  function setText(id, text) {
+    const element = byId(id);
+    element.textContent = text || "";
+    return element;
+  }
+
+  function setBusy(busy) {
+    saveFields.disabled = busy;
+    avatarFields.disabled = busy;
+    byId("profile-edit").disabled = busy;
+    byId("profile-preview").disabled = busy;
+  }
+
+  function showImage(blob) {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = blob ? URL.createObjectURL(blob) : null;
+    if (imageUrl) photo.src = imageUrl;
+    else photo.removeAttribute("src");
+    photo.hidden = !imageUrl;
+    initials.hidden = Boolean(imageUrl);
+  }
+
+  async function loadAvatar(path) {
+    const expected = ++imageRequest;
+    showImage(null);
+    if (!path) return;
+    try {
+      const { data, error } = await avatars.download(path, {}, { cache: "no-store" });
+      if (expected === imageRequest && !error) showImage(data);
+    } catch { /* The initials remain available if the image cannot be loaded. */ }
+  }
+
+  function render(card) {
+    const owner = profile.is_owner && !adminUser && !preview;
+    const shareable = owner && profile.username && profile.visible_to_club && !profile.hidden_by_admin;
+    setText("profile-name", card.display_name || "Мой профиль");
+    setText("profile-handle", card.username ? "@" + card.username : "");
+    setText("profile-initials", (card.display_name || "LESICHI").trim().split(/\s+/).slice(0, 2)
+      .map(word => [...word][0] || "").join("").toUpperCase());
+    byId("profile-speaker").hidden = !profile.is_speaker;
+    setText("profile-level", card.level && "Английский · " + card.level).hidden = !card.level;
+    byId("profile-badges").hidden = !profile.is_speaker && !card.level;
+    setText("profile-bio", card.bio);
+    byId("profile-about").hidden = !card.bio;
+    setText("profile-goal", card.goal);
+    byId("profile-aim").hidden = !card.goal;
+    const tags = (card.interests || []).filter(key => Object.hasOwn(interests, key));
+    byId("profile-tags").replaceChildren(...tags.map(key => {
+      const tag = document.createElement("li");
+      tag.className = "profile-tag";
+      tag.textContent = interests[key];
+      return tag;
+    }));
+    byId("profile-topics").hidden = !tags.length;
+    byId("profile-owner").hidden = !owner;
+    byId("profile-preview-bar").hidden = !preview;
+    copy.hidden = !shareable;
+    copyFallback.hidden = true;
+    feedback.textContent = "";
+    remove.hidden = !profile.avatar;
+    const caption = profile.hidden_by_admin ? "Администратор скрыл профиль от клуба."
+      : profile.visible_to_club ? "Профиль виден вошедшим участникам клуба."
+      : adminUser ? "Владелец сделал профиль личным." : "Профиль виден только тебе.";
+    setText("profile-visibility", caption).hidden = !owner && !adminUser;
+    const report = byId("profile-report");
+    report.hidden = owner || preview || Boolean(adminUser) || !card.username;
+    if (card.username) report.href = "support.html?topic=other&profile=" + encodeURIComponent(card.username);
+    const crm = byId("profile-crm");
+    crm.hidden = !adminUser;
+    if (adminUser) crm.href = "admin.html?client=" + encodeURIComponent(adminUser);
+  }
+
+  function fill() {
+    for (const name of ["display_name", "username", "bio", "goal", "level"]) form.elements[name].value = profile[name] || "";
+    form.elements.visible_to_club.checked = profile.visible_to_club;
+    form.querySelectorAll('input[name="interest"]').forEach(field => { field.checked = profile.interests.includes(field.value); });
+    saveStatus.textContent = "";
+  }
+
+  function draft() {
+    return {
+      display_name: form.elements.display_name.value.trim(),
+      username: form.elements.username.value.trim().toLowerCase(),
+      bio: form.elements.bio.value.trim(),
+      goal: form.elements.goal.value.trim(),
+      level: form.elements.level.value,
+      interests: [...form.querySelectorAll('input[name="interest"]:checked')].map(field => field.value),
+      visible_to_club: form.elements.visible_to_club.checked
+    };
+  }
+
+  async function load() {
+    const expected = ++loadVersion;
+    imageRequest += 1;
+    showImage(null);
+    status.textContent = "Загружаем профиль…";
+    retry.hidden = true;
+    content.hidden = true;
+    byId("profile-login").hidden = true;
+    preview = false;
+    try {
+      const session = await db.auth.getSession();
+      if (expected !== loadVersion) return;
+      if (session.error) throw session.error;
+      user = session.data.session?.user;
+      if (!user) {
+        const target = nick && username.test(nick) ? forNick(nick)
+          : adminUser && uuid.test(adminUser) ? "profile.html?admin=" + encodeURIComponent(adminUser) : "profile.html";
+        const login = byId("profile-login");
+        login.href = "cabinet.html?next=" + encodeURIComponent(target);
+        login.hidden = false;
+        status.textContent = "Войди, чтобы открыть профиль LESICHI.";
+        return;
+      }
+      if ((params.has("u") && !username.test(nick)) || (params.has("admin") && !uuid.test(adminUser))) {
+        status.textContent = "Профиль недоступен.";
+        return;
+      }
+      const result = await db.rpc("community_profile", { p_username: nick, p_admin_user: adminUser });
+      if (expected !== loadVersion) return;
+      if (result.error) throw result.error;
+      if (!result.data) {
+        status.textContent = "Профиль недоступен.";
+        return;
+      }
+      profile = result.data;
+      render(profile);
+      editor.hidden = !profile.is_owner || Boolean(adminUser) || Boolean(profile.username);
+      if (profile.is_owner && !adminUser) fill();
+      status.textContent = "";
+      content.hidden = false;
+      loadAvatar(profile.avatar);
+    } catch (error) {
+      if (expected !== loadVersion) return;
+      status.textContent = error?.code === "42501" ? "Профиль недоступен." : "Не удалось загрузить профиль.";
+      retry.hidden = error?.code === "42501";
+    }
+  }
+
+  async function squareAvatar(file) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 6 * 1024 * 1024) {
+      throw new Error("Выбери JPEG, PNG или WebP до 6 МБ.");
+    }
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); }
+    catch { throw new Error("Не удалось открыть фото. Попробуй другое изображение."); }
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      const size = Math.min(bitmap.width, bitmap.height);
+      canvas.getContext("2d").drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 256, 256);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .85));
+      if (blob?.type !== "image/webp") throw new Error("Браузер не смог подготовить фотографию.");
+      return blob;
+    } finally { bitmap.close(); }
+  }
+
+  upload.addEventListener("change", async () => {
+    const file = upload.files[0];
+    if (!file || avatarFields.disabled) return;
+    setBusy(true);
+    avatarStatus.textContent = "Сохраняем фото…";
+    try {
+      const blob = await squareAvatar(file);
+      const path = avatarPath();
+      const { error } = await avatars.upload(path, blob, { upsert: true, contentType: blob.type, cacheControl: "0" });
+      if (error) throw new Error("Не удалось сохранить фото. Попробуй загрузить ещё раз.");
+      imageRequest += 1;
+      profile.avatar = path;
+      remove.hidden = false;
+      showImage(blob);
+      avatarStatus.textContent = "Фото сохранено.";
+    } catch (error) {
+      avatarStatus.textContent = error?.message || "Не удалось сохранить фото.";
+    } finally {
+      upload.value = "";
+      setBusy(false);
+    }
+  });
+
+  remove.addEventListener("click", async () => {
+    setBusy(true);
+    avatarStatus.textContent = "Удаляем фото…";
+    try {
+      const { error } = await avatars.remove([avatarPath()]);
+      if (error) throw error;
+      imageRequest += 1;
+      profile.avatar = null;
+      showImage(null);
+      remove.hidden = true;
+      avatarStatus.textContent = "Фото удалено.";
+    } catch {
+      avatarStatus.textContent = "Не удалось удалить фото. Попробуй ещё раз.";
+    } finally { setBusy(false); }
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (saveFields.disabled) return;
+    const values = draft();
+    if (values.interests.length > 6) {
+      saveStatus.textContent = "Выбери до шести интересов.";
+      return;
+    }
+    setBusy(true);
+    saveStatus.textContent = "Сохраняем профиль…";
+    try {
+      const data = Object.fromEntries(Object.entries(values).map(([field, value]) => ["p_" + field, value]));
+      const result = await db.rpc("save_community_profile", data);
+      if (result.error) throw result.error;
+      profile = result.data;
+      fill();
+      render(profile);
+      editor.hidden = true;
+      feedback.textContent = "Профиль сохранён.";
+      byId("profile-edit").focus();
+    } catch (error) {
+      saveStatus.textContent = ["23505", "P0001"].includes(error?.code) ? error.message
+        : "Не удалось сохранить профиль. Изменения остались в форме.";
+    } finally { setBusy(false); }
+  });
+
+  byId("profile-edit").addEventListener("click", () => {
+    if (editor.hidden) fill();
+    editor.hidden = false;
+    byId("profile-editor-title").focus();
+  });
+  byId("profile-cancel").addEventListener("click", () => {
+    editor.hidden = true;
+    byId("profile-edit").focus();
+  });
+  byId("profile-preview").addEventListener("click", () => {
+    const card = editor.hidden ? profile : draft();
+    editor.hidden = true;
+    preview = true;
+    render(card);
+    byId("profile-preview-back").focus();
+  });
+  byId("profile-preview-back").addEventListener("click", () => {
+    preview = false;
+    editor.hidden = false;
+    render(profile);
+    byId("profile-editor-title").focus();
+  });
+  copy.addEventListener("click", async () => {
+    const url = new URL(forNick(profile.username), location.href).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.textContent = "Ссылка скопирована.";
+    } catch {
+      copyFallback.value = url;
+      copyFallback.hidden = false;
+      copyFallback.select();
+      feedback.textContent = "Скопируй выделенную ссылку.";
+    }
+  });
+  retry.addEventListener("click", load);
+  window.addEventListener("pageshow", event => { if (event.persisted) load(); });
+  db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.reload(); });
+  load();
+})();

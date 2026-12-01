@@ -324,6 +324,7 @@
         if (!details.open) return;
         details.ontoggle = null;
         loadClientDetails(details);
+        loadCommunityControls(details);
       };
       if (details.open) details.ontoggle();
     });
@@ -360,6 +361,8 @@
       '<button class="btn primary" type="submit">Сохранить</button></form>' +
       '<details class="crm-details" data-crm-detail="' + profileId + '"' + (clientId ? ' open' : '') + '><summary>Карточка клиента</summary>' +
       (clientId ? customerEditor(client, timezone) : '') +
+      '<section class="crm-support" data-community><h3>Профиль клуба</h3>' +
+      '<p class="muted" role="status">Загружаем профиль клуба…</p><div class="session-form-actions"></div></section>' +
       '<section data-customer-stats><h3>Покупки и посещения</h3><p role="status" class="muted">Загружаем сводку…</p></section>' +
       '<div class="crm-details-body"><section data-history="packs"><h3>Пакеты и остаток занятий</h3></section>' +
       '<section data-history="payments"><h3>История оплат</h3></section>' +
@@ -386,6 +389,47 @@
       '<form class="rowform crm-gift" data-crm-gift="' + esc(client.profile_id) + '">' +
       '<label>Количество занятий<input type="number" name="quantity" min="1" value="1" required></label>' +
       '<button type="submit" class="btn">Начислить занятия</button></form>';
+  }
+
+  async function loadCommunityControls(details) {
+    var section = details.querySelector("[data-community]");
+    var status = section.querySelector('[role="status"]');
+    var controls = section.querySelector(".session-form-actions");
+    var id = details.dataset.crmDetail;
+    try {
+      var result = await sb.rpc("community_profile", { p_username: null, p_admin_user: id });
+      if (result.error) throw result.error;
+      var profile = result.data;
+      if (!profile) {
+        status.textContent = "Профиль клуба ещё не заполнен.";
+        return;
+      }
+      var open = document.createElement("a");
+      open.className = "btn ghost";
+      open.href = "profile.html?admin=" + encodeURIComponent(id);
+      open.textContent = "Открыть профиль";
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "btn ghost";
+      function showStatus() {
+        status.textContent = profile.hidden_by_admin ? "Администратор скрыл профиль." :
+          profile.visible_to_club ? "Профиль виден участникам клуба." : "Владелец закрыл профиль.";
+        toggle.textContent = profile.hidden_by_admin ? "Снять ограничение" : "Скрыть профиль";
+      }
+      toggle.onclick = async function () {
+        var hidden = !profile.hidden_by_admin;
+        toggle.disabled = true;
+        try {
+          var saved = await sb.rpc("admin_hide_community_profile", { p_user_id: id, p_hidden: hidden });
+          if (saved.error) throw saved.error;
+          profile.hidden_by_admin = hidden;
+          showStatus();
+        } catch { status.textContent = "Не удалось изменить видимость. Попробуй ещё раз."; }
+        finally { toggle.disabled = false; }
+      };
+      controls.replaceChildren(open, toggle);
+      showStatus();
+    } catch { status.textContent = "Не удалось загрузить профиль клуба."; }
   }
 
   async function saveCustomer(event) {
