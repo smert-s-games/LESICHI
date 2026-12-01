@@ -10,8 +10,19 @@ $$;
 select pg_temp.check_speaker(not has_schema_privilege('anon','lesichi_internal','usage')
   and not has_table_privilege('authenticated','lesichi_internal.speaker_accounts','select')
   and not has_table_privilege('authenticated','lesichi_internal.speaker_accounts','insert')
-  and not has_function_privilege('anon','public.speaker_sessions(boolean,integer)','execute'),
+  and not has_function_privilege('anon','public.speaker_sessions(boolean,integer)','execute')
+  and not has_function_privilege('anon','public.speaker_session_participants(uuid,integer)','execute'),
   'Guest and direct table access are denied');
+
+create function pg_temp.check_roster_denied(meeting_id uuid)
+returns void language plpgsql as $$
+begin
+  perform * from public.speaker_session_participants(meeting_id,0);
+  raise exception 'Unassigned account accessed the participant list';
+exception when insufficient_privilege then
+  null;
+end;
+$$;
 
 insert into auth.users (id,email,email_confirmed_at,raw_user_meta_data) values
   ('7d8c1100-a28d-4274-8145-000000000001','speaker-test-admin@example.invalid', now(), '{}'),
@@ -62,13 +73,18 @@ select pg_temp.check_speaker((select speaker_name = 'QA Speaker One' and speaker
   'Canonical name and assignment survive a retry and the old editor');
 
 reset role;
+update public.profiles set full_name = 'Мария Тестовая'
+where id = '7d8c1100-a28d-4274-8145-000000000004';
+update public.profiles set full_name = ' '
+where id = '7d8c1100-a28d-4274-8145-000000000005';
 insert into public.sessions (id,title,starts_at,status,speaker_id)
 values ('7d8c1300-a28d-4274-8145-000000000004','QA Speaker History',now()-interval '1 day','done','7d8c1200-a28d-4274-8145-000000000001');
 insert into public.session_links (session_id,zoom_url)
 values ('7d8c1300-a28d-4274-8145-000000000004','https://room.example.invalid/history');
 insert into public.bookings (session_id,user_id,status) values
   ('7d8c1300-a28d-4274-8145-000000000001','7d8c1100-a28d-4274-8145-000000000004','booked'),
-  ('7d8c1300-a28d-4274-8145-000000000001','7d8c1100-a28d-4274-8145-000000000005','cancelled');
+  ('7d8c1300-a28d-4274-8145-000000000001','7d8c1100-a28d-4274-8145-000000000005','cancelled'),
+  ('7d8c1300-a28d-4274-8145-000000000004','7d8c1100-a28d-4274-8145-000000000005','attended');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000002',true);
@@ -78,6 +94,16 @@ select pg_temp.check_speaker((select count(*) = 1 and min(registered) = 1 and mi
   from public.speaker_sessions(false,0)), 'Filters assignments by ID, returns booking count and current room');
 select pg_temp.check_speaker((select id = '7d8c1300-a28d-4274-8145-000000000004' and zoom_url is null
   from public.speaker_sessions(true,0)), 'History retains the lesson and omits the room link');
+select pg_temp.check_speaker((
+  select count(*) = 1 and min(display_name) = 'Мария Тестовая' and min(status) = 'booked'
+  from public.speaker_session_participants('7d8c1300-a28d-4274-8145-000000000001',0)
+) and not exists(select 1 from public.speaker_session_participants('7d8c1300-a28d-4274-8145-000000000001',1)),
+  'Roster shows current names and booking statuses, skips cancellations and supports paging');
+select pg_temp.check_speaker((
+  select display_name = 'Имя не указано' and status = 'attended'
+  from public.speaker_session_participants('7d8c1300-a28d-4274-8145-000000000004',0)
+), 'History shows attendance and handles an empty profile name');
+select pg_temp.check_roster_denied('7d8c1300-a28d-4274-8145-000000000002');
 select pg_temp.check_speaker(not exists(select 1 from public.speaker_sessions(false,1))
   and not exists(select 1 from public.session_links where session_id = '7d8c1300-a28d-4274-8145-000000000002')
   and not exists(select 1 from public.bookings where session_id = '7d8c1300-a28d-4274-8145-000000000001'),
@@ -106,21 +132,29 @@ $$;
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000003',true);
 select pg_temp.check_speaker((select status = 'draft' and zoom_url = 'https://room.example.invalid/two'
   from public.speaker_sessions(false,0)), 'Assigned speaker sees their draft');
+select pg_temp.check_speaker(not exists(select 1 from public.speaker_session_participants(
+  '7d8c1300-a28d-4274-8145-000000000002',0)), 'An assigned lesson may have no participants');
 
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000004',true);
 select pg_temp.check_speaker(public.speaker_name() is null and not exists(select 1 from public.speaker_sessions(false,0)),
   'A member without a binding has no speaker access');
+select pg_temp.check_roster_denied('7d8c1300-a28d-4274-8145-000000000001');
 
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000001',true);
 select public.admin_save_session('7d8c1300-a28d-4274-8145-000000000001',1,'QA Speaker Lesson','Travel','B1',
   null,now()+interval '1 day',60,6,true,'https://room.example.invalid/one','7d8c1200-a28d-4274-8145-000000000002');
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000002',true);
 select pg_temp.check_speaker(not exists(select 1 from public.speaker_sessions(false,0)), 'Reassignment takes effect immediately');
+select pg_temp.check_roster_denied('7d8c1300-a28d-4274-8145-000000000001');
+select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000003',true);
+select pg_temp.check_speaker((select count(*) = 1 from public.speaker_session_participants(
+  '7d8c1300-a28d-4274-8145-000000000001',0)), 'Newly assigned speaker can view the roster');
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000001',true);
 select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000001',null);
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000002',true);
 select pg_temp.check_speaker(public.speaker_name() is null and not exists(select 1 from public.speaker_sessions(true,0)),
   'Role revocation hides prior assignments');
+select pg_temp.check_roster_denied('7d8c1300-a28d-4274-8145-000000000004');
 rollback;
 
 select 'Speaker role checks passed' as result;

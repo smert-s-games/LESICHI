@@ -28,3 +28,12 @@
 .speaker-history summary { cursor: pointer; font-weight: 800; }
 .speaker-history > :not(summary) { margin-top: 12px; }
 .speaker-history .speaker-card { background: var(--bg); box-shadow: none; }
+.speaker-participants { border-top: 1px solid var(--line); margin-top: 3px; }
+.speaker-participants summary { cursor: pointer; font-weight: 750; padding: 8px 0; }
+.speaker-participants ul { list-style: none; padding: 0; margin: 0; }
+.speaker-participants li {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+  gap: 4px 16px; padding: 8px 10px; border-radius: 9px;
+}
+.speaker-participants li:nth-child(odd) { background: var(--purple-pale); }
+.speaker-participants button { margin-top: 8px; }

@@ -16,6 +16,7 @@
     { list: byId("speaker-history"), note: byId("speaker-history-note"), more: byId("speaker-more-history"), history: true }
   ];
   const labels = { open: "Запись открыта", full: "Группа заполнена", draft: "Черновик", done: "Завершено", cancelled: "Отменено" };
+  const bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл" };
   let version = 0;
 
   if (!config?.url || !config?.anonKey || !window.supabase) {
@@ -24,6 +25,83 @@
     return;
   }
   const sb = window.supabase.createClient(config.url, config.anonKey);
+
+  function participants(meetingId) {
+    const details = document.createElement("details");
+    details.className = "speaker-participants";
+    const summary = document.createElement("summary");
+    summary.textContent = "Участники";
+    const list = document.createElement("ul");
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.setAttribute("role", "status");
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "btn ghost";
+    more.hidden = true;
+    details.append(summary, list, note, more);
+    let active;
+
+    async function loadParticipants(offset) {
+      active?.abort();
+      const request = new AbortController();
+      active = request;
+      if (!offset) list.replaceChildren();
+      more.disabled = true;
+      note.textContent = "Загружаем участников…";
+      const isCurrent = () => active === request && details.open && details.isConnected;
+      try {
+        const { data, error } = await sb.rpc("speaker_session_participants", {
+          p_session_id: meetingId, p_offset: offset
+        }).abortSignal(request.signal);
+        if (!isCurrent()) return;
+        if (error) throw error;
+        const entries = (data || []).slice(0, pageSize).map(person => {
+          const row = document.createElement("li");
+          const personName = document.createElement("span");
+          personName.textContent = person.display_name;
+          const state = document.createElement("span");
+          state.className = "muted";
+          state.textContent = bookingLabels[person.status];
+          row.append(personName, state);
+          return row;
+        });
+        list.append(...entries);
+        note.textContent = list.childElementCount ? "" : "Пока никто не записался.";
+        more.textContent = "Ещё участники";
+        more.hidden = (data || []).length <= pageSize;
+      } catch (error) {
+        if (!isCurrent()) return;
+        if (error.code === "42501") {
+          list.replaceChildren();
+          note.textContent = "Список доступен назначенному спикеру.";
+          more.hidden = true;
+        } else {
+          note.textContent = "Не удалось загрузить список участников.";
+          more.textContent = "Повторить загрузку списка";
+          more.hidden = false;
+        }
+      } finally {
+        if (active === request) {
+          active = null;
+          more.disabled = false;
+        }
+      }
+    }
+
+    details.addEventListener("toggle", () => {
+      if (details.open && details.isConnected) loadParticipants(0);
+      else {
+        active?.abort();
+        active = null;
+        list.replaceChildren();
+        more.hidden = true;
+        note.textContent = "";
+      }
+    });
+    more.addEventListener("click", () => loadParticipants(list.childElementCount));
+    return details;
+  }
 
   function meetingCard(meeting, history) {
     const card = document.createElement("article");
@@ -62,6 +140,7 @@
         card.append(missing);
       }
     }
+    card.append(participants(meeting.id));
     return card;
   }
 
@@ -89,6 +168,7 @@
   async function load() {
     const expected = ++version;
     dashboard.hidden = true;
+    dashboard.querySelectorAll(".speaker-participants[open]").forEach(details => { details.open = false; });
     cabinet.hidden = true;
     retry.hidden = true;
     name.hidden = true;
