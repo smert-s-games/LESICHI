@@ -19,7 +19,7 @@
       meta.append(" · Свободно: " + meeting.seats_left);
       const booking = document.createElement("a");
       booking.className = "btn";
-      booking.href = "cabinet.html?session=" + encodeURIComponent(meeting.id);
+      booking.href = "profile.html?session=" + encodeURIComponent(meeting.id) + "#meetings";
       booking.textContent = "Записаться";
       article.append(booking);
     } else {

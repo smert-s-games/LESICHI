@@ -106,6 +106,20 @@
 .achievement-goal, .achievement-status { color: var(--muted); font-size: .9rem; }
 .achievement-status { font-weight: 750; }
 .achievement-tile[data-state="earned"] .achievement-status { color: #854919; }
+.profile-meetings { display: grid; gap: 12px; }
+.profile-account-tools { margin-top: 16px; }
+.profile-meeting { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 18px; padding-block: 12px; border-top: 1px solid var(--line); }
+.profile-meeting > div:first-child { flex: 1 1 250px; min-width: 0; overflow-wrap: anywhere; }
+.profile-meeting h3 { margin-bottom: 4px; }
+.profile-meetings [data-meeting-pane] > h3 { margin-bottom: 10px; }
+.meeting-note:not(:empty), .meeting-help, #meetings-retry, .meeting-history { margin-top: 10px; }
+.meeting-help { display: inline-block; }
+.meeting-history summary { cursor: pointer; font-weight: 750; padding: 5px 0; }
+.meeting-filter button[aria-pressed="true"] { background: var(--purple); color: white; }
+#meetings-status[data-error] { color: #a4262c; }
+.booking-dialog { margin: auto; width: min(94%, 460px); }
+.booking-dialog::backdrop { background: rgb(36 19 65 / 50%); }
+.booking-dialog p { margin-block: 10px; }
 .profile-friend-search { align-items: flex-end; margin-bottom: 12px; }
 .profile-friend-search label { display: grid; gap: 4px; max-width: 100%; }
 .profile-friends-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 9px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -114,6 +128,6 @@
 @media (max-width: 520px) {
   .profile-grid { grid-template-columns: 1fr; gap: 0; }
   .profile-head > .profile-actions .btn { min-height: 42px; }
-  .profile-navigation a { flex-basis: calc(50% - 3px); }
+  .profile-navigation a { flex-basis: calc(33.333% - 4px); }
 }
 @media (max-width: 640px) { .profile-overview { grid-template-columns: minmax(0, 1fr); } }

@@ -30,27 +30,16 @@
 .password-status { margin-top: 10px; }
 .password-status:empty { display: none; }
 #app-msg:empty { display: none; }
-.booking-dialog { margin: auto; width: min(94%, 460px); }
-.booking-dialog::backdrop { background: rgb(36 19 65 / 50%); }
-.booking-dialog p { margin-block: 10px; }
-.head-row, .head-actions, .row { display: flex; align-items: center; gap: 12px; }
-.head-row, .head-actions { flex-wrap: wrap; }
-.head-row, .row { justify-content: space-between; }
-.head-row { padding: 20px; border-radius: 19px; background: var(--purple-soft); }
-.stat { color: var(--purple); font-size: 2.25rem; font-weight: 900; line-height: 1.2; }
-.row { padding-block: 12px; border-bottom: 1px solid var(--line); }
-.row:last-child { border-bottom: 0; }
-.booking-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
-.row > div { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 640px) { .row { align-items: flex-start; flex-direction: column; } }
+.head-row, .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.head-row { justify-content: space-between; padding: 20px; border-radius: 19px; background: var(--purple-soft); }
 </style>
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/schedule.js"></script>
+<script defer src="js/site-account.js"></script>
 <script defer src="js/support-notices.js"></script>
-<script defer src="js/account-return.js?v=2"></script>
-<script defer src="js/cabinet.js?v=13"></script>
+<script defer src="js/account-return.js?v=3"></script>
+<script defer src="js/cabinet.js?v=14"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -63,16 +52,15 @@
     <div class="nav-links">
       <a href="schedule.html">Расписание</a>
       <a href="about.html">О клубе</a>
-      <a href="cabinet.html" aria-current="page">Кабинет</a>
     </div>
-    <a href="apply.html" class="masthead-button nav-cta">Записаться</a>
+    <a href="cabinet.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
   </div>
 </nav>
 <main id="main" tabindex="-1" class="container page-main">
     <div class="page-hero">
       <div>
         <h1 class="page-title">Личный кабинет</h1>
-        <p class="page-sub">Профиль, баланс занятий и запись на созвоны.</p>
+        <p class="page-sub">Вход, настройки аккаунта и уведомления.</p>
       </div>
       <img class="page-hero-icon" width="128" height="128" src="image/icons/fox.webp" decoding="async" alt="">
     </div>
@@ -159,12 +147,11 @@
       <div class="head-row">
         <div>
           <h2 id="who">Привет</h2>
-          <p class="muted">Занятий на балансе</p>
-          <div class="stat" id="balance">0</div>
         </div>
         <div class="head-actions">
           <a class="btn ghost" id="admin-link" href="admin.html" hidden>Админка</a>
           <a class="btn ghost" id="speaker-link" href="speaker.html" hidden>Кабинет спикера</a>
+          <a class="btn" href="profile.html#meetings">Мои встречи</a>
           <a class="btn ghost" href="profile.html">Мой профиль</a>
           <a class="btn ghost" href="support.html">Поддержка</a>
           <button class="btn ghost" id="logout" type="button">Выйти</button>
@@ -172,37 +159,24 @@
       </div>
       <p id="app-msg" class="muted" role="status"></p>
       <button id="retry-app" class="btn ghost" type="button" hidden>Повторить загрузку</button>
-      <div class="grid-2">
-        <form id="profile-form" class="card form-fields">
-          <h2>Профиль</h2>
-          <label for="f-name">Имя</label>
-          <input id="f-name" required>
-          <label for="f-tg">Telegram</label>
-          <input id="f-tg" placeholder="@username">
-          <label for="f-level">Уровень</label>
-          <select id="f-level">
-            <option value="unknown">Пока не знаю</option>
-            <option value="beginner">Начинающий</option>
-            <option value="intermediate">Средний</option>
-            <option value="advanced">Уверенный</option>
-          </select>
-          <p class="muted"><a href="level-test.html">Проверить уровень английского</a></p>
-          <label for="f-tz">Часовой пояс</label>
-          <input id="f-tz" value="Europe/Minsk">
-          <p style="margin-top:16px"><button class="btn" type="submit">Сохранить</button></p>
-        </form>
-        <div class="card">
-          <h2>Мои записи</h2>
-          <div id="bookings"></div>
-          <details hidden><summary>История встреч</summary><div id="booking-history"></div></details>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Ближайшие созвоны</h2>
-        <p id="no-credit" hidden>На балансе нет занятий. <a href="index.html#pricing">Посмотреть пакеты</a></p>
-        <div id="sessions"></div>
-        <p><a href="support.html?topic=booking">Нужна помощь с записью?</a></p>
-      </div>
+      <form id="profile-form" class="card form-fields">
+        <h2>Контакты и часовой пояс</h2>
+        <label for="f-name">Имя</label>
+        <input id="f-name" required>
+        <label for="f-tg">Telegram</label>
+        <input id="f-tg" placeholder="@username">
+        <label for="f-level">Уровень</label>
+        <select id="f-level">
+          <option value="unknown">Пока не знаю</option>
+          <option value="beginner">Начинающий</option>
+          <option value="intermediate">Средний</option>
+          <option value="advanced">Уверенный</option>
+        </select>
+        <p class="muted"><a href="level-test.html">Проверить уровень английского</a></p>
+        <label for="f-tz">Часовой пояс</label>
+        <input id="f-tz" value="Europe/Minsk">
+        <p style="margin-top:16px"><button class="btn" type="submit">Сохранить</button></p>
+      </form>
       <section id="telegram-card" class="card form-fields" hidden>
         <h2>Уведомления в Telegram</h2>
         <p id="telegram-status" class="muted" role="status"></p>
@@ -212,15 +186,6 @@
           <button class="btn ghost" type="button" id="telegram-stop" hidden>Отключить</button>
         </div>
       </section>
-      <dialog id="booking-dialog" class="card booking-dialog" aria-labelledby="booking-title">
-        <h2 id="booking-title">Подтвердить запись</h2>
-        <p id="booking-description"></p>
-        <p id="booking-cost"></p>
-        <form method="dialog" class="head-actions">
-          <button type="submit" class="btn ghost" value="back" autofocus>Назад</button>
-          <button type="submit" class="btn" value="confirm">Подтвердить запись</button>
-        </form>
-      </dialog>
     </div>
   </main>
 <footer>

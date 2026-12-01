@@ -22,11 +22,13 @@
   const params = new URLSearchParams(location.search);
   const nick = params.get("u");
   const adminUser = params.get("admin");
-  const views = ["overview", "achievements", "friends", "settings"];
+  const views = ["overview", "meetings", "achievements", "friends", "settings"];
   let onboarding = params.get("setup") === "1" && !nick && !adminUser;
   const next = onboarding ? LesichiAccountReturn.target(params.get("next")) : "";
   const username = /^[a-z0-9_]{3,24}$/i;
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const sessionParam = params.get("session");
+  const selectedSession = !nick && !adminUser && uuid.test(sessionParam || "") ? sessionParam.toLowerCase() : null;
   const interests = {
     travel: "Путешествия", movies: "Кино", books: "Книги", music: "Музыка",
     work: "Работа", technology: "Технологии", culture: "Культура", food: "Еда",
@@ -46,6 +48,7 @@
   const avatars = db.storage.from("community-avatars");
   const achievements = LesichiProfileAchievements.create(db);
   const social = LesichiProfileSocial.create(db, () => achievements.refresh());
+  const meetings = LesichiProfileMeetings.create(db, () => achievements.refresh());
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
 
@@ -74,7 +77,7 @@
 
   function showView(name) {
     const owner = profile?.is_owner && !adminUser && !preview;
-    const allowed = onboarding ? ["settings"] : adminUser ? ["overview"] : owner ? views : views.slice(0, 2);
+    const allowed = onboarding ? ["settings"] : adminUser ? ["overview"] : owner ? views : ["overview", "achievements"];
     const view = allowed.includes(name) ? name : allowed[0];
     byId("profile-navigation").hidden = allowed.length < 2;
     document.querySelectorAll("[data-profile-view]").forEach(link => {
@@ -86,11 +89,12 @@
       panel.hidden = panel.dataset.profilePanel !== view;
     });
     social.showFriends(view === "friends");
+    meetings.show(view === "meetings", user?.id, selectedSession);
     byId("profile-edit").hidden = view === "settings";
   }
 
   function requestedView() {
-    return location.hash.slice(1) || (profile?.is_owner && !profile.username ? "settings" : "overview");
+    return location.hash.slice(1) || (selectedSession ? "meetings" : profile?.is_owner && !profile.username ? "settings" : "overview");
   }
 
   function goToView(view, focusId) {
@@ -176,6 +180,7 @@
     byId("profile-owner").hidden = onboarding || !profile.is_owner || Boolean(adminUser);
     byId("profile-cancel").hidden = onboarding;
     byId("profile-preview").hidden = onboarding;
+    byId("profile-account-tools").hidden = onboarding;
     const later = byId("profile-setup-later");
     later.href = next || "cabinet.html";
     later.hidden = !onboarding;
@@ -214,7 +219,8 @@
         const login = byId("profile-login");
         login.href = onboarding
           ? "cabinet.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
-          : "cabinet.html?next=" + encodeURIComponent(target + view);
+          : "cabinet.html?next=" + encodeURIComponent(selectedSession ? LesichiAccountReturn.meeting(selectedSession) : target + view);
+        if (selectedSession) { location.replace(login.href); return; }
         login.hidden = false;
         status.textContent = "Войди, чтобы открыть профиль LESICHI.";
         return;
@@ -233,6 +239,7 @@
         return;
       }
       profile = result.data;
+      window.LesichiSupportNotices?.start(db, user.id);
       render(profile);
       showSetup();
       if (profile.is_owner && !adminUser) fill();

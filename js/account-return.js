@@ -6,8 +6,10 @@
     if (["cabinet.html", "admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
     if (value?.startsWith("profile.html?")) {
       var profile = new URLSearchParams(value.slice("profile.html?".length));
+      var selected = profile.get("session");
       var handle = profile.get("u");
       var admin = profile.get("admin");
+      if (uuid.test(selected || "")) return "profile.html?session=" + encodeURIComponent(selected);
       if (/^[a-z0-9_]{3,24}$/i.test(handle || "")) return "profile.html?u=" + encodeURIComponent(handle);
       return uuid.test(admin || "") ? "profile.html?admin=" + encodeURIComponent(admin) : "";
     }
@@ -38,11 +40,15 @@
   }
 
   function target(value) {
-    var linkedView = typeof value === "string" && value.match(/^(profile\.html(?:\?[^#]*)?)#(overview|achievements|friends|settings)$/);
+    var linkedView = typeof value === "string" && value.match(/^(profile\.html(?:\?[^#]*)?)#(overview|meetings|achievements|friends|settings)$/);
     if (!linkedView) return returnTarget(value);
     var destination = returnTarget(linkedView[1]);
     return destination ? destination + "#" + linkedView[2] : "";
   }
 
-  window.LesichiAccountReturn = { target: target };
+  function meeting(session) {
+    return uuid.test(session || "") ? "profile.html?session=" + encodeURIComponent(session) + "#meetings" : "profile.html#meetings";
+  }
+
+  window.LesichiAccountReturn = { target: target, meeting: meeting };
 })();

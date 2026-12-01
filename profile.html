@@ -8,13 +8,18 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=3">
+<link rel="stylesheet" href="css/profile.css?v=4">
+<link rel="stylesheet" href="css/support-notice.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/account-return.js?v=2"></script>
+<script defer src="js/site-account.js"></script>
+<script defer src="js/account-return.js?v=3"></script>
+<script defer src="js/schedule.js?v=3"></script>
+<script defer src="js/support-notices.js"></script>
 <script defer src="js/profile-social.js?v=2"></script>
 <script defer src="js/profile-achievements.js"></script>
-<script defer src="js/profile.js?v=3"></script>
+<script defer src="js/profile-meetings.js"></script>
+<script defer src="js/profile.js?v=4"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -24,9 +29,8 @@
     <div class="nav-links">
       <a href="schedule.html">Расписание</a>
       <a href="about.html">О клубе</a>
-      <a href="cabinet.html">Кабинет</a>
     </div>
-    <a href="apply.html" class="masthead-button nav-cta">Записаться</a>
+    <a href="cabinet.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
   </div>
 </nav>
 <main id="main" class="container page-main profile-main" tabindex="-1">
@@ -75,6 +79,7 @@
     </article>
     <nav id="profile-navigation" class="profile-navigation" aria-label="Разделы профиля" hidden>
       <a href="#overview" data-profile-view="overview">Обзор</a>
+      <a href="#meetings" data-profile-view="meetings" hidden>Встречи</a>
       <a href="#achievements" data-profile-view="achievements">Достижения</a>
       <a href="#friends" data-profile-view="friends" hidden>Друзья</a>
       <a href="#settings" data-profile-view="settings" hidden>Настройки</a>
@@ -92,10 +97,52 @@
         <a href="#achievements">Все достижения</a>
       </aside>
     </section>
+    <section id="meetings" class="profile-meetings" data-profile-panel="meetings" aria-labelledby="meetings-title" hidden>
+      <header class="card">
+        <div class="profile-section-heading">
+          <div>
+            <h2 id="meetings-title">Встречи</h2>
+            <p class="muted">Занятий на балансе: <strong id="meetings-balance">—</strong></p>
+          </div>
+          <a class="btn ghost" href="index.html#pricing">Пакеты занятий</a>
+        </div>
+        <p id="meetings-no-credit" class="muted meeting-note" hidden>Выбери пакет, чтобы записаться на встречу.</p>
+        <p id="meetings-selection" class="muted meeting-note"></p>
+        <p id="meetings-status" class="muted meeting-note" role="status"></p>
+        <button id="meetings-retry" type="button" class="btn ghost" hidden>Обновить список</button>
+      </header>
+      <div class="achievement-filters meeting-filter" role="group" aria-label="Список встреч">
+        <button type="button" data-meeting-tab="available" aria-pressed="true">Доступные</button>
+        <button type="button" data-meeting-tab="mine" aria-pressed="false">Мои записи</button>
+      </div>
+      <section data-meeting-pane="available" class="card">
+        <h3>Доступные встречи</h3>
+        <div id="meetings-available-list"></div>
+        <a class="meeting-help" href="schedule.html">Полное расписание</a>
+      </section>
+      <section data-meeting-pane="mine" class="card" hidden>
+        <h3>Мои записи</h3>
+        <div id="meetings-booked-list"></div>
+        <details class="meeting-history" hidden><summary>История встреч</summary><div id="meetings-history"></div></details>
+      </section>
+      <dialog id="booking-dialog" class="card booking-dialog" aria-labelledby="booking-title">
+        <h2 id="booking-title">Подтвердить запись</h2>
+        <p id="booking-description"></p>
+        <p id="booking-cost"></p>
+        <form method="dialog" class="profile-actions">
+          <button type="submit" class="btn ghost" value="back" autofocus>Назад</button>
+          <button type="submit" class="btn" value="confirm">Подтвердить запись</button>
+        </form>
+      </dialog>
+    </section>
     <section id="settings" class="card profile-editor" data-profile-panel="settings" aria-labelledby="profile-editor-title" hidden>
       <div class="profile-section-heading">
         <h2 id="profile-editor-title" tabindex="-1">Настройки профиля</h2>
         <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
+      </div>
+      <div id="profile-account-tools" class="profile-actions profile-account-tools">
+        <a class="btn ghost" href="cabinet.html">Управление аккаунтом</a>
+        <a class="btn ghost" href="support.html">Поддержка</a>
       </div>
       <p id="profile-setup-note" class="muted" hidden>Выбери имя и ник для клуба. Видимость профиля можно менять в любое время.</p>
       <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
