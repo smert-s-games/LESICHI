@@ -275,7 +275,6 @@
     byId("quiz-band").textContent = band.label;
     byId("quiz-result-summary").textContent = band.summary;
     byId("quiz-total").textContent = correct + " из " + journey.questions.length + " правильных ответов";
-    byId("quiz-apply").href = "apply.html?level=" + encodeURIComponent(band.key);
     byId("quiz-breakdown").replaceChildren(...breakdown.map(section => {
       const block = document.createElement("div");
       block.className = "quiz-skill";
