@@ -8,7 +8,7 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=4">
+<link rel="stylesheet" href="css/profile.css?v=5">
 <link rel="stylesheet" href="css/support-notice.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
@@ -17,9 +17,9 @@
 <script defer src="js/schedule.js?v=3"></script>
 <script defer src="js/support-notices.js"></script>
 <script defer src="js/profile-social.js?v=2"></script>
-<script defer src="js/profile-achievements.js"></script>
+<script defer src="js/profile-achievements.js?v=2"></script>
 <script defer src="js/profile-meetings.js"></script>
-<script defer src="js/profile.js?v=4"></script>
+<script defer src="js/profile.js?v=5"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -56,14 +56,14 @@
               <h1 id="profile-name">Мой профиль</h1>
               <p id="profile-handle" class="muted"></p>
               <div id="profile-badges" class="profile-tags">
+                <span id="profile-admin" class="profile-admin-chip" hidden>
+                  <img src="image/achievements/admin_crest.webp" width="30" height="30" alt="" decoding="async">
+                  <span>Админ</span>
+                </span>
                 <span id="profile-speaker" class="profile-tag" hidden>Спикер</span>
                 <span id="profile-level" class="profile-tag" hidden></span>
               </div>
             </div>
-          </div>
-          <div id="profile-owner" class="profile-actions" hidden>
-            <button id="profile-edit" class="btn" type="button">Редактировать профиль</button>
-            <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
           </div>
           <div id="profile-relationship" hidden>
             <div id="profile-relationship-actions" class="profile-actions"></div>
@@ -71,14 +71,12 @@
           </div>
         </div>
         <p id="profile-visibility" class="muted profile-caption" hidden></p>
-        <p id="profile-feedback" class="muted profile-caption" role="status"></p>
-        <input id="profile-share-url" class="profile-share-url" aria-label="Ссылка на профиль" readonly hidden>
         <a id="profile-report" class="profile-report" href="support.html" hidden>Пожаловаться на профиль</a>
         <a id="profile-crm" class="profile-report" href="admin.html?tab=clients" hidden>Вернуться в CRM</a>
       </div>
     </article>
     <nav id="profile-navigation" class="profile-navigation" aria-label="Разделы профиля" hidden>
-      <a href="#overview" data-profile-view="overview">Обзор</a>
+      <a id="profile-nav-overview" href="#overview" data-profile-view="overview">Обзор</a>
       <a href="#meetings" data-profile-view="meetings" hidden>Встречи</a>
       <a href="#achievements" data-profile-view="achievements">Достижения</a>
       <a href="#friends" data-profile-view="friends" hidden>Друзья</a>
@@ -135,43 +133,54 @@
         </form>
       </dialog>
     </section>
-    <section id="settings" class="card profile-editor" data-profile-panel="settings" aria-labelledby="profile-editor-title" hidden>
-      <div class="profile-section-heading">
-        <h2 id="profile-editor-title" tabindex="-1">Настройки профиля</h2>
-        <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
-      </div>
-      <div id="profile-account-tools" class="profile-actions profile-account-tools">
-        <a class="btn ghost" href="cabinet.html">Управление аккаунтом</a>
-        <a class="btn ghost" href="support.html">Поддержка</a>
-      </div>
-      <p id="profile-setup-note" class="muted" hidden>Выбери имя и ник для клуба. Видимость профиля можно менять в любое время.</p>
-      <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
-        <legend>Аватар</legend>
-        <label class="btn ghost" for="profile-upload">Загрузить фото</label>
-        <input id="profile-upload" type="file" accept="image/jpeg,image/png,image/webp" class="profile-file" aria-label="Загрузить фото">
-        <button id="profile-remove" class="btn ghost" type="button" hidden>Удалить фото</button>
-        <p id="profile-avatar-feedback" class="muted" role="status">JPEG, PNG или WebP до 6 МБ. Фото обрежется по центру.</p>
-      </fieldset>
-      <form id="profile-form" class="form-fields">
-        <fieldset id="profile-fields">
-          <div class="profile-grid">
-            <label>Имя в клубе<input name="display_name" maxlength="50" minlength="2" required autocomplete="nickname"></label>
-            <label>Ник<input name="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required autocapitalize="off" spellcheck="false" aria-describedby="profile-nick-note"></label>
-          </div>
-          <p id="profile-nick-note" class="muted">От 3 до 24 латинских букв, цифр или знаков подчёркивания.</p>
-          <label>О себе<textarea name="bio" maxlength="360" rows="3"></textarea></label>
-          <label>Моя цель<input name="goal" maxlength="120"></label>
-          <label>Уровень английского<select name="level"><option value="">Не указывать</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
-          <fieldset id="profile-interests" class="profile-interest-fields"><legend>Интересы · до шести</legend></fieldset>
-          <label class="profile-switch"><input name="visible_to_club" type="checkbox"> Показать профиль вошедшим участникам клуба</label>
-          <p id="profile-save-status" role="status" class="muted"></p>
-          <div class="profile-actions">
-            <button id="profile-save-button" type="submit" class="btn">Сохранить профиль</button>
-            <button id="profile-cancel" class="btn ghost" type="button">Закрыть</button>
-            <a id="profile-setup-later" class="btn ghost" href="cabinet.html" hidden>Заполнить позже</a>
-          </div>
+    <section id="settings" class="profile-settings" data-profile-panel="settings" aria-label="Настройки профиля" hidden>
+      <section id="profile-settings-tools" class="card" aria-labelledby="profile-settings-title">
+        <h2 id="profile-settings-title" tabindex="-1">Настройки профиля</h2>
+        <div id="profile-owner" class="profile-actions" hidden>
+          <button id="profile-edit" class="btn" type="button" aria-controls="profile-editor" aria-expanded="false">Редактировать профиль</button>
+          <button id="profile-share" class="btn ghost" type="button" hidden>Скопировать ссылку</button>
+        </div>
+        <p id="profile-feedback" class="muted profile-caption" role="status"></p>
+        <input id="profile-share-url" class="profile-share-url" aria-label="Ссылка на профиль" readonly hidden>
+        <div class="profile-actions profile-account-tools">
+          <a class="btn ghost" href="cabinet.html">Управление аккаунтом</a>
+          <a class="btn ghost" href="support.html">Поддержка</a>
+        </div>
+      </section>
+      <section id="profile-editor" class="card profile-editor" aria-labelledby="profile-editor-title" hidden>
+        <div class="profile-section-heading">
+          <h2 id="profile-editor-title" tabindex="-1">Редактирование профиля</h2>
+          <button id="profile-preview" class="btn ghost" type="button">Как видят другие</button>
+        </div>
+        <p id="profile-setup-note" class="muted" hidden>Выбери имя и ник для клуба. Видимость профиля можно менять в любое время.</p>
+        <fieldset id="profile-avatar-fields" class="profile-avatar-fields">
+          <legend>Аватар</legend>
+          <label class="btn ghost" for="profile-upload">Загрузить фото</label>
+          <input id="profile-upload" type="file" accept="image/jpeg,image/png,image/webp" class="profile-file" aria-label="Загрузить фото">
+          <button id="profile-remove" class="btn ghost" type="button" hidden>Удалить фото</button>
+          <p id="profile-avatar-feedback" class="muted" role="status">JPEG, PNG или WebP до 6 МБ. Фото обрежется по центру.</p>
         </fieldset>
-      </form>
+        <form id="profile-form" class="form-fields">
+          <fieldset id="profile-fields">
+            <div class="profile-grid">
+              <label>Имя в клубе<input name="display_name" maxlength="50" minlength="2" required autocomplete="nickname"></label>
+              <label>Ник<input name="username" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required autocapitalize="off" spellcheck="false" aria-describedby="profile-nick-note"></label>
+            </div>
+            <p id="profile-nick-note" class="muted">От 3 до 24 латинских букв, цифр или знаков подчёркивания.</p>
+            <label>О себе<textarea name="bio" maxlength="360" rows="3"></textarea></label>
+            <label>Моя цель<input name="goal" maxlength="120"></label>
+            <label>Уровень английского<select name="level"><option value="">Не указывать</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select></label>
+            <fieldset id="profile-interests" class="profile-interest-fields"><legend>Интересы · до шести</legend></fieldset>
+            <label class="profile-switch"><input name="visible_to_club" type="checkbox"> Показать профиль вошедшим участникам клуба</label>
+            <p id="profile-save-status" role="status" class="muted"></p>
+            <div class="profile-actions">
+              <button id="profile-save-button" type="submit" class="btn">Сохранить профиль</button>
+              <button id="profile-cancel" class="btn ghost" type="button">Закрыть</button>
+              <a id="profile-setup-later" class="btn ghost" href="cabinet.html" hidden>Заполнить позже</a>
+            </div>
+          </fieldset>
+        </form>
+      </section>
     </section>
     <section id="achievements" class="profile-achievements" data-profile-panel="achievements" aria-labelledby="profile-achievements-title" hidden>
       <header class="card achievement-summary">

@@ -17,6 +17,8 @@
   const photo = byId("profile-photo");
   const initials = byId("profile-initials");
   const copy = byId("profile-share");
+  const edit = byId("profile-edit");
+  const editor = byId("profile-editor");
   const feedback = byId("profile-feedback");
   const copyFallback = byId("profile-share-url");
   const params = new URLSearchParams(location.search);
@@ -71,7 +73,7 @@
   function setBusy(busy) {
     saveFields.disabled = busy;
     avatarFields.disabled = busy;
-    byId("profile-edit").disabled = busy;
+    edit.disabled = busy;
     byId("profile-preview").disabled = busy;
   }
 
@@ -90,7 +92,6 @@
     });
     social.showFriends(view === "friends");
     meetings.show(view === "meetings", user?.id, selectedSession);
-    byId("profile-edit").hidden = view === "settings";
   }
 
   function requestedView() {
@@ -131,8 +132,9 @@
     setText("profile-initials", (card.display_name || "LESICHI").trim().split(/\s+/).slice(0, 2)
       .map(word => [...word][0] || "").join("").toUpperCase());
     byId("profile-speaker").hidden = !profile.is_speaker;
+    byId("profile-admin").hidden = profile.is_admin !== true;
     setText("profile-level", card.level && "Английский · " + card.level).hidden = !card.level;
-    byId("profile-badges").hidden = !profile.is_speaker && !card.level;
+    byId("profile-badges").hidden = profile.is_admin !== true && !profile.is_speaker && !card.level;
     setText("profile-bio", card.bio);
     byId("profile-about").hidden = !card.bio;
     setText("profile-goal", card.goal);
@@ -174,16 +176,20 @@
   }
 
   function showSetup() {
-    setText("profile-editor-title", onboarding ? "Настрой свой профиль" : "Настройки профиля");
+    setText("profile-editor-title", onboarding ? "Настрой свой профиль" : "Редактирование профиля");
     setText("profile-save-button", onboarding && next ? "Сохранить и продолжить" : "Сохранить профиль");
     byId("profile-setup-note").hidden = !onboarding;
-    byId("profile-owner").hidden = onboarding || !profile.is_owner || Boolean(adminUser);
     byId("profile-cancel").hidden = onboarding;
     byId("profile-preview").hidden = onboarding;
-    byId("profile-account-tools").hidden = onboarding;
+    byId("profile-settings-tools").hidden = onboarding;
     const later = byId("profile-setup-later");
     later.href = next || "cabinet.html";
     later.hidden = !onboarding;
+  }
+
+  function showEditor(open) {
+    editor.hidden = !open;
+    edit.setAttribute("aria-expanded", String(open));
   }
 
   function draft() {
@@ -242,6 +248,7 @@
       window.LesichiSupportNotices?.start(db, user.id);
       render(profile);
       showSetup();
+      showEditor(profile.is_owner && !adminUser && (onboarding || !profile.username));
       if (profile.is_owner && !adminUser) fill();
       social.show(adminUser ? null : profile);
       achievements.preview(false);
@@ -332,6 +339,7 @@
       const result = await db.rpc("save_community_profile", data);
       if (result.error) throw result.error;
       profile = result.data;
+      const completedSetup = onboarding;
       if (onboarding && next) { location.replace(next); return; }
       if (onboarding) {
         onboarding = false;
@@ -342,20 +350,24 @@
       showSetup();
       social.show(profile);
       achievements.show(profile);
+      showEditor(false);
       feedback.textContent = "Профиль сохранён.";
-      goToView("overview", "profile-edit");
+      if (completedSetup) goToView("overview", "profile-nav-overview");
+      else byId("profile-settings-title").focus();
     } catch (error) {
       saveStatus.textContent = ["23505", "P0001"].includes(error?.code) ? error.message
         : "Не удалось сохранить профиль. Изменения остались в форме.";
     } finally { setBusy(false); }
   });
 
-  byId("profile-edit").addEventListener("click", () => {
-    goToView("settings", "profile-editor-title");
+  edit.addEventListener("click", () => {
+    showEditor(true);
+    byId("profile-editor-title").focus();
   });
   byId("profile-cancel").addEventListener("click", () => {
     fill();
-    goToView("overview", "profile-edit");
+    showEditor(false);
+    edit.focus();
   });
   byId("profile-preview").addEventListener("click", () => {
     preview = true;

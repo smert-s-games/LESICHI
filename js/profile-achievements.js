@@ -19,9 +19,12 @@
     top.className = "achievement-tile-top";
     const icon = document.createElement("img");
     icon.className = "achievement-icon";
-    icon.src = "image/icons/" + badge.icon + ".webp";
+    icon.src = "image/achievements/" + encodeURIComponent(badge.code) + ".webp";
+    icon.addEventListener("error", () => {
+      icon.src = "image/icons/" + encodeURIComponent(badge.icon) + ".webp";
+    }, { once: true });
     icon.alt = "";
-    icon.width = icon.height = 42;
+    icon.width = icon.height = 56;
     icon.loading = "lazy";
     const title = document.createElement("strong");
     title.className = "achievement-name";
