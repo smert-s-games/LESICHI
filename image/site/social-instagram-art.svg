@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="230" viewBox="0 0 280 230">
+  <g fill="none" stroke="#a3453a" stroke-linecap="round">
+    <path d="M37 178c-19-24 13-84 68-118 53-32 119-35 132-10 14 26-9 68-42 94" stroke-opacity=".48" stroke-dasharray="3 7"/>
+    <path d="M26 114l10 4m-3-15 9 10m-3-20 8 15M205 203l17-4m-12-5 17-9" stroke-width="2"/>
+  </g>
+  <g fill="#fff5db" stroke="#351c36" stroke-width="2.3" stroke-linejoin="round">
+    <path d="M221 26c2 12 6 16 17 18-11 3-15 7-17 19-2-12-6-16-17-19 11-2 15-6 17-18Z"/>
+    <path d="M55 175c2 8 4 11 12 13-8 2-10 5-12 13-2-8-4-11-12-13 8-2 10-5 12-13Z"/>
+  </g>
+  <g transform="rotate(13 163 102)" stroke="#351c36" stroke-width="2.5">
+    <rect x="112" y="46" width="109" height="120" rx="8" fill="#ad514a"/>
+    <rect x="121" y="55" width="90" height="86" rx="3" fill="#f3a5a0"/>
+    <path d="M134 153h48" fill="none" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-13 126 116)" stroke="#351c36" stroke-width="2.5" stroke-linejoin="round">
+    <rect x="77" y="49" width="115" height="140" rx="9" fill="#351c36"/>
+    <rect x="72" y="44" width="115" height="140" rx="9" fill="#fffae8"/>
+    <rect x="81" y="53" width="97" height="107" rx="4" fill="#ffd385"/>
+    <path d="M88 137l83-63M86 147l85-65" fill="none" stroke="#ed914f" stroke-opacity=".46" stroke-width="1.25"/>
+    <path d="M92 124c3-10 7-15 12-20l-1-29 22 17h14l21-18 1 32c5 5 8 11 9 18-11 12-24 17-39 21-16-4-31-10-39-21Z" fill="#ec773d"/>
+    <path d="M92 124q15-9 39 15 24-23 39-15c-10 12-24 17-39 21-15-4-30-10-39-21Z" fill="#fff6dc" stroke="none"/>
+    <path d="M92 124c8 11 23 17 39 21 15-4 28-9 39-21" fill="none"/>
+    <path d="m108 85 10 12-8 5Zm46 0-10 12 9 4Z" fill="#ffd19e" stroke="none"/>
+    <path d="M108 119q5-6 11-1m24 0q5-5 11 1" fill="none" stroke-linecap="round"/>
+    <path d="M126 130q5-4 10 0l-5 4Z" fill="#351c36" stroke="none"/>
+    <path d="M90 172h21m5 0h8" stroke="#ad514a" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(178 155) rotate(10 25 25)" stroke="#351c36" stroke-width="2.4">
+    <rect x="3" y="4" width="50" height="50" rx="16" fill="#351c36"/>
+    <rect width="50" height="50" rx="16" fill="#9d3358"/>
+    <g fill="none" stroke="#fff6e2" stroke-width="2.7">
+      <rect x="12" y="12" width="26" height="26" rx="7"/>
+      <circle cx="25" cy="25" r="6"/>
+      <circle cx="32.5" cy="17.5" r="1.4" fill="#fff6e2" stroke="none"/>
+    </g>
+  </g>
+</svg>

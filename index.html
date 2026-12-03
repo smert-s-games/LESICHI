@@ -86,12 +86,37 @@ section{padding:44px 0}
 .home-level-copy p{color:var(--muted);max-width:420px}
 .home-level-copy .home-level-meta{color:var(--purple-deep);font-weight:750;margin:12px 0 16px}
 .home-level-art{justify-self:center;width:clamp(120px,20vw,196px);height:auto;transform:rotate(5deg)}
-.contacts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,18px);margin-top:14px}
-.contact-card{display:block;min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);font-weight:800;text-decoration:none;box-shadow:var(--shadow);overflow:hidden}
-.contact-card:hover{border-color:var(--purple);color:var(--purple-deep)}
-.contact-cover{display:block;width:100%;height:auto;aspect-ratio:770 / 312;object-fit:cover}
-.contact-label{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:clamp(9px,2vw,16px);font-size:clamp(.83rem,2.6vw,1.08rem)}
-.contact-arrow{flex:none;color:var(--purple)}
+.contacts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,22px);margin-top:16px}
+.contact-card{
+  display:grid;grid-template-columns:minmax(0,1fr) 51%;align-items:center;position:relative;
+  min-width:0;min-height:clamp(160px,24vw,240px);padding:clamp(16px,3vw,34px);padding-inline-end:4px;
+  border:1px solid var(--contact-border);border-radius:24px;
+  background:var(--contact-bg);box-shadow:0 4px 0 var(--contact-border);
+  color:var(--contact-ink);text-decoration:none
+}
+.contact-card--instagram{
+  --contact-ink:#351c36;--contact-border:#ad6055;--contact-action:#fff1d7;
+  --contact-bg:radial-gradient(ellipse at 92% 18%,#ffbfa2 0%,transparent 62%),#ffe0b4
+}
+.contact-card--tiktok{
+  --contact-ink:#fff5e3;--contact-border:#211238;--contact-action:#4c3376;
+  --contact-bg:radial-gradient(ellipse at 89% 19%,#6746a0 0%,transparent 65%),#32204f
+}
+.contact-copy{position:relative;z-index:1;display:grid;justify-items:start;gap:5px}
+.contact-name{font-size:clamp(1.45rem,3.5vw,2.45rem);font-weight:850;letter-spacing:-.045em;line-height:1.04}
+.contact-handle{font-size:clamp(.82rem,1.65vw,1rem);line-height:1.3}
+.contact-action{
+  display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:6px 11px;
+  border:1px solid currentColor;border-radius:20px;background:var(--contact-action);font-size:.77rem;font-weight:750
+}
+.contact-card:hover .contact-action,.contact-card:focus-visible .contact-action{color:var(--contact-action);background:var(--contact-ink);border-color:var(--contact-ink)}
+.contact-card:focus-visible{outline-offset:7px}
+.contact-art{display:block;width:100%;max-width:280px;height:auto;justify-self:center;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .contact-art{transition:transform .2s ease-out}
+  .contact-card:hover .contact-art,.contact-card:focus-visible .contact-art{transform:translateY(-4px) rotate(3deg)}
+}
+@media(max-width:620px){.contacts-grid{grid-template-columns:1fr}}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
 @media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}.promo{text-align:center;justify-content:center}}
@@ -226,13 +251,21 @@ section{padding:44px 0}
 <section id="contacts" aria-labelledby="social-title"><div class="container">
   <h2 class="section-title" id="social-title">Соцсети</h2>
   <div class="contacts-grid">
-    <a class="contact-card" href="https://instagram.com/lesichi" target="_blank" rel="noopener">
-      <img class="contact-cover" src="image/site/instagram.webp" width="770" height="312" loading="lazy" decoding="async" alt="">
-      <span class="contact-label">Instagram <span class="contact-arrow" aria-hidden="true">↗</span></span>
+    <a class="contact-card contact-card--instagram" href="https://instagram.com/lesichi" target="_blank" rel="noopener">
+      <span class="contact-copy">
+        <span class="contact-name">Instagram</span>
+        <span class="contact-handle">@lesichi</span>
+        <span class="contact-action" aria-hidden="true">Открыть <span>↗</span></span>
+      </span>
+      <img class="contact-art" src="image/site/social-instagram-art.svg" width="280" height="230" loading="lazy" decoding="async" alt="">
     </a>
-    <a class="contact-card" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">
-      <img class="contact-cover" src="image/site/tiktok.webp" width="770" height="301" loading="lazy" decoding="async" alt="">
-      <span class="contact-label">TikTok <span class="contact-arrow" aria-hidden="true">↗</span></span>
+    <a class="contact-card contact-card--tiktok" href="https://www.tiktok.com/@lesichi" target="_blank" rel="noopener">
+      <span class="contact-copy">
+        <span class="contact-name">TikTok</span>
+        <span class="contact-handle">@lesichi</span>
+        <span class="contact-action" aria-hidden="true">Открыть <span>↗</span></span>
+      </span>
+      <img class="contact-art" src="image/site/social-tiktok-art.svg" width="280" height="230" loading="lazy" decoding="async" alt="">
     </a>
   </div>
 </div></section>
