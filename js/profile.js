@@ -42,6 +42,8 @@
   let imageUrl;
   let imageRequest = 0;
   let loadVersion = 0;
+  let stepVersion = 0;
+  let suggestedLevel = !nick && !adminUser && /^[ABC][12]$/.test(params.get("level") || "") ? params.get("level") : "";
 
   if (!db) {
     status.textContent = "Не удалось подключиться к LESICHI.";
@@ -51,6 +53,7 @@
   const achievements = LesichiProfileAchievements.create(db);
   const social = LesichiProfileSocial.create(db, () => achievements.refresh());
   const meetings = LesichiProfileMeetings.create(db, () => achievements.refresh());
+  const account = LesichiProfileAccount.create(db, showNextStep);
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
 
@@ -92,10 +95,44 @@
     });
     social.showFriends(view === "friends");
     meetings.show(view === "meetings", user?.id, selectedSession);
+    if (view === "overview") showNextStep();
+  }
+
+  async function showNextStep() {
+    const request = ++stepVersion;
+    const panel = byId("profile-next-step");
+    panel.hidden = !profile?.is_owner || Boolean(adminUser || preview || onboarding);
+    if (panel.hidden) return;
+    const link = byId("profile-step-link");
+    delete link.dataset.mine;
+    const update = (description, label, href) => {
+      setText("profile-step-description", description);
+      link.textContent = label;
+      link.href = href;
+    };
+    if (profile.level) update("Выбери тему и группу для следующего созвона.", "Открыть встречи", "#meetings");
+    else update("Узнай примерный уровень, чтобы проще выбрать группу.", "Пройти тест", "level-test.html");
+    try {
+      const { data, error } = await db.rpc("member_next_step");
+      if (request !== stepVersion || panel.hidden || error || !data) return;
+      if (data.upcoming) {
+        const options = { dateStyle: "long", timeStyle: "short" };
+        let time;
+        try { time = new Intl.DateTimeFormat("ru", { ...options, timeZone: data.timezone || "Europe/Minsk" }).format(new Date(data.upcoming.starts_at)); }
+        catch { time = new Intl.DateTimeFormat("ru", { ...options, timeZone: "Europe/Minsk" }).format(new Date(data.upcoming.starts_at)); }
+        update(data.upcoming.title + " · " + time, "Открыть мою запись", "#meetings");
+        link.dataset.mine = "true";
+      } else {
+        delete link.dataset.mine;
+        if (data.has_level && !data.available) {
+          update("Свободных встреч пока нет. Здесь появится запись на ближайший созвон.", "Посмотреть расписание", "#meetings");
+        }
+      }
+    } catch { /* The fallback action works independently of the booking summary. */ }
   }
 
   function requestedView() {
-    return location.hash.slice(1) || (selectedSession ? "meetings" : profile?.is_owner && !profile.username ? "settings" : "overview");
+    return location.hash.slice(1) || (selectedSession ? "meetings" : profile?.is_owner && (!profile.username || suggestedLevel) ? "settings" : "overview");
   }
 
   function goToView(view, focusId) {
@@ -151,6 +188,8 @@
       ? "Добавь описание, цель и интересы в настройках профиля."
       : "О себе пока ничего не написано.").hidden = Boolean(card.bio || card.goal || tags.length);
     byId("profile-owner").hidden = !owner;
+    byId("profile-admin-link").hidden = !owner || !card.is_admin;
+    byId("profile-speaker-link").hidden = !owner || !card.is_speaker;
     byId("profile-preview-bar").hidden = !preview;
     copy.hidden = !shareable;
     copyFallback.hidden = true;
@@ -173,6 +212,10 @@
     form.elements.visible_to_club.checked = profile.visible_to_club;
     form.querySelectorAll('input[name="interest"]').forEach(field => { field.checked = profile.interests.includes(field.value); });
     saveStatus.textContent = "";
+    if (suggestedLevel) {
+      form.elements.level.value = suggestedLevel;
+      saveStatus.textContent = "Уровень из теста подставлен. Сохрани профиль, чтобы применить его.";
+    }
   }
 
   function showSetup() {
@@ -183,13 +226,14 @@
     byId("profile-preview").hidden = onboarding;
     byId("profile-settings-tools").hidden = onboarding;
     const later = byId("profile-setup-later");
-    later.href = next || "cabinet.html";
+    later.href = next || "profile.html";
     later.hidden = !onboarding;
   }
 
   function showEditor(open) {
     editor.hidden = !open;
     edit.setAttribute("aria-expanded", String(open));
+    account.show(open && !onboarding, user);
   }
 
   function draft() {
@@ -220,12 +264,13 @@
       user = session.data.session?.user;
       if (!user) {
         const target = nick && username.test(nick) ? forNick(nick)
-          : adminUser && uuid.test(adminUser) ? "profile.html?admin=" + encodeURIComponent(adminUser) : "profile.html";
+          : adminUser && uuid.test(adminUser) ? "profile.html?admin=" + encodeURIComponent(adminUser)
+          : suggestedLevel ? "profile.html?level=" + suggestedLevel : "profile.html";
         const view = views.includes(location.hash.slice(1)) ? location.hash : "";
         const login = byId("profile-login");
         login.href = onboarding
-          ? "cabinet.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
-          : "cabinet.html?next=" + encodeURIComponent(selectedSession ? LesichiAccountReturn.meeting(selectedSession) : target + view);
+          ? "login.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
+          : "login.html?next=" + encodeURIComponent(selectedSession ? LesichiAccountReturn.meeting(selectedSession) : target + view);
         if (selectedSession) { location.replace(login.href); return; }
         login.hidden = false;
         status.textContent = "Войди, чтобы открыть профиль LESICHI.";
@@ -248,7 +293,7 @@
       window.LesichiSupportNotices?.start(db, user.id);
       render(profile);
       showSetup();
-      showEditor(profile.is_owner && !adminUser && (onboarding || !profile.username));
+      showEditor(profile.is_owner && !adminUser && (onboarding || !profile.username || Boolean(suggestedLevel)));
       if (profile.is_owner && !adminUser) fill();
       social.show(adminUser ? null : profile);
       achievements.preview(false);
@@ -339,6 +384,11 @@
       const result = await db.rpc("save_community_profile", data);
       if (result.error) throw result.error;
       profile = result.data;
+      if (suggestedLevel) {
+        suggestedLevel = "";
+        params.delete("level");
+        history.replaceState(null, "", "profile.html" + location.hash);
+      }
       const completedSetup = onboarding;
       if (onboarding && next) { location.replace(next); return; }
       if (onboarding) {
@@ -365,6 +415,10 @@
     byId("profile-editor-title").focus();
   });
   byId("profile-cancel").addEventListener("click", () => {
+    if (suggestedLevel) {
+      suggestedLevel = "";
+      history.replaceState(null, "", "profile.html" + location.hash);
+    }
     fill();
     showEditor(false);
     edit.focus();
@@ -400,10 +454,12 @@
     const view = link?.hash.slice(1);
     if (!views.includes(view) || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    goToView(view, link.closest("#profile-navigation") ? null : "profile-achievements-title");
+    if (link.dataset.mine === "true") byId("meetings-title").closest("#meetings").querySelector('[data-meeting-tab="mine"]').click();
+    const headings = { achievements: "profile-achievements-title", meetings: "meetings-title" };
+    goToView(view, link.closest("#profile-navigation") ? null : headings[view]);
   });
   window.addEventListener("hashchange", () => { if (profile) showView(requestedView()); });
   window.addEventListener("pageshow", event => { if (event.persisted) load(); });
-  db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.reload(); });
+  db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.replace("login.html"); });
   load();
 })();

@@ -130,9 +130,35 @@
 .booking-dialog p { margin-block: 10px; }
 .profile-friend-search { align-items: flex-end; margin-bottom: 12px; }
 .profile-friend-search label { display: grid; gap: 4px; max-width: 100%; }
-.profile-friends-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 9px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.profile-friends-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; margin-block: 8px; overflow-wrap: anywhere; }
 .profile-friends-list small { display: block; color: var(--muted); }
 #profile-relationship-status:not(:empty), #profile-friends-more { margin-top: 8px; }
+.profile-next-step, .profile-showcase { grid-column: 1 / -1; }
+.profile-next-step {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  background: linear-gradient(125deg,#ede2ff 20%,#fff0dd 100%);
+}
+.profile-next-step h2, .profile-showcase h2 { font-size: 1.2rem; margin-bottom: 5px; }
+.profile-showcase p, .profile-showcase > a { margin-top: 8px; }
+.profile-showcase > a { display: inline-block; }
+.profile-featured { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0 0; }
+.profile-featured li {
+  display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px;
+  background: #fff8f0; border: 1px solid #e7be92; border-radius: 12px; text-align: center;
+  font-size: .82rem; font-weight: 720; max-width: 116px;
+}
+.profile-featured img { object-fit: contain; }
+.profile-featured--compact { gap: 5px; margin-top: 6px; }
+.profile-featured--compact li { padding: 3px; }
+.profile-friends-list .profile-online { color: #176248; font-weight: 750; }
+.profile-online::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-inline-end: 5px; }
+.achievement-pin { justify-self: start; margin-top: 7px; }
+#profile-account { border-top: 1px solid var(--line); padding-top: 16px; }
+#profile-account > * + * { margin-top: 8px; }
+#member-account-fields { display: grid; gap: 10px; padding: 0; border: 0; min-width: 0; }
+#member-account-fields label { display: grid; gap: 4px; }
+#member-account-fields select { width: 100%; }
+#member-account-fields button { justify-self: start; }
 @media (max-width: 520px) {
   .profile-grid { grid-template-columns: 1fr; gap: 0; }
   .profile-navigation a { flex-basis: calc(33.333% - 4px); }

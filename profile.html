@@ -8,18 +8,20 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=5">
+<link rel="stylesheet" href="css/profile.css?v=6">
 <link rel="stylesheet" href="css/support-notice.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js"></script>
-<script defer src="js/account-return.js?v=3"></script>
+<script defer src="js/site-account.js?v=2"></script>
+<script defer src="js/account-return.js?v=4"></script>
 <script defer src="js/schedule.js?v=3"></script>
 <script defer src="js/support-notices.js"></script>
-<script defer src="js/profile-social.js?v=2"></script>
-<script defer src="js/profile-achievements.js?v=2"></script>
+<script defer src="js/profile-social.js?v=3"></script>
+<script defer src="js/profile-achievements.js?v=3"></script>
 <script defer src="js/profile-meetings.js"></script>
-<script defer src="js/profile.js?v=5"></script>
+<script defer src="js/timezone-select.js"></script>
+<script defer src="js/profile-account.js"></script>
+<script defer src="js/profile.js?v=6"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -30,12 +32,12 @@
       <a href="schedule.html">Расписание</a>
       <a href="about.html">О клубе</a>
     </div>
-    <a href="cabinet.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
+    <a href="login.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
   </div>
 </nav>
 <main id="main" class="container page-main profile-main" tabindex="-1">
   <p id="profile-status" class="muted" role="status">Загружаем профиль…</p>
-  <a id="profile-login" class="btn" href="cabinet.html?next=profile.html" hidden>Войти в LESICHI</a>
+  <a id="profile-login" class="btn" href="login.html?next=profile.html" hidden>Войти в LESICHI</a>
   <button id="profile-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
   <noscript><p>Включи JavaScript, чтобы открыть профиль.</p></noscript>
   <div id="profile-content" class="profile-page" hidden>
@@ -83,6 +85,13 @@
       <a href="#settings" data-profile-view="settings" hidden>Настройки</a>
     </nav>
     <section id="overview" class="profile-overview" data-profile-panel="overview" aria-label="Обзор профиля" hidden>
+      <section id="profile-next-step" class="card profile-next-step" aria-labelledby="profile-step-title" hidden>
+        <div>
+          <h2 id="profile-step-title">Мой следующий шаг</h2>
+          <p id="profile-step-description"></p>
+        </div>
+        <a id="profile-step-link" class="btn" href="#meetings">Открыть встречи</a>
+      </section>
       <article id="profile-summary" class="card profile-summary">
         <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
         <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
@@ -94,12 +103,18 @@
         <div id="profile-next-card"></div>
         <a href="#achievements">Все достижения</a>
       </aside>
+      <section id="profile-showcase" class="card profile-showcase" aria-labelledby="profile-showcase-title" hidden>
+        <h2 id="profile-showcase-title">Витрина достижений</h2>
+        <ul id="profile-showcase-list" class="profile-featured"></ul>
+        <p id="profile-showcase-note" class="muted" hidden>Выбери до трёх полученных значков, чтобы закрепить их здесь.</p>
+        <a id="profile-showcase-edit" href="#achievements" hidden>Выбрать достижения</a>
+      </section>
     </section>
     <section id="meetings" class="profile-meetings" data-profile-panel="meetings" aria-labelledby="meetings-title" hidden>
       <header class="card">
         <div class="profile-section-heading">
           <div>
-            <h2 id="meetings-title">Встречи</h2>
+            <h2 id="meetings-title" tabindex="-1">Встречи</h2>
             <p class="muted">Занятий на балансе: <strong id="meetings-balance">—</strong></p>
           </div>
           <a class="btn ghost" href="index.html#pricing">Пакеты занятий</a>
@@ -143,8 +158,10 @@
         <p id="profile-feedback" class="muted profile-caption" role="status"></p>
         <input id="profile-share-url" class="profile-share-url" aria-label="Ссылка на профиль" readonly hidden>
         <div class="profile-actions profile-account-tools">
-          <a class="btn ghost" href="cabinet.html">Управление аккаунтом</a>
+          <a class="btn ghost" id="profile-admin-link" href="admin.html" hidden>Админка</a>
+          <a class="btn ghost" id="profile-speaker-link" href="speaker.html" hidden>Занятия спикера</a>
           <a class="btn ghost" href="support.html">Поддержка</a>
+          <button class="btn ghost" id="profile-logout" type="button">Выйти</button>
         </div>
       </section>
       <section id="profile-editor" class="card profile-editor" aria-labelledby="profile-editor-title" hidden>
@@ -176,10 +193,43 @@
             <div class="profile-actions">
               <button id="profile-save-button" type="submit" class="btn">Сохранить профиль</button>
               <button id="profile-cancel" class="btn ghost" type="button">Закрыть</button>
-              <a id="profile-setup-later" class="btn ghost" href="cabinet.html" hidden>Заполнить позже</a>
+              <a id="profile-setup-later" class="btn ghost" href="profile.html" hidden>Заполнить позже</a>
             </div>
           </fieldset>
         </form>
+        <section id="profile-account" aria-labelledby="profile-account-title" hidden>
+          <h3 id="profile-account-title">Контакты и часовой пояс</h3>
+          <form id="member-account-form" class="form-fields">
+            <fieldset id="member-account-fields" disabled>
+              <label>Email<input id="member-email" type="email" readonly></label>
+              <label>Имя для записей<input name="full_name" required autocomplete="name"></label>
+              <label>Telegram<input name="telegram" placeholder="@username"></label>
+              <label>Уровень для подбора группы<select name="level">
+                <option value="unknown">Пока не знаю</option>
+                <option value="beginner">Начинающий</option>
+                <option value="intermediate">Средний</option>
+                <option value="advanced">Уверенный</option>
+              </select></label>
+              <div><label for="member-timezone">Часовой пояс</label><select id="member-timezone" name="timezone" required></select></div>
+              <button class="btn ghost" type="submit">Сохранить данные аккаунта</button>
+            </fieldset>
+          </form>
+          <p id="member-account-status" class="muted" role="status"></p>
+          <button id="member-account-retry" class="btn ghost" type="button" hidden>Повторить загрузку</button>
+          <div class="form-fields">
+            <label class="profile-switch"><input id="member-presence" type="checkbox" disabled> Показывать друзьям, когда я в сети</label>
+            <p id="member-presence-status" class="muted" role="status"></p>
+          </div>
+          <section id="telegram-card" class="form-fields" hidden>
+            <h3>Уведомления в Telegram</h3>
+            <p id="telegram-status" class="muted" role="status"></p>
+            <div class="profile-actions">
+              <button class="btn ghost" type="button" id="telegram-start">Подключить Telegram</button>
+              <a class="btn" id="telegram-link" target="_blank" rel="noopener noreferrer" hidden>Открыть бота</a>
+              <button class="btn ghost" type="button" id="telegram-stop" hidden>Отключить</button>
+            </div>
+          </section>
+        </section>
       </section>
     </section>
     <section id="achievements" class="profile-achievements" data-profile-panel="achievements" aria-labelledby="profile-achievements-title" hidden>
@@ -190,6 +240,7 @@
         </div>
         <progress id="profile-achievement-progress" class="achievement-meter" aria-label="Получено достижений" hidden></progress>
         <p id="profile-achievements-status" class="muted" role="status">Загружаем достижения…</p>
+        <p id="profile-pin-status" class="muted" role="status"></p>
         <button id="profile-achievements-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
         <div id="profile-achievement-filters" class="achievement-filters" role="group" aria-label="Показывать достижения" hidden>
           <button type="button" data-achievement-filter="all" aria-pressed="true">Все</button>
@@ -212,6 +263,6 @@
     </section>
   </div>
 </main>
-<footer><div class="container"><div class="footer-logo">LESICHI</div><div class="footer-links"><a href="index.html">Главная</a><a href="cabinet.html">Кабинет</a><a href="policy.html">Политика</a></div></div></footer>
+<footer><div class="container"><div class="footer-logo">LESICHI</div><div class="footer-links"><a href="index.html">Главная</a><a href="profile.html">Профиль</a><a href="policy.html">Политика</a></div></div></footer>
 </body>
 </html>

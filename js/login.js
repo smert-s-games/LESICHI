@@ -16,7 +16,6 @@
 
   var setupEl = document.getElementById("setup");
   var authEl = document.getElementById("auth");
-  var appEl = document.getElementById("app");
   var authMsg = document.getElementById("auth-msg");
   var loginPassword = document.getElementById("password");
   var loginPasswordToggle = document.querySelector('.password-toggle[aria-controls="password"]');
@@ -25,14 +24,6 @@
   var recoverStatus = document.getElementById("recover-status");
   var resetEl = document.getElementById("reset");
   var resetStatus = document.getElementById("reset-status");
-  var appMsg = document.getElementById("app-msg");
-  var retryApp = document.getElementById("retry-app");
-  var telegramCard = document.getElementById("telegram-card");
-  var telegramStatus = document.getElementById("telegram-status");
-  var telegramStart = document.getElementById("telegram-start");
-  var telegramLink = document.getElementById("telegram-link");
-  var telegramStop = document.getElementById("telegram-stop");
-  var telegramTimer;
 
   function confirmationUrl() {
     var url = new URL("cabinet.html", location.href);
@@ -42,7 +33,7 @@
     return url.href;
   }
 
-  function openCabinet(newAccount) {
+  function openProfile(newAccount) {
     var destination = next || (selectedSession ? LesichiAccountReturn.meeting(selectedSession) : "");
     if (newAccount || params.get("profile_setup") === "1") {
       var onboarding = new URL("profile.html", location.href);
@@ -51,92 +42,12 @@
       location.replace(onboarding);
       return;
     }
-    if (destination) {
-      location.replace(destination);
-      return;
-    }
-    show("app");
-    window.LesichiSupportNotices?.start(sb, user.id);
-    loadApp();
-    refreshSpeakerLink();
-    refreshTelegram();
+    location.replace(destination || "profile.html");
   }
-
-  async function refreshSpeakerLink() {
-    var account = user.id;
-    var link = document.getElementById("speaker-link");
-    link.hidden = true;
-    try {
-      var res = await sb.rpc("speaker_name");
-      if (user?.id === account && !res.error) link.hidden = res.data === null;
-    } catch { /* The member cabinet can load independently. */ }
-  }
-
-  async function refreshTelegram() {
-    var account = user?.id;
-    if (!account) return;
-    try {
-      var result = await sb.rpc("telegram_status").maybeSingle();
-      if (user?.id !== account || result.error) return;
-      telegramCard.hidden = !result.data?.username;
-      if (telegramCard.hidden) return;
-      var connected = result.data.connected;
-      telegramStart.hidden = connected;
-      telegramStop.hidden = !connected;
-      if (connected) {
-        clearTimeout(telegramTimer);
-        telegramLink.hidden = true;
-        telegramStatus.textContent = "Telegram подключён.";
-      } else if (telegramLink.hidden) {
-        telegramStatus.textContent = "Подключи бота, чтобы получать напоминания о своих встречах.";
-      }
-    } catch { /* The cabinet remains usable when notification settings are unavailable. */ }
-  }
-
-  telegramStart.onclick = async function () {
-    var account = user?.id;
-    telegramStart.disabled = true;
-    try {
-      var result = await sb.rpc("telegram_start_link");
-      if (user?.id !== account) return;
-      if (result.error || !result.data) throw result.error || Error("telegram unavailable");
-      telegramLink.href = result.data;
-      telegramLink.hidden = false;
-      telegramStatus.textContent = "Открой бота и нажми «Старт». Статус обновится после привязки.";
-    } catch {
-      telegramStatus.textContent = "Не удалось получить ссылку. Попробуй ещё раз.";
-    } finally {
-      telegramStart.disabled = false;
-    }
-  };
-
-  telegramLink.onclick = function () {
-    clearTimeout(telegramTimer);
-    var until = Date.now() + 3 * 60 * 1000;
-    async function check() {
-      if (!document.hidden) await refreshTelegram();
-      if (!telegramLink.hidden && Date.now() < until) telegramTimer = setTimeout(check, 8000);
-    }
-    telegramTimer = setTimeout(check, 8000);
-  };
-
-  telegramStop.onclick = async function () {
-    telegramStop.disabled = true;
-    try {
-      var result = await sb.rpc("telegram_disconnect");
-      if (result.error) throw result.error;
-      await refreshTelegram();
-    } catch {
-      telegramStatus.textContent = "Не удалось отключить Telegram. Попробуй ещё раз.";
-    } finally {
-      telegramStop.disabled = false;
-    }
-  };
 
   function show(el) {
     setupEl.hidden = el !== "setup";
     authEl.hidden = el !== "auth";
-    appEl.hidden = el !== "app";
     recoverEl.hidden = el !== "recover";
     resetEl.hidden = el !== "reset";
   }
@@ -161,47 +72,6 @@
     return cfg.url && cfg.anonKey && window.supabase;
   }
 
-  var loadGen = 0;
-
-  function withTimeout(promise, ms) {
-    return new Promise(function (resolve, reject) {
-      var timer = setTimeout(function () { reject(new Error("timeout")); }, ms);
-      promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
-    });
-  }
-
-  async function loadApp() {
-    var gen = ++loadGen;
-    retryApp.hidden = true;
-    setMsg(appMsg, "Загружаем настройки…", false);
-    try {
-      var uid = user.id;
-      var [profileRes, admin] = await Promise.all([
-        withTimeout(sb.from("profiles").select("full_name,telegram,level,timezone").eq("id", uid).maybeSingle(), 12000),
-        withTimeout(sb.from("admin_users").select("user_id").eq("user_id", uid).maybeSingle(), 5000)
-          .catch(function () { return { data: null }; })
-      ]);
-      if (gen !== loadGen) return false;
-      if (profileRes.error) throw profileRes.error;
-      var profile = profileRes.data || {};
-      document.getElementById("f-name").value = profile.full_name || "";
-      document.getElementById("f-tg").value = profile.telegram || "";
-      document.getElementById("f-level").value = profile.level || "unknown";
-      document.getElementById("f-tz").value = profile.timezone || "Europe/Minsk";
-      document.getElementById("who").textContent = profile.full_name || user.email;
-      document.getElementById("admin-link").hidden = !admin.data;
-      setMsg(appMsg, "", false);
-      return true;
-    } catch (error) {
-      if (gen === loadGen) {
-        setMsg(appMsg, mapError(error), true);
-        retryApp.hidden = false;
-      }
-      return false;
-    }
-  }
-
-  retryApp.addEventListener("click", loadApp);
   document.getElementById("retry-setup").addEventListener("click", function () { location.reload(); });
 
   function setPasswordVisibility(button, visible) {
@@ -240,6 +110,7 @@
 
   function recoveryUrl() {
     var url = new URL(confirmationUrl());
+    url.searchParams.delete("profile_setup");
     url.searchParams.set("recovery", "1");
     return url.href;
   }
@@ -254,13 +125,14 @@
 
   function resetLinkExpired() {
     rememberRecovery(null);
-    history.replaceState(history.state, "", confirmationUrl());
+    history.replaceState(history.state, "", new URL("login.html", location.href));
     requestPasswordReset("Ссылка устарела или уже использована. Запроси новую.");
   }
 
   function openPasswordReset(sessionId) {
     rememberRecovery(sessionId);
-    history.replaceState(history.state, "", recoveryUrl());
+    const url = new URL(recoveryUrl());
+    history.replaceState(history.state, "", new URL("login.html" + url.search, location.href));
     show("reset");
   }
 
@@ -319,7 +191,9 @@
       if (result.error) throw result.error;
 
       rememberRecovery(null);
-      history.replaceState(history.state, "", confirmationUrl());
+      var destination = new URL(recoveryUrl());
+      destination.searchParams.delete("recovery");
+      history.replaceState(history.state, "", new URL("login.html" + destination.search, location.href));
       form.reset();
       form.querySelectorAll(".password-toggle").forEach(function (button) {
         setPasswordVisibility(button, false);
@@ -327,7 +201,7 @@
       form.hidden = true;
       setMsg(resetStatus, "Пароль изменён.", false);
       var proceed = document.getElementById("reset-continue");
-      proceed.href = confirmationUrl();
+      proceed.href = destination.href;
       proceed.hidden = false;
       proceed.focus();
     } catch (error) {
@@ -389,44 +263,12 @@
       loginPassword.value = "";
       setPasswordVisibility(loginPasswordToggle, false);
       setMsg(authMsg, "", false);
-      openCabinet(mode === "register");
+      openProfile(mode === "register");
     } catch (error) {
       setMsg(authMsg, mapError(error), true);
     } finally {
       submit.disabled = false;
     }
-  });
-
-  document.getElementById("profile-form").addEventListener("submit", async function (e) {
-    e.preventDefault();
-    var patch = {
-      full_name: document.getElementById("f-name").value.trim(),
-      telegram: document.getElementById("f-tg").value.trim(),
-      level: document.getElementById("f-level").value,
-      timezone: document.getElementById("f-tz").value.trim() || "Europe/Minsk"
-    };
-    var res = await sb.from("profiles").update(patch).eq("id", user.id);
-    if (res.error) setMsg(appMsg, mapError(res.error), true);
-    else {
-      if (await loadApp()) setMsg(appMsg, "Профиль сохранён.", false);
-    }
-  });
-
-  document.getElementById("logout").addEventListener("click", async function () {
-    var result = await sb.auth.signOut();
-    if (result.error) {
-      setMsg(appMsg, mapError(result.error), true);
-      return;
-    }
-    user = null;
-    window.LesichiSupportNotices?.stop();
-    clearTimeout(telegramTimer);
-    telegramCard.hidden = true;
-    telegramLink.hidden = true;
-    telegramLink.removeAttribute("href");
-    loadGen += 1;
-    window.LesichiSiteAccount?.refresh();
-    show("auth");
   });
 
   async function boot() {
@@ -456,10 +298,10 @@
       return;
     }
     user = session.data && session.data.session && session.data.session.user;
-    if (user) openCabinet();
+    if (user) openProfile();
     else {
       show("auth");
-      if (callbackError === "otp_expired") setMsg(authMsg, "Ссылка из письма устарела или уже использована. Если почта подтверждена, войди в кабинет.", true);
+      if (callbackError === "otp_expired") setMsg(authMsg, "Ссылка из письма устарела или уже использована. Если почта подтверждена, войди в профиль.", true);
       else if (callbackError) setMsg(authMsg, "Не удалось подтвердить почту по ссылке. Попробуй войти.", true);
       else if (session.error) setMsg(authMsg, mapError(session.error), true);
     }

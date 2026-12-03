@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
+<title>Вход в LESICHI — Lesichi</title>
+<link rel="icon" href="image/icons/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/support-notice.css?v=2">
+<link rel="stylesheet" href="css/site.css?v=3">
+<style>
+#auth, #recover, #reset { max-width: 570px; }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+.password-field input { min-height: 44px; }
+.password-toggle {
+  display: grid; place-items: center; min-height: 44px; padding: 0;
+  border: 1px solid #9c8bad; border-radius: 11px; background: var(--card); color: var(--purple);
+  cursor: pointer;
+}
+.password-toggle:hover, .password-toggle[aria-pressed="true"] { background: var(--purple-soft); }
+.password-toggle .eye-slash { display: none; }
+.password-toggle[aria-pressed="true"] .eye-slash { display: initial; }
+.password-field input::-ms-reveal { display: none; }
+.password-help-link {
+  min-height: 44px; padding: 0; border: 0; background: none; color: var(--purple);
+  text-decoration: underline; cursor: pointer;
+}
+.auth-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.password-status { margin-top: 10px; }
+.password-status:empty { display: none; }
+#app-msg:empty { display: none; }
+.head-row, .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.head-row { justify-content: space-between; padding: 20px; border-radius: 19px; background: var(--purple-soft); }
+</style>
+<meta name="theme-color" content="#dfd3f8">
+<script defer src="js/vendor/supabase-2.119.0.min.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/site-account.js?v=2"></script>
+<script defer src="js/account-return.js?v=4"></script>
+<script defer src="js/login.js"></script>
+</head>
+<body class="content-page">
+<a class="skip-link" href="#main">К содержимому</a>
+<nav class="site-nav" aria-label="Основное меню">
+  <div class="nav-inner">
+    <a href="index.html" class="logo" aria-label="LESICHI — главная">
+      <span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span>
+      <span>LESICHI</span>
+    </a>
+    <div class="nav-links">
+      <a href="schedule.html">Расписание</a>
+      <a href="about.html">О клубе</a>
+    </div>
+    <a href="login.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
+  </div>
+</nav>
+<main id="main" tabindex="-1" class="container page-main">
+    <div class="page-hero">
+      <div>
+        <h1 class="page-title">Вход в LESICHI</h1>
+        <p class="page-sub">Войди или зарегистрируйся, чтобы открыть профиль.</p>
+      </div>
+      <img class="page-hero-icon" width="128" height="128" src="image/icons/fox.webp" decoding="async" alt="">
+    </div>
+
+    <div id="setup" class="card" hidden>
+      <h2>Вход временно недоступен</h2>
+      <button class="btn ghost" id="retry-setup" type="button">Обновить страницу</button>
+    </div>
+
+    <div id="auth" class="card" hidden>
+      <div class="tabs">
+        <button type="button" id="tab-login" class="on">Вход</button>
+        <button type="button" id="tab-reg">Регистрация</button>
+      </div>
+      <form id="auth-form" class="form-fields">
+        <input type="hidden" id="auth-mode" value="login">
+        <div id="reg-extra" hidden>
+          <label for="reg-name">Имя</label>
+          <input id="reg-name" autocomplete="name" placeholder="Как к тебе обращаться">
+        </div>
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email">
+        <label for="password">Пароль</label>
+        <div class="password-field">
+          <input id="password" name="password" type="password" required minlength="6" autocomplete="current-password">
+          <button type="button" class="password-toggle" aria-controls="password" aria-label="Показывать пароль" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
+        <p id="auth-msg" class="muted" role="status" style="margin-top:10px"></p>
+        <div class="auth-actions">
+          <button class="btn" id="auth-submit" type="submit">Войти</button>
+          <button class="password-help-link" id="forgot-password" type="button">Забыл пароль?</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="recover" class="card" hidden>
+      <h2>Восстановление пароля</h2>
+      <form id="recover-form" class="form-fields">
+        <label for="recover-email">Email аккаунта</label>
+        <input id="recover-email" type="email" required autocomplete="email">
+        <p id="recover-status" class="muted password-status" role="status"></p>
+        <div class="auth-actions">
+          <button class="btn" type="submit">Отправить ссылку</button>
+          <button class="password-help-link" id="recover-back" type="button">Ко входу</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="reset" class="card" hidden>
+      <h2>Новый пароль</h2>
+      <form id="reset-form" class="form-fields">
+        <label for="new-password">Новый пароль</label>
+        <div class="password-field">
+          <input id="new-password" name="password" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="password-toggle" aria-controls="new-password" aria-label="Показывать пароль" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
+        <label for="confirm-password">Повтори новый пароль</label>
+        <div class="password-field">
+          <input id="confirm-password" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="password-toggle" aria-controls="confirm-password" aria-label="Показывать подтверждение пароля" aria-pressed="false" title="Показать пароль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+              <path class="eye-slash" d="M4 4l16 16"/>
+            </svg>
+          </button>
+        </div>
+        <div class="auth-actions"><button class="btn" type="submit">Сохранить пароль</button></div>
+      </form>
+      <p id="reset-status" class="muted password-status" role="status"></p>
+      <a id="reset-continue" class="btn" href="login.html" hidden>Продолжить</a>
+    </div>
+
+  </main>
+<footer>
+  <div class="container">
+    <div class="footer-logo">LESICHI</div>
+    <div class="footer-links">
+      <a href="index.html">Главная</a>
+      <a href="about.html">О нас</a>
+      <a href="blog.html">Блог</a>
+      <a href="profile.html">Профиль</a>
+      <a href="policy.html">Политика</a>
+      <a href="index.html#contacts">Контакты</a>
+    </div>
+    <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
+  </div>
+</footer>
+</body>
+</html>

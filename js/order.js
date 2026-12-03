@@ -10,7 +10,7 @@
     : null;
 
   function toLogin() {
-    location.replace("cabinet.html?next=" + encodeURIComponent(here));
+    location.replace("login.html?next=" + encodeURIComponent(here));
   }
 
   function plural(n) {

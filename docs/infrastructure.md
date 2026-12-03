@@ -60,12 +60,12 @@ insert into public.admin_users (user_id) values ('uuid-пользователя'
 - Оплату, Telegram-бота, CRM UI
 - Переписывание всего сайта на React
 
-## Кабинет
-Страница `cabinet.html` уже ходит в Supabase: регистрация, вход, профиль, баланс, запись и отмена.
+## Вход и профиль
+Регистрация, вход и восстановление пароля открываются на `login.html`. Контакты, часовой пояс и уведомления меняются в редакторе `profile.html#settings`. Записи и баланс доступны во вкладке «Встречи».
 
 1. Выполнить по очереди в SQL Editor: `supabase/schema.sql`, `rebook.sql`, `admin.sql`, `speakers.sql`, затем **`hardening.sql`** (безопасность и исправления логики; идемпотентный, перед первым запуском сделай бэкап).
 2. Вписать URL и anon key в `js/config.js`.
-3. Authentication → URL Configuration: Site URL и Redirect — адрес `cabinet.html` на GitHub Pages.
+3. Authentication → URL Configuration: Site URL и Redirect используют прежний адрес `cabinet.html` на GitHub Pages. Он перенаправляет подтверждение почты, восстановление пароля и ссылки Telegram с исходными параметрами.
 4. Authentication → Providers → Email → **включить Confirm email**. Без этого бесплатное занятие можно получать, регистрируя любые выдуманные адреса.
 
 ### Как это устроено после `hardening.sql`

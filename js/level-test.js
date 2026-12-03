@@ -273,6 +273,8 @@
     stopAudio();
     const { band, correct, breakdown } = journey.result;
     byId("quiz-band").textContent = band.label;
+    const level = band.label.match(/^[ABC][12]/)?.[0];
+    byId("quiz-profile-level").href = "profile.html" + (level ? "?level=" + level : "") + "#settings";
     byId("quiz-result-summary").textContent = band.summary;
     byId("quiz-total").textContent = correct + " из " + journey.questions.length + " правильных ответов";
     byId("quiz-breakdown").replaceChildren(...breakdown.map(section => {

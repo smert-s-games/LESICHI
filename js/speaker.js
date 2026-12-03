@@ -9,7 +9,7 @@
   const refresh = byId("speaker-refresh");
   const cabinet = byId("speaker-cabinet");
   const name = byId("speaker-name");
-  const login = "cabinet.html?next=speaker.html";
+  const login = "login.html?next=speaker.html";
   const pageSize = 20;
   const sections = [
     { list: byId("speaker-upcoming"), note: byId("speaker-upcoming-note"), more: byId("speaker-more-upcoming"), history: false },

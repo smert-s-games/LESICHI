@@ -12,7 +12,7 @@
   const pageSize = 20;
 
   function login() {
-    location.replace("cabinet.html?next=" + encodeURIComponent("support.html" + location.search));
+    location.replace("login.html?next=" + encodeURIComponent("support.html" + location.search));
   }
 
   function bindSend(form, rpc, getFields, sent, refreshOnClosed) {

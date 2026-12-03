@@ -394,7 +394,10 @@
       };
       search.querySelector("[data-crm-reset]").onclick = function () { applyCrmFilters({ ...crmDefaults }); };
     }
-    panel.querySelectorAll("form[data-customer]").forEach(function (form) { form.onsubmit = saveCustomer; });
+    panel.querySelectorAll("form[data-customer]").forEach(function (form) {
+      LesichiTimezoneSelect.fill(form.elements.timezone, form.dataset.timezone);
+      form.onsubmit = saveCustomer;
+    });
     panel.querySelectorAll("form[data-crm-gift]").forEach(function (form) { form.onsubmit = gift; });
     panel.querySelectorAll("details[data-crm-detail]").forEach(function (details) {
       details.ontoggle = function () {
@@ -584,13 +587,13 @@
     var levelOptions = Object.keys(levelLabels).map(function (level) {
       return '<option value="' + level + '"' + (client.level === level ? " selected" : "") + '>' + levelLabels[level] + '</option>';
     }).join("");
-    return '<form class="form-fields crm-customer" data-customer="' + esc(client.profile_id) + '">' +
+    return '<form class="form-fields crm-customer" data-customer="' + esc(client.profile_id) + '" data-timezone="' + esc(timezone || "Europe/Minsk") + '">' +
       '<h3>Профиль клиента</h3><div class="crm-customer-fields">' +
       '<label>Имя<input name="full_name" maxlength="100" value="' + esc(client.full_name) + '"></label>' +
       '<label>Email<input type="email" value="' + esc(client.email) + '" readonly></label>' +
       '<label>Telegram<input name="telegram" maxlength="100" value="' + esc(client.telegram) + '"></label>' +
       '<label>Уровень<select name="level">' + levelOptions + '</select></label>' +
-      '<label>Часовой пояс<input name="timezone" required value="' + esc(timezone || "Europe/Minsk") + '"></label></div>' +
+      '<label>Часовой пояс<select name="timezone" aria-label="Часовой пояс" required></select></label></div>' +
       '<button type="submit" class="btn primary">Сохранить профиль</button></form>' +
       '<form class="rowform crm-gift" data-crm-gift="' + esc(client.profile_id) + '">' +
       '<label>Количество занятий<input type="number" name="quantity" min="1" value="1" required></label>' +
@@ -655,7 +658,7 @@
         p_timezone: timezone
       });
       if (result.error?.message === "invalid profile") {
-        msg("Проверь поля профиля. Укажи часовой пояс в формате Europe/Minsk.", true);
+        msg("Проверь поля профиля и выбор часового пояса.", true);
       } else if (result.error) {
         msg(result.error.message, true);
       } else if (form.isConnected) {
@@ -1184,7 +1187,7 @@
     if (!user) {
       var target = clientId ? "admin.html?client=" + encodeURIComponent(clientId)
         : (["clients", "speakers"].includes(current) ? "admin.html?tab=" + current : "admin.html");
-      location.replace("cabinet.html?next=" + encodeURIComponent(target));
+      location.replace("login.html?next=" + encodeURIComponent(target));
       return;
     }
     var admin = await sb.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();

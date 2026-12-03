@@ -11,12 +11,12 @@
 <link rel="stylesheet" href="css/support-notice.css?v=2">
 <link rel="stylesheet" href="css/level-test.css?v=3">
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js"></script>
+<script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/support-notices.js" data-public></script>
 <script defer src="js/level-test-content.js?v=2"></script>
 <script defer src="js/level-test-bank.js"></script>
 <script defer src="js/level-test-routing.js"></script>
-<script defer src="js/level-test.js?v=4"></script>
+<script defer src="js/level-test.js?v=5"></script>
 </head>
 <body class="content-page quiz-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -27,7 +27,7 @@
       <a href="schedule.html">Расписание</a>
       <a href="about.html">О клубе</a>
     </div>
-    <a href="cabinet.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
+    <a href="login.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
   </div>
 </nav>
 <main id="main" class="container page-main quiz-main" tabindex="-1">
@@ -111,6 +111,7 @@
     <p class="muted quiz-result-note">Для подбора группы берём более низкий из двух уровней. Оценка предварительная.</p>
     <div class="quiz-result-actions">
       <a class="btn quiz-primary" href="schedule.html">Посмотреть расписание</a>
+      <a class="quiz-text-button" id="quiz-profile-level" href="profile.html#settings">Указать уровень в профиле</a>
       <button id="quiz-again" class="quiz-text-button" type="button">Пройти ещё раз</button>
     </div>
     <section id="quiz-review" class="quiz-review" aria-labelledby="quiz-review-title">
@@ -127,7 +128,7 @@
 <footer>
   <div class="container">
     <div class="footer-logo">LESICHI</div>
-    <div class="footer-links"><a href="index.html">Главная</a><a href="schedule.html">Расписание</a><a href="cabinet.html">Кабинет</a><a href="policy.html">Политика</a></div>
+    <div class="footer-links"><a href="index.html">Главная</a><a href="schedule.html">Расписание</a><a href="profile.html">Профиль</a><a href="policy.html">Политика</a></div>
   </div>
 </footer>
 </body>
