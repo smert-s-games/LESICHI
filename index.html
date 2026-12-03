@@ -100,9 +100,10 @@ section{padding:44px 0}
 .home-level-copy p{color:var(--muted);max-width:420px}
 .home-level-copy .home-level-meta{color:var(--purple-deep);font-weight:750;margin:12px 0 16px}
 .home-level-art{justify-self:center;width:clamp(110px,18vw,174px);height:auto}
-.contacts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,22px);margin-top:16px}
+.contacts-grid{--contacts-gap:clamp(12px,2vw,22px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--contacts-gap);margin-top:16px}
 .contact-card{
   display:grid;grid-template-columns:minmax(0,1fr) 51%;align-items:center;position:relative;
+  container-type:inline-size;
   min-width:0;min-height:clamp(160px,24vw,240px);padding:clamp(16px,3vw,34px);padding-inline-end:4px;
   border:1px solid var(--contact-border);border-radius:24px;
   background:var(--contact-bg);box-shadow:0 4px 0 var(--contact-border);
@@ -116,21 +117,29 @@ section{padding:44px 0}
   --contact-ink:#fff5e3;--contact-border:#211238;--contact-action:#4c3376;
   --contact-bg:radial-gradient(ellipse at 89% 19%,#6746a0 0%,transparent 65%),#32204f
 }
+.contact-card--telegram{
+  --contact-ink:#24233d;--contact-border:#638aa6;--contact-action:#edf9ff;
+  --contact-bg:radial-gradient(ellipse at 94% 16%,#c6c4ee 0%,transparent 70%),#cce8f6
+}
 .contact-copy{position:relative;z-index:1;display:grid;justify-items:start;gap:5px}
-.contact-name{font-size:clamp(1.45rem,3.5vw,2.45rem);font-weight:850;letter-spacing:-.045em;line-height:1.04}
+.contact-name{font-size:clamp(1.35rem,9cqi,2.45rem);font-weight:850;letter-spacing:-.045em;line-height:1.04}
 .contact-handle{font-size:clamp(.82rem,1.65vw,1rem);line-height:1.3}
 .contact-action{
   display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:6px 11px;
   border:1px solid currentColor;border-radius:20px;background:var(--contact-action);font-size:.77rem;font-weight:750
 }
-.contact-card:hover .contact-action,.contact-card:focus-visible .contact-action{color:var(--contact-action);background:var(--contact-ink);border-color:var(--contact-ink)}
+.contact-card[href]:hover .contact-action,.contact-card:focus-visible .contact-action{color:var(--contact-action);background:var(--contact-ink);border-color:var(--contact-ink)}
 .contact-card:focus-visible{outline-offset:7px}
 .contact-art{display:block;width:100%;max-width:280px;height:auto;justify-self:center;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
   .contact-art{transition:transform .2s ease-out}
-  .contact-card:hover .contact-art,.contact-card:focus-visible .contact-art{transform:translateY(-4px) rotate(3deg)}
+  .contact-card[href]:hover .contact-art,.contact-card:focus-visible .contact-art{transform:translateY(-4px) rotate(3deg)}
 }
-@media(max-width:620px){.contacts-grid{grid-template-columns:1fr}}
+@media(width < 1000px){
+  .contacts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .contact-card--telegram{grid-column:1 / -1;width:calc((100% - var(--contacts-gap)) / 2);justify-self:center}
+}
+@media(max-width:620px){.contacts-grid{grid-template-columns:1fr}.contact-card--telegram{grid-column:auto;width:100%}}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
 @media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}}
@@ -320,6 +329,14 @@ section{padding:44px 0}
       </span>
       <img class="contact-art" src="image/site/social-tiktok-art.svg?v=2" width="280" height="230" loading="lazy" decoding="async" alt="">
     </a>
+    <article class="contact-card contact-card--telegram">
+      <div class="contact-copy">
+        <h3 class="contact-name">Telegram</h3>
+        <p class="contact-handle">Анонсы встреч</p>
+        <p class="contact-handle">Ссылка появится позже</p>
+      </div>
+      <img class="contact-art" src="image/site/social-telegram-art.svg" width="280" height="230" loading="lazy" decoding="async" alt="">
+    </article>
   </div>
 </div></section>
 </main>
