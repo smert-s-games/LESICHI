@@ -18,7 +18,7 @@
   function bindSend(form, rpc, getFields, sent, refreshOnClosed) {
     const fieldset = form.querySelector("fieldset");
     const notice = form.querySelector('[role="status"]');
-    let pending;
+    const write = support.createWriter(db);
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -30,16 +30,12 @@
         return;
       }
 
-      const key = JSON.stringify(fields);
-      if (pending?.key !== key) pending = { key, id: crypto.randomUUID() };
       fieldset.disabled = true;
       notice.textContent = "Отправляем…";
       try {
-        const result = await db.rpc(rpc, { p_id: pending.id, ...fields });
-        if (result.error) throw result.error;
-        pending = null;
+        const id = await write(rpc, fields);
         notice.textContent = "Отправлено.";
-        sent(result.data);
+        sent(id);
       } catch (error) {
         notice.textContent = error?.message === "support thread closed"
           ? "Вопрос закрыт. Текст сохранён в форме."

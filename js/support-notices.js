@@ -2,8 +2,10 @@
   "use strict";
 
   const publicPage = document.currentScript.hasAttribute("data-public");
+  const root = new URL("../", document.currentScript.src);
   let active;
   let authClient;
+  let connecting;
 
   const notice = document.createElement("div");
   notice.className = "support-inbox-notice";
@@ -14,7 +16,11 @@
   document.body.append(notice);
 
   function chatUrl(id) {
-    return "support.html?thread=" + encodeURIComponent(id);
+    return new URL("support.html?thread=" + encodeURIComponent(id), root).href;
+  }
+
+  function notifyWidget() {
+    document.dispatchEvent(new Event("lesichi-support-inbox"));
   }
 
   function stop() {
@@ -23,6 +29,7 @@
     if (active.channel) active.db.removeChannel(active.channel).catch(() => {});
     active = null;
     notice.hidden = true;
+    notifyWidget();
   }
 
   async function refresh() {
@@ -37,6 +44,7 @@
       const result = await inbox.db.rpc("support_unread").maybeSingle();
       if (inbox !== active || result.error) return;
       const count = Number(result.data?.unread_count || 0);
+      inbox.unread = { count, thread: result.data?.thread_id || null };
       if (count > 0 && result.data?.thread_id) {
         link.href = chatUrl(result.data.thread_id);
         const label = "Поддержка · Новых сообщений: " + count;
@@ -45,6 +53,7 @@
       } else {
         notice.hidden = true;
       }
+      notifyWidget();
     } catch { /* Keep the last count until the connection recovers. */ }
     finally {
       inbox.loading = false;
@@ -61,10 +70,11 @@
 
   function start(db, userId) {
     if (!userId) return stop();
-    if (active?.db === db && active.userId === userId) return;
+    if (active?.userId === userId) return;
     stop();
     const inbox = { db, userId, timer: setInterval(refresh, 30000) };
     active = inbox;
+    notifyWidget();
     if (authClient !== db) {
       authClient = db;
       db.auth.onAuthStateChange((event, session) => {
@@ -107,23 +117,34 @@
 
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("online", refresh);
-  window.LesichiSupportNotices = { start, stop, markRead };
-
-  if (publicPage) {
+  function connect() {
+    if (active) return Promise.resolve(active);
+    if (connecting) return connecting;
     const config = window.LESICHI_SUPABASE;
+    if (!config?.url || !config.anonKey) return Promise.reject(Error("support unavailable"));
     try {
       const project = new URL(config.url).hostname.split(".")[0];
-      if (!localStorage.getItem("sb-" + project + "-auth-token")) return;
-    } catch { return; }
-    const script = document.createElement("script");
-    script.src = "js/vendor/supabase-2.119.0.min.js";
-    script.addEventListener("load", async () => {
-      const db = window.supabase.createClient(config.url, config.anonKey);
-      try {
-        const { data } = await db.auth.getSession();
-        if (data.session) start(db, data.session.user.id);
-      } catch { /* Leave public pages usable if Auth is unavailable. */ }
-    });
-    document.head.append(script);
+      if (!localStorage.getItem("sb-" + project + "-auth-token")) return Promise.resolve(null);
+    } catch { return Promise.resolve(null); }
+    connecting = (async () => {
+      if (!window.supabase) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = new URL("js/vendor/supabase-2.119.0.min.js", root).href;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+      }
+      const db = authClient || window.supabase.createClient(config.url, config.anonKey);
+      const { data, error } = await db.auth.getSession();
+      if (error) throw error;
+      if (!active && data.session) start(db, data.session.user.id);
+      return active;
+    })().finally(() => { connecting = null; });
+    return connecting;
   }
+
+  window.LesichiSupportNotices = { start, stop, markRead, connect, current: () => active };
+  if (publicPage) connect().catch(() => {});
 })();

@@ -199,9 +199,6 @@
       : profile.visible_to_club ? "Профиль виден вошедшим участникам клуба."
       : adminUser ? "Владелец сделал профиль личным." : "Профиль виден только тебе.";
     setText("profile-visibility", caption).hidden = !owner && !adminUser;
-    const report = byId("profile-report");
-    report.hidden = owner || preview || Boolean(adminUser) || !card.username;
-    if (card.username) report.href = "support.html?topic=other&profile=" + encodeURIComponent(card.username);
     const crm = byId("profile-crm");
     crm.hidden = !adminUser;
     if (adminUser) crm.href = "admin.html?client=" + encodeURIComponent(adminUser);

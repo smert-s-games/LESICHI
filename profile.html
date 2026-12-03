@@ -8,20 +8,21 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=6">
-<link rel="stylesheet" href="css/support-notice.css?v=2">
+<link rel="stylesheet" href="css/profile.css?v=7">
+<link rel="stylesheet" href="css/support-notice.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/account-return.js?v=4"></script>
 <script defer src="js/schedule.js?v=3"></script>
-<script defer src="js/support-notices.js"></script>
-<script defer src="js/profile-social.js?v=3"></script>
+<script defer src="js/support-notices.js?v=2"></script>
+<script defer src="js/support-widget.js"></script>
+<script defer src="js/profile-social.js?v=4"></script>
 <script defer src="js/profile-achievements.js?v=3"></script>
 <script defer src="js/profile-meetings.js"></script>
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/profile-account.js"></script>
-<script defer src="js/profile.js?v=6"></script>
+<script defer src="js/profile.js?v=7"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -67,13 +68,17 @@
               </div>
             </div>
           </div>
-          <div id="profile-relationship" hidden>
-            <div id="profile-relationship-actions" class="profile-actions"></div>
+          <div class="profile-people-tools">
+            <div class="profile-actions">
+              <span id="profile-praise-count" class="profile-tag profile-praise-count" hidden></span>
+              <button id="profile-praise" class="btn ghost" type="button" aria-pressed="false" hidden>Похвалить</button>
+              <div id="profile-relationship" class="profile-actions" hidden></div>
+            </div>
             <p id="profile-relationship-status" class="muted" role="status"></p>
+            <p id="profile-praise-status" class="muted" role="status"></p>
           </div>
         </div>
         <p id="profile-visibility" class="muted profile-caption" hidden></p>
-        <a id="profile-report" class="profile-report" href="support.html" hidden>Пожаловаться на профиль</a>
         <a id="profile-crm" class="profile-report" href="admin.html?tab=clients" hidden>Вернуться в CRM</a>
       </div>
     </article>

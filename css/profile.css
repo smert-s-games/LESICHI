@@ -151,6 +151,27 @@
 .profile-featured--compact { gap: 5px; margin-top: 6px; }
 .profile-featured--compact li { padding: 3px; }
 .profile-friends-list .profile-online { color: #176248; font-weight: 750; }
+.profile-people-tools { max-width: 100%; }
+.profile-praise-count { background: #fff0dd; color: #7a3433; }
+#profile-praise[aria-pressed="true"] { border-color: #884745; background: #fff0dd; color: #7a3433; }
+.profile-more-button {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line);
+  border-radius: 12px; color: var(--purple-deep); background: var(--purple-pale); font-size: 1.65rem; line-height: 1;
+}
+.profile-more-button:hover, .profile-more-button[aria-expanded="true"] { background: var(--purple-soft); }
+.profile-more-panel {
+  position: fixed; inset: auto; margin: 0; width: min(232px, calc(100vw - 16px));
+  right: clamp(8px, var(--profile-menu-right, 8px), max(8px, calc(100vw - 240px)));
+  max-height: min(240px, 60dvh); overflow: auto; padding: 5px; background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 26px rgb(36 19 65 / 18%);
+}
+.profile-more-panel :is(a, button) {
+  display: block; min-height: 42px; width: 100%; padding: 10px 12px; border: 0;
+  border-radius: 9px; background: transparent; color: var(--text); box-shadow: none;
+  text-align: left; text-decoration: none; line-height: 1.35; font: inherit; font-size: .9rem;
+}
+.profile-more-panel :is(a, button):hover { background: var(--purple-pale); color: var(--purple-deep); }
+.profile-more-panel :is(a, button):focus-visible { outline-offset: -2px; }
 .profile-online::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-inline-end: 5px; }
 .achievement-pin { justify-self: start; margin-top: 7px; }
 #profile-account { border-top: 1px solid var(--line); padding-top: 16px; }

@@ -45,6 +45,18 @@
     return item;
   }
 
+  function createWriter(db) {
+    let pending;
+    return async (rpc, fields) => {
+      const key = JSON.stringify([rpc, fields]);
+      if (pending?.key !== key) pending = { key, id: crypto.randomUUID() };
+      const result = await db.rpc(rpc, { p_id: pending.id, ...fields });
+      if (result.error) throw result.error;
+      pending = null;
+      return result.data;
+    };
+  }
+
   function mountHistory(db, root, id, onRead) {
     const button = document.createElement("button");
     button.type = "button";
@@ -132,5 +144,5 @@
     };
   }
 
-  window.LesichiSupport = { chatUrl, clientUrl, threadLabel, categoryLabel, formatDate, mountHistory };
+  window.LesichiSupport = { chatUrl, clientUrl, threadLabel, categoryLabel, formatDate, mountHistory, createWriter };
 })();

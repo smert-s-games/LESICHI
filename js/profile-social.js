@@ -6,6 +6,44 @@
   const actionTitles = { send: "Добавить в друзья", accept: "Принять", decline: "Отклонить",
     cancel: "Отозвать заявку", remove: "Удалить из друзей" };
   const relative = new Intl.RelativeTimeFormat("ru", { numeric: "auto" });
+  let menuNumber = 0;
+  const praiseLabel = new Intl.PluralRules("ru");
+
+  function reportLink(username) {
+    const link = document.createElement("a");
+    link.href = "support.html?topic=other&profile=" + encodeURIComponent(username);
+    link.textContent = "Пожаловаться на профиль";
+    return link;
+  }
+
+  function actionsMenu(label, items) {
+    const wrap = document.createElement("div");
+    const toggle = document.createElement("button");
+    const panel = document.createElement("div");
+    toggle.type = "button";
+    toggle.className = "profile-more-button";
+    toggle.textContent = "⋯";
+    toggle.setAttribute("aria-label", label);
+    panel.id = "profile-more-" + ++menuNumber;
+    panel.className = "profile-more-panel";
+    panel.setAttribute("popover", "auto");
+    toggle.setAttribute("popovertarget", panel.id);
+    panel.append(...items);
+    panel.addEventListener("beforetoggle", event => {
+      if (event.newState !== "open") return;
+      const box = toggle.getBoundingClientRect();
+      panel.style.setProperty("--profile-menu-right", (innerWidth - box.right) + "px");
+      const above = innerHeight - box.bottom < 12 + items.length * 52 && box.top > innerHeight / 2;
+      panel.style.top = above ? "auto" : (box.bottom + 5) + "px";
+      panel.style.bottom = above ? (innerHeight - box.top + 5) + "px" : "auto";
+    });
+    panel.addEventListener("toggle", () => toggle.setAttribute("aria-expanded", String(panel.matches(":popover-open"))));
+    panel.addEventListener("click", event => {
+      if (event.target.closest("a, button")) panel.hidePopover();
+    });
+    wrap.append(toggle, panel);
+    return wrap;
+  }
 
   function presenceLabel(item) {
     if (item.online) return "В сети";
@@ -20,8 +58,10 @@
   function create(db, onFriendshipChange) {
     const byId = id => document.getElementById(id);
     const relationship = byId("profile-relationship");
-    const actions = byId("profile-relationship-actions");
     const relationshipStatus = byId("profile-relationship-status");
+    const praise = byId("profile-praise");
+    const praiseCount = byId("profile-praise-count");
+    const praiseStatus = byId("profile-praise-status");
     const friendsStatus = byId("profile-friends-status");
     const more = byId("profile-friends-more");
     let subject;
@@ -33,6 +73,8 @@
     let loading = false;
     let friendsOpen = false;
     let activityRunning = false;
+    let praiseRevision = 0;
+    let praised = false;
     const friendDetails = new Map();
 
     async function refreshActivity() {
@@ -64,8 +106,34 @@
       }
     }
 
-    function showRelationship() {
-      relationship.hidden = !data || subject?.is_owner;
+    function renderPraise(row) {
+      const total = Number(row.total);
+      praised = row.given === true;
+      praise.hidden = !row.can_praise;
+      praise.setAttribute("aria-pressed", String(praised));
+      praise.textContent = praised ? "Похвала поставлена" : "Похвалить";
+      const form = { one: "похвала", few: "похвалы", many: "похвал", other: "похвал" };
+      praiseCount.textContent = "♥ " + total + " " + form[praiseLabel.select(total)];
+      praiseCount.hidden = !total && !row.can_praise;
+    }
+
+    async function loadPraise(enabled) {
+      const card = subject;
+      if (!card || (!card.username && !card.is_owner)) return;
+      const request = ++praiseRevision;
+      praise.disabled = true;
+      try {
+        const { data: row, error } = await db.rpc("community_praise", {
+          p_username: card.is_owner ? null : card.username,
+          p_enabled: enabled
+        });
+        if (error || !row) throw error || Error();
+        if (request === praiseRevision) renderPraise(row);
+      } catch {
+        if (request === praiseRevision && enabled !== null) {
+          praiseStatus.textContent = "Не удалось изменить похвалу. Попробуй ещё раз.";
+        }
+      } finally { if (request === praiseRevision) praise.disabled = false; }
     }
 
     function actionButton(action, item, note) {
@@ -93,14 +161,36 @@
       return button;
     }
 
-    function controls(item, note, canAccept) {
-      if (item.state === "incoming") {
-        return [
-          ...(canAccept ? [actionButton("accept", item, note)] : []),
-          actionButton("decline", item, note)
-        ];
+    function addControls(target, item, note, canAccept, displayName, username) {
+      const extra = [];
+      if (item) {
+        if (item.state === "incoming" && canAccept) target.append(actionButton("accept", item, note));
+        const action = { incoming: "decline", outgoing: "cancel", friends: "remove" }[item.state];
+        if (action) extra.push(actionButton(action, item, note));
       }
-      return [actionButton(item.state === "friends" ? "remove" : "cancel", item, note)];
+      if (username) extra.push(reportLink(username));
+      if (extra.length) target.append(actionsMenu("Действия · " + displayName, extra));
+    }
+
+    function renderRelationship() {
+      relationship.replaceChildren();
+      relationship.hidden = !subject || subject.is_owner || !subject.username;
+      if (relationship.hidden) return;
+      const relation = data?.relationship;
+      if (relation) {
+        const state = document.createElement("span");
+        state.className = "profile-tag";
+        state.textContent = labels[relation.state];
+        relationship.append(state);
+      } else if (data?.viewer_open) {
+        relationship.append(actionButton("send", null, relationshipStatus));
+      } else if (data) {
+        const link = document.createElement("a");
+        link.href = "profile.html";
+        link.textContent = "Открой свой профиль, чтобы добавлять друзей";
+        relationship.append(link);
+      }
+      addControls(relationship, relation, relationshipStatus, data?.viewer_open, subject.display_name, subject.username);
     }
 
     function render() {
@@ -125,7 +215,7 @@
           }
           const buttons = document.createElement("div");
           buttons.className = "profile-actions";
-          buttons.append(...controls(item, friendsStatus, data.viewer_open && Boolean(item.username)));
+          addControls(buttons, item, friendsStatus, data.viewer_open && Boolean(item.username), item.display_name, item.username);
           row.append(label, buttons);
           return row;
         }));
@@ -133,23 +223,7 @@
         more.textContent = "Показать ещё";
         more.hidden = !hasMore;
         refreshActivity();
-      } else {
-        actions.replaceChildren();
-        if (data.relationship) {
-          const state = document.createElement("span");
-          state.className = "profile-tag";
-          state.textContent = labels[data.relationship.state];
-          actions.append(state, ...controls(data.relationship, relationshipStatus, data.viewer_open));
-        } else if (data.viewer_open) {
-          actions.append(actionButton("send", null, relationshipStatus));
-        } else {
-          const link = document.createElement("a");
-          link.href = "profile.html";
-          link.textContent = "Открой свой профиль, чтобы добавлять друзей";
-          actions.append(link);
-        }
-      }
-      showRelationship();
+      } else renderRelationship();
     }
 
     async function load(offset) {
@@ -185,6 +259,10 @@
       if (/^[a-z0-9_]{3,24}$/.test(handle)) location.href = "profile.html?u=" + encodeURIComponent(handle);
     };
     more.onclick = () => load(entries.length);
+    praise.onclick = () => {
+      praiseStatus.textContent = "";
+      loadPraise(!praised);
+    };
     window.setInterval(refreshActivity, 45000);
     document.addEventListener("visibilitychange", refreshActivity);
     return {
@@ -198,7 +276,11 @@
         more.hidden = true;
         friendsStatus.textContent = "";
         relationshipStatus.textContent = "";
-        showRelationship();
+        praiseRevision += 1;
+        praise.hidden = praiseCount.hidden = true;
+        praiseStatus.textContent = "";
+        renderRelationship();
+        loadPraise(null);
         if (subject && (!subject.is_owner || friendsOpen)) load(0);
       },
       showFriends(visible) {

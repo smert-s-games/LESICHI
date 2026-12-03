@@ -7,10 +7,12 @@
 <title>Страница не найдена — Lesichi</title>
 <link rel="icon" id="favicon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3" id="site-theme">
+<link rel="stylesheet" href="css/support-notice.css?v=3" id="support-theme">
 <script>
   if (location.protocol !== "file:") {
     const root = location.pathname.startsWith("/LESICHI/") ? "/LESICHI/" : "/";
     document.getElementById("site-theme").href = root + "css/site.css?v=3";
+    document.getElementById("support-theme").href = root + "css/support-notice.css?v=3";
     document.getElementById("favicon").href = root + "image/icons/favicon-48.png";
   }
 </script>
@@ -44,6 +46,13 @@
   document.querySelectorAll("[data-site-path]").forEach(function (element) {
     element.setAttribute(element.tagName === "IMG" ? "src" : "href", root + element.dataset.sitePath);
   });
+  for (const path of ["js/config.js", "js/support-notices.js?v=2", "js/support-widget.js"]) {
+    const script = document.createElement("script");
+    script.async = false;
+    script.src = root + path;
+    if (path.includes("support-notices")) script.setAttribute("data-public", "");
+    document.head.append(script);
+  }
 </script>
 </body>
 </html>
