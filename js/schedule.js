@@ -17,12 +17,15 @@
     return tz === defaultZone ? "Минск, UTC+3" : tz;
   }
 
-  function details(session, zone = defaultZone, { showSpeaker = true, showCapacity = true } = {}) {
+  function dateRange(session, zone = defaultZone) {
     const formatter = dateTimeFormat(zone);
     const start = new Date(session.starts_at);
     const end = new Date(start.getTime() + session.duration_min * 60000);
-    const time = formatter.formatRange(start, end) + " (" + timeZoneLabel(formatter) + ")";
-    return [time, session.level || "Уровень уточняется",
+    return formatter.formatRange(start, end) + " (" + timeZoneLabel(formatter) + ")";
+  }
+
+  function details(session, zone = defaultZone, { showSpeaker = true, showCapacity = true } = {}) {
+    return [dateRange(session, zone), session.level || "Уровень уточняется",
       showSpeaker && (session.speaker_name || "Спикер уточняется"),
       session.room, showCapacity && ("Мест в группе: " + session.max_participants)].filter(Boolean).join(" · ");
   }
@@ -32,5 +35,5 @@
     return formatter.format(date) + " (" + timeZoneLabel(formatter) + ")";
   }
 
-  window.LesichiSchedule = { details, deadline };
+  window.LesichiSchedule = { dateRange, details, deadline };
 })();

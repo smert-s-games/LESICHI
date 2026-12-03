@@ -24,6 +24,7 @@
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/public-schedule.css">
 <style>
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 section{padding:44px 0}
@@ -51,10 +52,6 @@ section{padding:44px 0}
 .club-sticker--orange{background:#ffad62;border-radius:58% 42% 54% 46% / 43% 53% 47% 57%;transform:rotate(-8deg)}
 .club-sticker--cream{background:#fff3d7;border-radius:4px 20px 4px 20px;transform:rotate(4deg)}
 .club-sticker--lavender{background:#dfd3f8;border-radius:2px;transform:rotate(-4deg)}
-.event{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:9px;gap:12px;flex-wrap:wrap;box-shadow:var(--shadow)}
-.event h3{font-size:15px;font-weight:700;margin-bottom:3px}
-.spot{background:var(--purple-soft);color:var(--purple-deep);padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
-.spot.hot{background:#FEE2E2;color:#DC2626}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .price-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 16px;text-align:center;position:relative;box-shadow:var(--shadow)}
 .price-card.hot{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple),var(--shadow)}
@@ -136,7 +133,7 @@ section{padding:44px 0}
 @media(max-width:620px){.contacts-grid{grid-template-columns:1fr}}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
-@media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}.event{flex-direction:column;text-align:center}}
+@media(max-width:900px){.lesik-block,.grid-3,.prices{grid-template-columns:1fr}}
 @media(max-width:640px){.promo{grid-template-columns:minmax(0,1fr) min(30vw,150px)}.promo-copy{grid-column:1 / -1}.promo-art{grid-column:2}}
 @media(max-width:700px){
   .lesik-block{padding:22px 16px;text-align:center}
@@ -144,7 +141,6 @@ section{padding:44px 0}
   .section-title,.section-sub{text-align:center}
   .section-title--icon{justify-content:center}
   .section-sub{margin-left:auto;margin-right:auto}
-  .event a.btn{width:100%;justify-content:center}
   .card{padding:18px}
   .faq-q{font-size:15px;padding:14px 16px}
 }
@@ -154,8 +150,8 @@ section{padding:44px 0}
 <script defer src="js/config.js"></script>
 <script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/public-data.js"></script>
-<script defer src="js/schedule.js"></script>
-<script defer src="js/public-schedule.js?v=4"></script>
+<script defer src="js/schedule.js?v=2"></script>
+<script defer src="js/public-schedule.js?v=5"></script>
 <script defer src="js/package-label.js"></script>
 <script defer src="js/home.js?v=5"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
@@ -243,12 +239,32 @@ section{padding:44px 0}
     <img class="home-level-art" src="image/stickers/lesik-study.webp" width="314" height="420" loading="lazy" decoding="async" alt="">
   </div>
 </div></section>
-<section id="meets"><div class="container">
-<h2 class="section-title section-title--icon"><img class="feature-icon" width="128" height="128" src="image/icons/calendar.webp" decoding="async" loading="lazy" alt="">Ближайшие созвоны</h2>
-<p><label for="meet-level">Уровень группы</label> <select id="meet-level"><option value="">Все уровни</option></select></p>
-<div id="meet-list" data-limit="3" aria-live="polite">Загружаем расписание…</div>
-<button id="meet-retry" type="button" class="btn" hidden>Повторить загрузку</button>
-<p class="schedule-all"><a href="schedule.html">Полное расписание</a></p>
+<section id="meets" aria-labelledby="meet-heading"><div class="container">
+  <div class="meeting-board">
+    <header class="meeting-board-header">
+      <h2 id="meet-heading"><img width="128" height="128" src="image/icons/calendar.webp" decoding="async" loading="lazy" alt="">Ближайшие созвоны</h2>
+      <p>Выбери тему, которую хочется обсудить на английском.</p>
+    </header>
+    <div class="meeting-filters">
+      <div class="meeting-level-filter">
+        <label for="meet-level">Уровень группы</label>
+        <select id="meet-level"><option value="">Все уровни</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+      </div>
+      <a href="level-test.html">Не знаешь свой уровень?</a>
+    </div>
+    <div class="meeting-list" id="meet-list" data-limit="3" aria-live="polite">
+      <p class="meeting-message">Загружаем расписание…</p>
+    </div>
+    <p class="schedule-all"><a id="meet-full-schedule" class="btn" href="schedule.html">Полное расписание</a></p>
+    <template id="meet-empty">
+      <div class="meeting-empty">
+        <img src="image/site/lesik-sweeps.webp" width="332" height="410" decoding="async" loading="lazy" alt="Лесик подметает пол метлой">
+        <h3>Ближайших встреч пока нет</h3>
+        <p>Анонсы созвонов — в <a href="#contacts">Telegram</a>.</p>
+        <button class="btn ghost" type="button" hidden>Показать все уровни</button>
+      </div>
+    </template>
+  </div>
 </div></section>
 <section id="pricing"><div class="container">
 <h2 class="section-title">Цены</h2>

@@ -1,0 +1,119 @@
+.meeting-board {
+  padding: clamp(14px, 3.2vw, 32px);
+  border: 1px solid #d9c9f3;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #f1e8ff, #fff9f3);
+}
+.meeting-board-header { margin-bottom: 14px; }
+.meeting-board-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(1.48rem, 3.5vw, 2.15rem);
+  line-height: 1.13;
+  letter-spacing: -.025em;
+}
+.meeting-board-header h2 img { flex: none; width: clamp(30px, 9vw, 44px); height: auto; }
+.meeting-board-header p { margin-top: 6px; color: var(--muted); font-size: .92rem; }
+.meeting-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: clamp(11px, 2vw, 16px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fffafc;
+}
+.meeting-level-filter { display: grid; gap: 5px; width: min(230px, 100%); min-width: 0; }
+.meeting-level-filter label { font-size: .87rem; font-weight: 750; }
+.meeting-level-filter select { width: 100%; background: #fff; font-weight: 650; }
+.meeting-filters a { display: inline-flex; min-height: 44px; align-items: center; font-size: .87rem; font-weight: 740; }
+.meeting-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 12px;
+}
+.meeting-list > :not(.meeting-card) { grid-column: 1 / -1; }
+.meeting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(13px, 2.2vw, 22px);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-top: 3px solid #6842c1;
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.meeting-card:nth-child(even) { border-top-color: #df8962; }
+.meeting-card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.meeting-date { font-size: .8rem; color: var(--muted); }
+.meeting-level {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #efe5ff;
+  color: var(--purple-deep);
+  font-size: .78rem;
+  font-weight: 760;
+}
+.meeting-card h3 { font-size: clamp(1.1rem, 2.25vw, 1.38rem); line-height: 1.15; }
+.meeting-meta { font-size: .86rem; color: var(--muted); }
+.meeting-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-top: auto; }
+.meeting-card-footer .btn { flex: none; }
+.meeting-seats { font-size: .85rem; font-weight: 780; color: #295e49; }
+.meeting-seats--full { color: var(--muted); }
+.meeting-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: clamp(15px, 3vw, 32px);
+  border: 1px dashed #c9afea;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 30%, #e8d8ff, #fffafa 65%);
+  text-align: center;
+}
+.meeting-empty img { width: clamp(112px, 19vw, 176px); height: auto; margin-bottom: 2px; }
+.meeting-empty h3 { font-size: clamp(1.12rem, 3vw, 1.55rem); line-height: 1.15; overflow-wrap: anywhere; }
+.meeting-empty p { color: var(--muted); }
+.meeting-empty p a { font-weight: 760; }
+.meeting-empty .btn { margin-top: 4px; }
+.meeting-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100px;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.schedule-all { display: flex; justify-content: center; margin: 4px 0 0; }
+.schedule-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(90px, 25vw, 220px);
+  align-items: center;
+  gap: 12px clamp(10px, 4vw, 38px);
+  background: linear-gradient(120deg, #dccdf9, #f4e3fa 55%, #ffd4af);
+}
+.schedule-intro .page-title { font-size: clamp(1.85rem, 6vw, 4.65rem); }
+.schedule-intro-copy { align-self: end; }
+.schedule-intro .page-hero-art { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-height: 247px; object-fit: contain; }
+.schedule-intro .btn { align-self: start; justify-self: start; }
+#schedule-matches { scroll-margin-top: 14px; }
+@media (max-width: 520px) {
+  .schedule-intro { grid-template-columns: minmax(0, 1fr) min(26vw, 112px); padding: 18px; }
+  .schedule-intro-copy { grid-column: 1 / -1; }
+  .schedule-intro .page-hero-art { grid-row: 2; }
+  .schedule-intro .btn { align-self: center; }
+  .schedule-intro .page-sub { font-size: .88rem; }
+  .meeting-board-header h2 { gap: 7px; }
+  .meeting-card-footer .btn, .schedule-all .btn { width: 100%; justify-content: center; }
+}

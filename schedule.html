@@ -9,12 +9,13 @@
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <link rel="stylesheet" href="css/site.css?v=3">
+<link rel="stylesheet" href="css/public-schedule.css">
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/config.js"></script>
 <script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/public-data.js"></script>
-<script defer src="js/schedule.js"></script>
-<script defer src="js/public-schedule.js?v=4"></script>
+<script defer src="js/schedule.js?v=2"></script>
+<script defer src="js/public-schedule.js?v=5"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 </head>
@@ -34,15 +35,38 @@
   </div>
 </nav>
 <main id="main" tabindex="-1" class="container page-main">
-  <div class="page-hero">
-    <h1 class="page-title">Расписание встреч</h1>
-    <img class="page-hero-icon" width="251" height="350" src="image/stickers/lesik-listen.webp" decoding="async" alt="">
+  <div class="page-hero schedule-intro">
+    <div class="schedule-intro-copy">
+      <h1 class="page-title">Расписание встреч</h1>
+      <p class="page-sub">Кино, путешествия, работа и другие темы для живого английского. Выбери то, что хочется обсудить.</p>
+    </div>
+    <a class="btn" href="#schedule-matches">Смотреть встречи</a>
+    <img class="page-hero-art" width="251" height="350" src="image/stickers/lesik-listen.webp" decoding="async" alt="">
   </div>
-  <p class="muted" style="margin-bottom: 12px">Подбираешь группу? <a href="level-test.html">Проверь уровень английского</a>.</p>
-  <label for="meet-level">Уровень группы</label>
-  <select id="meet-level"><option value="">Все уровни</option></select>
-  <div id="meet-list" class="stack" aria-live="polite">Загружаем расписание…</div>
-  <button type="button" id="meet-retry" class="btn" hidden>Повторить загрузку</button>
+  <section class="meeting-board" id="schedule-matches" aria-labelledby="meet-heading">
+    <header class="meeting-board-header">
+      <h2 id="meet-heading"><img width="128" height="128" src="image/icons/calendar.webp" decoding="async" loading="lazy" alt="">Ближайшие созвоны</h2>
+      <p>В группе до шести участников, чтобы каждый успел поговорить.</p>
+    </header>
+    <div class="meeting-filters">
+      <div class="meeting-level-filter">
+        <label for="meet-level">Уровень группы</label>
+        <select id="meet-level"><option value="">Все уровни</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+      </div>
+      <a href="level-test.html">Не знаешь свой уровень?</a>
+    </div>
+    <div class="meeting-list" id="meet-list" aria-live="polite">
+      <p class="meeting-message">Загружаем расписание…</p>
+    </div>
+    <template id="meet-empty">
+      <div class="meeting-empty">
+        <img src="image/site/lesik-sweeps.webp" width="332" height="410" decoding="async" loading="lazy" alt="Лесик подметает пол метлой">
+        <h3>Ближайших встреч пока нет</h3>
+        <p>Анонсы созвонов — в <a href="index.html#contacts">Telegram</a>.</p>
+        <button class="btn ghost" type="button" hidden>Показать все уровни</button>
+      </div>
+    </template>
+  </section>
 </main>
 <footer>
   <div class="container">
