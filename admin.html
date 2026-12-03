@@ -44,6 +44,11 @@ th { background: var(--purple-soft); }
 .rowform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rowform input, .rowform select { flex: 1 1 125px; }
 .rowform input[type="hidden"] { display: none; }
+.promo-admin h3 { margin-bottom: 10px; }
+.promo-admin .rowform { align-items: end; }
+.promo-admin label { display: grid; gap: 4px; max-width: 100%; }
+.promo-admin label input { width: 100%; }
+.promo-admin [role="status"]:not(:empty) { margin-top: 8px; }
 #panel .btn:not(.primary) { background: var(--purple-soft); color: var(--text); box-shadow: none; }
 .crm-list-card h2, .crm-contact { margin: 0; }
 .crm-search-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px 12px; }
@@ -130,7 +135,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/timezone-select.js"></script>
-<script defer src="js/admin.js?v=16"></script>
+<script defer src="js/admin.js?v=17"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -151,7 +156,7 @@ th { background: var(--purple-soft); }
   <div class="page-hero">
     <div>
       <h1 class="page-title">Админка</h1>
-      <p class="page-sub" id="hint" role="status">Созвоны, спикеры, цены, записи, заявки, CRM и оплаты.</p>
+      <p class="page-sub" id="hint" role="status">Встречи, спикеры, цены, промокоды, записи, заявки, CRM и оплаты.</p>
     </div>
     <img class="page-hero-icon" width="128" height="128" src="image/icons/group.webp" decoding="async" alt="">
   </div>

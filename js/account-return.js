@@ -4,7 +4,7 @@
   var uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   function returnTarget(value) {
     if (value === "cabinet.html") return "profile.html#settings";
-    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
+    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "admin.html?tab=promos", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
     if (value?.startsWith("profile.html?")) {
       var profile = new URLSearchParams(value.slice("profile.html?".length));
       var selected = profile.get("session");
@@ -38,8 +38,12 @@
       return uuid.test(session || "") ? meeting(session) : "";
     }
     if (!value || !value.startsWith("order.html?")) return "";
-    var pack = new URLSearchParams(value.slice("order.html?".length)).get("pack");
-    return pack ? "order.html?pack=" + encodeURIComponent(pack) : "";
+    var offer = new URLSearchParams(value.slice("order.html?".length));
+    var pack = offer.get("pack");
+    var promo = offer.get("promo");
+    if (!pack) return "";
+    return "order.html?pack=" + encodeURIComponent(pack) +
+      (/^[A-Z0-9][A-Z0-9_-]{2,31}$/i.test(promo || "") ? "&promo=" + encodeURIComponent(promo.toUpperCase()) : "");
   }
 
   function target(value) {

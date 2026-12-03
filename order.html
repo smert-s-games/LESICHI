@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
 <title>Оформление заказа — Lesichi</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
@@ -14,12 +15,21 @@
 .summary h2 { margin-top: 6px; }
 .price { color: var(--text); font-size: 2.5rem; font-weight: 900; line-height: 1.2; margin-block: 10px; }
 .price span { font-size: 1rem; }
+.promo-breakdown { display: grid; gap: 5px; margin-block: 10px 12px; }
+.promo-breakdown div { display: flex; justify-content: space-between; gap: 8px; }
+.promo-breakdown dd { margin: 0; font-weight: 760; }
+.checkout-promo { border-block: 1px solid var(--line); margin-block: 14px; padding-block: 12px; }
+.checkout-promo label { font-weight: 760; }
+.checkout-promo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.checkout-promo-actions input { min-width: 0; flex: 1 1 145px; }
+.checkout-promo-status:empty { display: none; }
 .msg { margin-top: 12px; }
 .payment-help { margin-top: 12px; }
 .payment-placeholder { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--purple-pale); }
 .payment-placeholder .btn { margin-top: 9px; }
 #done { text-align: center; }
 #done h2 { margin-bottom: 10px; }
+@media (min-width: 701px) { .layout > .summary { grid-column: 2; grid-row: 1; } .layout > #form { grid-column: 1; grid-row: 1; } }
 @media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <meta name="theme-color" content="#dfd3f8">
@@ -28,7 +38,8 @@
 <script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
-<script defer src="js/order.js?v=4"></script>
+<script defer src="js/package-label.js"></script>
+<script defer src="js/order.js?v=5"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -55,6 +66,33 @@
   </div>
   <div class="card" id="gate"><p class="muted">Проверяю вход…</p></div>
   <div class="layout" id="order" hidden>
+    <aside class="card summary">
+      <p class="muted">Выбранный пакет</p>
+      <h2 id="pack-title"></h2>
+      <dl class="promo-breakdown muted" id="promo-breakdown" hidden>
+        <div><dt>Обычная цена</dt><dd id="promo-list-price"></dd></div>
+        <div><dt id="promo-amount-label">Скидка</dt><dd id="promo-amount"></dd></div>
+      </dl>
+      <p class="muted">К оплате</p>
+      <div class="price" id="pack-price" aria-live="polite"></div>
+      <p class="muted">60 минут · до 6 участников</p>
+      <form class="checkout-promo form-fields" id="checkout-promo">
+        <label for="checkout-code">Промокод</label>
+        <div class="checkout-promo-actions">
+          <input id="checkout-code" name="promo" placeholder="Например, FOX20" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32">
+          <button class="btn ghost" type="submit">Применить</button>
+          <button class="btn ghost" id="promo-remove" type="button" hidden>Убрать</button>
+        </div>
+        <p id="checkout-promo-status" class="checkout-promo-status muted" role="status"></p>
+      </form>
+      <div class="payment-placeholder" id="payment-options">
+        <h3>Оплата онлайн</h3>
+        <p class="muted">Оплата картой пока недоступна. После оформления заказа можно оплатить по реквизитам.</p>
+        <button class="btn ghost" type="button" disabled>Оплатить картой</button>
+      </div>
+      <p id="free-order-info" class="muted" hidden>Оплачивать этот заказ не нужно. Встречи появятся после подтверждения клубом.</p>
+      <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
+    </aside>
     <form class="card form-fields" id="form">
       <h2>Контакты</h2>
       <label for="name">Имя</label>
@@ -64,20 +102,8 @@
       <label for="tg">Telegram</label>
       <input id="tg" placeholder="@username">
       <p class="msg" id="msg" role="status"></p>
-      <p style="margin-top:16px"><button class="btn btn-orange" type="submit">Оформить заказ</button></p>
+      <p style="margin-top:16px"><button class="btn btn-orange" id="order-submit" type="submit">Оформить заказ</button></p>
     </form>
-    <aside class="card summary">
-      <p class="muted">Выбранный пакет</p>
-      <h2 id="pack-title">4 созвона</h2>
-      <div class="price" id="pack-price">50 <span>BYN</span></div>
-      <p class="muted" id="pack-meta">4 созвона по 60 минут · группа до 6</p>
-      <div class="payment-placeholder">
-        <h3>Оплата онлайн</h3>
-        <p class="muted">Оплата картой пока недоступна. После оформления заказа можно оплатить по реквизитам.</p>
-        <button class="btn ghost" type="button" disabled>Оплатить картой</button>
-      </div>
-      <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
-    </aside>
   </div>
   <div class="card" id="done" hidden>
     <h2>Заказ принят</h2>

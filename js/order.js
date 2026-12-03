@@ -1,165 +1,254 @@
 (function () {
-  var key = new URLSearchParams(location.search).get("pack") || "pack4";
-  var here = "order.html?pack=" + encodeURIComponent(key);
-  var pack = null;
-  var requestId;
+  "use strict";
 
-  var cfg = window.LESICHI_SUPABASE || {};
-  var sb = (cfg.url && cfg.anonKey && window.supabase)
-    ? window.supabase.createClient(cfg.url, cfg.anonKey)
-    : null;
+  const byId = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const key = params.get("pack") || "pack4";
+  const config = window.LESICHI_SUPABASE;
+  const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
+  const form = byId("form");
+  const submit = byId("order-submit");
+  const status = byId("msg");
+  const promoForm = byId("checkout-promo");
+  const promoField = byId("checkout-code");
+  const promoStatus = byId("checkout-promo-status");
+  const promoApply = promoForm.querySelector('button[type="submit"]');
+  const promoRemove = byId("promo-remove");
+  const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
+  const normalize = value => value.trim().toUpperCase();
+  const valid = value => /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(value);
+  let pack;
+  let quote;
+  let pending;
+  let checking = false;
+  let saving = false;
+
+  promoField.value = normalize(params.get("promo") || "");
+
+  function checkoutUrl() {
+    const query = new URLSearchParams({ pack: key });
+    const code = normalize(promoField.value);
+    if (valid(code)) query.set("promo", code);
+    return "order.html?" + query;
+  }
 
   function toLogin() {
-    location.replace("login.html?next=" + encodeURIComponent(here));
+    location.replace("login.html?next=" + encodeURIComponent(checkoutUrl()));
   }
 
-  function plural(n) {
-    var m10 = n % 10, m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return "созвон";
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "созвона";
-    return "созвонов";
+  function message(node, text, error = false) {
+    node.textContent = text;
+    node.style.color = error ? "#B42318" : "";
   }
 
-  function friendly(err) {
-    var m = (err && err.message) || "";
-    if (!m || /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout/i.test(m)) {
-      return "Сервис временно недоступен. Попробуй ещё раз через несколько минут.";
-    }
-    return m;
+  function friendly(error) {
+    const errors = {
+      "invalid promo": "Такого промокода нет. Проверь код или убери его.",
+      "promo used": "Этот промокод уже применён к твоему заказу. Для другой покупки убери код или введи новый.",
+      "too many pending orders": "У тебя уже есть несколько неоплаченных заказов. Дождись подтверждения или напиши нам.",
+      "unknown package": "Этот пакет сейчас недоступен. Выбери другой в разделе цен."
+    };
+    return errors[error?.message] || "Не удалось выполнить запрос. Попробуй ещё раз.";
   }
 
-  function showGateError(text) {
-    var gate = document.getElementById("gate");
+  function gateError(text) {
+    const gate = byId("gate");
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = text || "Не удалось загрузить оформление заказа.";
+    const retry = document.createElement("button");
+    retry.className = "btn ghost";
+    retry.type = "button";
+    retry.textContent = "Обновить";
+    retry.onclick = () => location.reload();
+    gate.replaceChildren(note, retry);
     gate.hidden = false;
-    gate.innerHTML = "";
-    var p = document.createElement("p");
-    p.className = "muted";
-    p.textContent = text || "Сервис временно недоступен. Попробуй ещё раз через несколько минут. ";
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "btn";
-    b.textContent = "Обновить";
-    b.addEventListener("click", function () { location.reload(); });
-    gate.appendChild(p);
-    gate.appendChild(b);
-  }
-
-  async function boot() {
-    try {
-      await bootInner();
-    } catch (e) {
-      showGateError();
-    }
   }
 
   function getPack() {
-    return sb.from("packages").select("code,title,sessions_count,price_byn")
+    return db.from("packages").select("code,sessions_count,price_byn")
       .eq("code", key).eq("is_active", true).maybeSingle();
   }
 
+  function updateButtons() {
+    const code = normalize(promoField.value);
+    const busy = checking || saving;
+    submit.disabled = !pack || busy || Boolean(code && quote?.code !== code);
+    promoField.readOnly = busy;
+    promoApply.disabled = busy || !code;
+    promoRemove.disabled = busy;
+    promoRemove.hidden = !code;
+  }
+
   function showPack() {
-    document.getElementById("pack-title").textContent = pack.title;
-    document.getElementById("pack-price").innerHTML = Number(pack.price_byn) + " <span>BYN</span>";
-    document.getElementById("pack-meta").textContent =
-      pack.sessions_count + " " + plural(pack.sessions_count) + " по 60 минут · группа до 6";
+    if (!pack) { updateButtons(); return; }
+    const price = quote?.price ?? pack.price_byn;
+    const total = quote?.total ?? price;
+    const free = Number(total) === 0;
+    byId("pack-title").textContent = LesichiPackageLabel(quote?.sessions ?? pack.sessions_count);
+    const currency = document.createElement("span");
+    currency.textContent = "BYN";
+    byId("pack-price").replaceChildren(decimal.format(total), " ", currency);
+    byId("promo-breakdown").hidden = !quote;
+    if (quote) {
+      byId("promo-list-price").textContent = decimal.format(price) + " BYN";
+      byId("promo-amount-label").textContent = "Скидка " + quote.percent + "%";
+      const discount = Math.round((Number(price) - Number(total)) * 100) / 100;
+      byId("promo-amount").textContent = "−" + decimal.format(discount) + " BYN";
+    }
+    byId("payment-options").hidden = free;
+    byId("free-order-info").hidden = !free;
+    submit.textContent = free ? "Оформить бесплатно" : "Оформить заказ";
+    updateButtons();
   }
 
-  async function bootInner() {
-    if (!sb) {
-      showGateError();
-      return;
+  async function applyPromo() {
+    const code = normalize(promoField.value);
+    if (!pack || checking || !code) return false;
+    promoField.value = code;
+    quote = null;
+    if (!valid(code)) {
+      message(promoStatus, "В коде должно быть 3–32 латинских символа, цифры, дефис или подчёркивание.", true);
+      showPack();
+      return false;
     }
-    var session = await sb.auth.getSession();
-    if (session.error) throw session.error;
-    var user = session.data && session.data.session && session.data.session.user;
-    if (!user) {
-      toLogin();
-      return;
-    }
-
-    window.LesichiSupportNotices?.start(sb, user.id);
-
-    // Цена и состав берутся из базы, чтобы совпадать с тем, что спишет сервер
-    var [packRes, profile] = await Promise.all([
-      getPack(),
-      sb.from("profiles").select("full_name,email,telegram").eq("id", user.id).maybeSingle()
-    ]);
-    if (packRes.error || profile.error) { showGateError(); return; }
-    pack = packRes.data;
-    var gate = document.getElementById("gate");
-    if (!pack) {
-      gate.innerHTML = "<p class='muted'>Такого пакета нет или он сейчас недоступен. <a href='index.html#pricing'>К ценам</a></p>";
-      return;
-    }
+    checking = true;
+    message(promoStatus, "Проверяем промокод…");
     showPack();
-
-    var p = profile.data || {};
-    document.getElementById("name").value = p.full_name || "";
-    var email = document.getElementById("email");
-    email.value = p.email || user.email || "";
-    email.readOnly = true;
-    document.getElementById("tg").value = p.telegram || "";
-    gate.hidden = true;
-    document.getElementById("order").hidden = false;
+    try {
+      const result = await db.rpc("promo_order_quote", { p_package: key, p_promo: code });
+      if (result.error || !result.data) throw result.error || Error();
+      quote = result.data;
+      // The quote was validated against the current catalog at the time of application.
+      pack.price_byn = quote.price;
+      pack.sessions_count = quote.sessions;
+      history.replaceState(null, "", checkoutUrl());
+      message(promoStatus, "Промокод " + quote.code + " применён к этому заказу.");
+      return true;
+    } catch (error) {
+      message(promoStatus, friendly(error), true);
+      return false;
+    } finally {
+      checking = false;
+      showPack();
+    }
   }
 
-  document.getElementById("form").addEventListener("submit", async function (e) {
-    e.preventDefault();
-    if (!pack) return;
-    var msg = document.getElementById("msg");
-    var btn = e.target.querySelector("button[type=submit]");
-    if (btn.disabled) return;
-    msg.style.color = "#2B1B5E";
-    msg.textContent = "Оформляю заказ…";
-    btn.disabled = true;
+  promoForm.onsubmit = event => {
+    event.preventDefault();
+    if (!saving) applyPromo();
+  };
+  promoField.oninput = () => {
+    quote = null;
+    message(promoStatus, "");
+    showPack();
+  };
+  promoRemove.onclick = () => {
+    promoField.value = "";
+    quote = null;
+    history.replaceState(null, "", checkoutUrl());
+    message(promoStatus, "Промокод убран.");
+    showPack();
+    promoField.focus();
+  };
 
+  async function boot() {
+    if (!db) { gateError(); return; }
     try {
-      var session = await sb.auth.getSession();
+      const session = await db.auth.getSession();
       if (session.error) throw session.error;
-      var user = session.data.session?.user;
+      const user = session.data.session?.user;
       if (!user) { toLogin(); return; }
-      var saved = await sb.from("profiles").update({
-        full_name: document.getElementById("name").value.trim(),
-        telegram: document.getElementById("tg").value.trim()
+      window.LesichiSupportNotices?.start(db, user.id);
+      const [offer, profile] = await Promise.all([
+        getPack(),
+        db.from("profiles").select("full_name,email,telegram").eq("id", user.id).maybeSingle()
+      ]);
+      if (offer.error || profile.error) throw offer.error || profile.error;
+      pack = offer.data;
+      if (!pack) {
+        byId("gate").innerHTML = '<p class="muted">Такого пакета нет или он сейчас недоступен. <a href="index.html#pricing">К ценам</a></p>';
+        return;
+      }
+      byId("name").value = profile.data?.full_name || "";
+      byId("email").value = profile.data?.email || user.email || "";
+      byId("email").readOnly = true;
+      byId("tg").value = profile.data?.telegram || "";
+      showPack();
+      byId("gate").hidden = true;
+      byId("order").hidden = false;
+      if (promoField.value) await applyPromo();
+    } catch { gateError(); }
+  }
+
+  async function refreshOffer() {
+    const updated = await getPack();
+    if (updated.error) throw updated.error;
+    pack = updated.data;
+    const code = normalize(promoField.value);
+    if (pack && code) await applyPromo();
+    else showPack();
+  }
+
+  function orderRequest() {
+    const values = quote ? {
+      p_package: key, p_promo: quote.code, p_price: Number(quote.price), p_sessions: quote.sessions,
+      p_percent: quote.percent, p_total: Number(quote.total)
+    } : {
+      p_code: key, p_expected_price: Number(pack.price_byn), p_expected_sessions: pack.sessions_count
+    };
+    const signature = JSON.stringify(values);
+    if (pending?.signature !== signature) pending = { signature, id: crypto.randomUUID() };
+    return db.rpc(quote ? "create_promo_order" : "create_order", { ...values, p_request_id: pending.id });
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled || !pack) return;
+    saving = true;
+    updateButtons();
+    message(status, "Оформляем заказ…");
+    try {
+      const session = await db.auth.getSession();
+      if (session.error) throw session.error;
+      const user = session.data.session?.user;
+      if (!user) { toLogin(); return; }
+      const saved = await db.from("profiles").update({
+        full_name: byId("name").value.trim(),
+        telegram: byId("tg").value.trim()
       }).eq("id", user.id);
       if (saved.error) throw saved.error;
-
-      requestId ||= crypto.randomUUID();
-      var res = await sb.rpc("create_order", {
-        p_code: pack.code,
-        p_expected_price: Number(pack.price_byn),
-        p_expected_sessions: pack.sessions_count,
-        p_request_id: requestId
-      });
-      if (res.error?.message === "offer changed") {
-        var updated = await getPack();
-        if (updated.error) throw updated.error;
-        pack = updated.data;
-        requestId = null;
-        if (!pack) throw new Error("Этот пакет больше недоступен.");
-        showPack();
-        throw new Error("Условия пакета обновились. Проверь сумму и количество занятий, затем подтверди заказ снова.");
+      const result = await orderRequest();
+      if (result.error?.message === "offer changed") {
+        await refreshOffer();
+        message(status, pack
+          ? "Условия заказа изменились. Проверь обновлённую сумму и подтверди заказ снова."
+          : friendly({ message: "unknown package" }), true);
+        return;
       }
-      if (res.error) throw res.error;
+      if (result.error) throw result.error;
 
-      document.getElementById("order").hidden = true;
-      document.getElementById("done").hidden = false;
-      document.getElementById("done-text").textContent =
-        "Заказ «" + pack.title + "» на " + Number(pack.price_byn) + " BYN создан. " +
-        "Мы свяжемся с тобой в Telegram или по почте и пришлём реквизиты. " +
-        "Занятия появятся в кабинете сразу после подтверждения оплаты.";
+      const total = Number(quote?.total ?? pack.price_byn);
+      const count = quote?.sessions ?? pack.sessions_count;
+      byId("order").hidden = true;
+      byId("done").hidden = false;
+      byId("done-text").textContent = "Заказ оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
+        (total === 0 ? "К оплате 0 BYN. Оплата не нужна."
+          : "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту.") +
+        " Встречи появятся в профиле после подтверждения заказа.";
     } catch (error) {
-      msg.style.color = "#B42318";
-      msg.textContent = error.message === "too many pending orders"
-        ? "У тебя уже есть несколько неоплаченных заказов. Дождись подтверждения или напиши нам."
-        : friendly(error);
-      if (error.message === "unknown package") {
-        pack = null;
-        msg.textContent = "Этот пакет больше недоступен.";
+      if (["invalid promo", "promo used"].includes(error?.message)) {
+        quote = null;
+        showPack();
+        message(promoStatus, friendly(error), true);
       }
-      btn.disabled = !pack;
+      if (error?.message === "unknown package") pack = null;
+      message(status, friendly(error), true);
+    } finally {
+      saving = false;
+      updateButtons();
     }
-  });
+  };
 
   boot();
 })();

@@ -5,6 +5,7 @@
     ["sessions", "Созвоны"],
     ["speakers", "Спикеры"],
     ["packages", "Цены"],
+    ["promos", "Промокоды"],
     ["bookings", "Записи"],
     ["leads", "Заявки"],
     ["clients", "CRM"],
@@ -232,6 +233,8 @@
       panel.querySelectorAll("form").forEach(function (f) {
         f.onsubmit = function (e) { e.preventDefault(); savePack(f); };
       });
+    } else if (tab === "promos") {
+      await renderPromos(panel);
     } else if (tab === "bookings") {
       var b = await sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at,status)").order("created_at", { ascending: false });
       if (b.error) throw b.error;
@@ -288,12 +291,14 @@
     } else if (tab === "clients") {
       await renderClients(panel);
     } else if (tab === "payments") {
-      var pay = await sb.from("payments").select("id,amount_byn,sessions_count,status,created_at,profiles(email),packages(title)").order("created_at", { ascending: false });
+      var pay = await sb.from("payments").select("id,amount_byn,sessions_count,status,created_at,promo_code,promo_discount_percent,profiles(email),packages(title)").order("created_at", { ascending: false });
       if (pay.error) throw pay.error;
-      panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Занятий в заказе</th><th>Сумма</th><th>Статус</th><th>Дата заказа</th></tr>" +
+      panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Встреч</th><th>Сумма</th><th>Промокод</th><th>Статус</th><th>Дата заказа</th></tr>" +
         (pay.data || []).map(function (r) {
           return "<tr><td>" + esc(r.profiles?.email) + "</td><td>" + esc(r.packages?.title) + "</td><td>" + esc(r.sessions_count ?? "—") +
-            "</td><td>" + esc(r.amount_byn) + " BYN</td><td><select data-pay='" + esc(r.id) + "' aria-label='Статус оплаты'>" +
+            "</td><td>" + esc(r.amount_byn) + " BYN</td><td>" +
+            (r.promo_code ? esc(r.promo_code + " · −" + r.promo_discount_percent + "%") : "—") +
+            "</td><td><select data-pay='" + esc(r.id) + "' aria-label='Статус оплаты'>" +
             Object.keys(paymentLabels).map(function (s) {
               return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + paymentLabels[s] + "</option>";
             }).join("") + "</select></td><td>" + esc(crmDate(r.created_at)) + "</td></tr>";
@@ -304,6 +309,50 @@
         });
       });
     }
+  }
+
+  async function renderPromos(panel) {
+    const result = await sb.rpc("admin_list_purchase_promos");
+    if (result.error) throw result.error;
+    function editor(promo) {
+      const creating = !promo;
+      const title = creating ? "Новый промокод" : "Промокод " + promo.code;
+      return '<form class="card promo-admin" data-promo-id="' + esc(promo?.id || "") + '">' +
+        '<h3>' + esc(title) + '</h3><div class="rowform">' +
+        '<label>Код<input name="code" value="' + esc(promo?.code || "") +
+        '" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
+        '<label>Скидка, %<input name="percent" type="number" min="1" max="100" step="1" value="' +
+        esc(promo?.discount_percent ?? "") + '" required></label>' +
+        '<button class="btn primary" type="submit">' + (creating ? "Добавить промокод" : "Сохранить") + '</button>' +
+        '</div><p class="muted" role="status"></p></form>';
+    }
+    panel.innerHTML = '<div class="stack">' + editor(null) +
+      (result.data.length ? result.data.map(editor).join("") : '<p class="muted">Промокодов пока нет.</p>') + '</div>';
+    panel.querySelectorAll("form[data-promo-id]").forEach(form => {
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const code = form.elements.code.value.trim().toUpperCase();
+        const percent = form.elements.percent.valueAsNumber;
+        const button = form.querySelector('button[type="submit"]');
+        const status = form.querySelector('[role="status"]');
+        if (button.disabled) return;
+        if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !Number.isInteger(percent) || percent < 1 || percent > 100) {
+          status.textContent = "Укажи код из 3–32 латинских символов и скидку от 1 до 100.";
+          return;
+        }
+        button.disabled = true;
+        status.textContent = "Сохраняем…";
+        try {
+          const saved = await sb.rpc("admin_save_purchase_promo", {
+            p_id: form.dataset.promoId || null, p_code: code, p_percent: percent
+          });
+          if (saved.error) throw saved.error;
+          if (form.isConnected && await render(true)) msg("Промокод " + code + " сохранён.");
+        } catch (error) {
+          status.textContent = error?.code === "23505" ? "Этот код уже существует." : "Не удалось сохранить промокод.";
+        } finally { button.disabled = false; }
+      };
+    });
   }
 
   function bindStatus(select, save, histories) {
@@ -1186,7 +1235,7 @@
     var user = session.data && session.data.session && session.data.session.user;
     if (!user) {
       var target = clientId ? "admin.html?client=" + encodeURIComponent(clientId)
-        : (["clients", "speakers"].includes(current) ? "admin.html?tab=" + current : "admin.html");
+        : (["clients", "speakers", "promos"].includes(current) ? "admin.html?tab=" + current : "admin.html");
       location.replace("login.html?next=" + encodeURIComponent(target));
       return;
     }
