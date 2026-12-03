@@ -15,8 +15,9 @@
 .speaker-directory-status:empty { display: none; }
 .speaker-directory-control { margin-top: 14px; }
 .speaker-directory-card {
+  --speaker-media-width: clamp(145px, 19.5vw, 220px);
   display: grid;
-  grid-template-columns: clamp(114px, 17vw, 182px) minmax(0, 1fr) clamp(160px, 28vw, 305px);
+  grid-template-columns: var(--speaker-media-width) minmax(0, 1fr) var(--speaker-media-width);
   gap: clamp(14px, 2.4vw, 26px);
   align-items: start;
   padding: clamp(12px, 2.6vw, 24px);
@@ -26,15 +27,17 @@
   color: var(--text);
   box-shadow: var(--shadow);
 }
-.speaker-portrait {
+:is(.speaker-portrait, .speaker-introduction) {
   display: grid;
   place-items: center;
   position: relative;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid #d2bfeb;
   border-radius: 16px;
+}
+.speaker-portrait {
+  border: 1px solid #d2bfeb;
   background: radial-gradient(ellipse at 85% 85%, #ffe1ba, #e0cdf4 67%);
 }
 .speaker-initials { font-size: clamp(1.5rem, 4.5vw, 3.4rem); font-weight: 850; color: var(--purple-deep); }
@@ -50,17 +53,12 @@
 .speaker-facts dd { margin: 0; color: var(--muted); }
 .speaker-directory-link { display: inline-flex; min-height: 38px; align-items: center; margin-top: 5px; font-size: .85rem; font-weight: 750; }
 .speaker-introduction {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  align-self: center;
-  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 15px;
   background: #f3edfb;
 }
+.speaker-introduction > :is(button, iframe, video) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .speaker-introduction > p { padding: 8px; text-align: center; font-size: .84rem; }
-.speaker-introduction iframe, .speaker-introduction video { display: block; width: 100%; height: 100%; border: 0; background: #241339; }
+.speaker-introduction iframe, .speaker-introduction video { display: block; border: 0; background: #241339; }
 .speaker-video-play {
   display: grid;
   align-content: center;
@@ -111,6 +109,7 @@
 #speaker-editor-state:not(:empty) { margin-top: 8px; }
 @media (max-width: 650px) {
   .speaker-directory-card { grid-template-columns: clamp(70px, 23vw, 120px) minmax(0, 1fr); gap: 12px; }
-  .speaker-introduction { grid-column: 1 / -1; }
+  .speaker-portrait { aspect-ratio: 1; }
+  .speaker-introduction { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
   .speaker-editor-grid { grid-template-columns: minmax(0, 1fr); }
 }

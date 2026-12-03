@@ -8,7 +8,8 @@
   const retry = document.getElementById("speaker-directory-retry");
   const detail = document.getElementById("speaker-directory-detail");
   const id = detail ? new URLSearchParams(location.search).get("id") : null;
-  const size = Number(list.dataset.limit) || 12;
+  const featured = list.hasAttribute("data-limit");
+  const size = featured ? Number(list.dataset.limit) : 12;
   const media = window.LesichiSpeakerMedia;
   let offset = 0;
   let loading = false;
@@ -105,6 +106,34 @@
     return article;
   }
 
+  async function pickFeatured(query) {
+    const records = [];
+    const pageSize = 100;
+    let page;
+    do {
+      page = await LesichiPublicData.read("speakers", { ...query, offset: records.length, limit: pageSize });
+      records.push(...page);
+    } while (page.length === pageSize);
+
+    const count = Math.min(size, records.length);
+    for (let index = 0; index < count; index += 1) {
+      const selected = index + Math.floor(Math.random() * (records.length - index));
+      [records[index], records[selected]] = [records[selected], records[index]];
+    }
+
+    const selection = records.slice(0, count);
+    const fingerprint = () => selection.map(person => person.id).sort().join(",");
+    try {
+      const key = "lesichi-featured-speakers";
+      if (records.length > count && sessionStorage.getItem(key) === fingerprint()) {
+        const remaining = count + Math.floor(Math.random() * (records.length - count));
+        selection[Math.floor(Math.random() * count)] = records[remaining];
+      }
+      sessionStorage.setItem(key, fingerprint());
+    } catch { /* The selection still works without browser storage. */ }
+    return selection;
+  }
+
   async function load() {
     if (loading) return;
     if (detail && id !== null && !media.isId(id)) {
@@ -123,7 +152,7 @@
         offset, limit: more ? size + 1 : size
       };
       if (id) { query.id = "eq." + id; query.limit = 1; }
-      const rows = await LesichiPublicData.read("speakers", query);
+      const rows = featured ? await pickFeatured(query) : await LesichiPublicData.read("speakers", query);
       const batch = rows.slice(0, size);
       list.append(...batch.map(card));
       offset += batch.length;
