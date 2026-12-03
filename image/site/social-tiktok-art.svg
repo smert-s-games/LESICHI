@@ -17,13 +17,9 @@
     <path d="M161 57v9m-4.5-4.5h9" fill="none" stroke="#f8eeff" stroke-width="1.8" stroke-linecap="round"/>
     <circle cx="113" cy="117" r="2" fill="#f8eeff" stroke="none"/>
     <circle cx="158" cy="156" r="2.5" fill="#f8eeff" stroke="none"/>
-  </g>
-  <g transform="rotate(-12 135 116)" stroke="#211238" stroke-width="2.6" stroke-linejoin="round">
-    <path d="M160 153q28-14 29-34-12-6-21 7 8-14 1-25-10-12-25-14l-33 9q-13 11-10 27l-7-4q-5 13 6 25l12 6q23 15 48 3Z" fill="#211238"/>
-    <path d="M154 148q28-14 29-34-12-6-21 7 8-14 1-25-10-12-25-14l-33 9q-13 11-10 27l-7-4q-5 13 6 25l12 6q23 15 48 3Z" fill="#f49a53"/>
-    <path d="M168 134q13-10 15-20-10-4-16 3 6-14-4-21-9 7-10 19l9-2q-4 8-3 13Z" fill="#fff2cd" stroke="none"/>
-    <path d="M116 104q0-2 4-2l24 9q3 1 1 4l-21 16q-3 2-4-1Z" fill="#fff6e2"/>
-    <path d="m88 97-12-4m13 13-16 1m91-25 8-7" fill="none" stroke="#f1daff" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="141.5" cy="115" r="23" fill="#211238"/>
+    <circle cx="139.5" cy="112" r="23" fill="#ffe2a6"/>
+    <path d="M134 102l17 10-17 10Z" fill="#211238" stroke-width="1.8"/>
   </g>
   <g transform="translate(180 150) rotate(-8 25 25)" stroke="#211238" stroke-width="2.4">
     <rect x="3" y="4" width="50" height="50" rx="16" fill="#211238"/>
