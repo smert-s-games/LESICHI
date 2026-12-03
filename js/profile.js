@@ -190,6 +190,7 @@
     byId("profile-owner").hidden = !owner;
     byId("profile-admin-link").hidden = !owner || !card.is_admin;
     byId("profile-speaker-link").hidden = !owner || !card.is_speaker;
+    byId("profile-speaker-edit").hidden = !owner || !card.is_speaker;
     byId("profile-preview-bar").hidden = !preview;
     copy.hidden = !shareable;
     copyFallback.hidden = true;
@@ -307,31 +308,13 @@
     }
   }
 
-  async function squareAvatar(file) {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 6 * 1024 * 1024) {
-      throw new Error("Выбери JPEG, PNG или WebP до 6 МБ.");
-    }
-    let bitmap;
-    try { bitmap = await createImageBitmap(file); }
-    catch { throw new Error("Не удалось открыть фото. Попробуй другое изображение."); }
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 256;
-      const size = Math.min(bitmap.width, bitmap.height);
-      canvas.getContext("2d").drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 256, 256);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .85));
-      if (blob?.type !== "image/webp") throw new Error("Браузер не смог подготовить фотографию.");
-      return blob;
-    } finally { bitmap.close(); }
-  }
-
   upload.addEventListener("change", async () => {
     const file = upload.files[0];
     if (!file || avatarFields.disabled) return;
     setBusy(true);
     avatarStatus.textContent = "Сохраняем фото…";
     try {
-      const blob = await squareAvatar(file);
+      const blob = await LesichiProfilePhoto.square(file);
       const path = avatarPath();
       const { error } = await avatars.upload(path, blob, { upsert: true, contentType: blob.type, cacheControl: "0" });
       if (error) throw new Error("Не удалось сохранить фото. Попробуй загрузить ещё раз.");

@@ -189,6 +189,7 @@
       }
       name.textContent = profile.data;
       name.hidden = false;
+      window.LesichiSpeakerEditor?.open(sb);
       status.textContent = "Загружаем занятия…";
       await Promise.all(sections.map(section => loadPage(section, 0, expected)));
       if (expected !== version) return;

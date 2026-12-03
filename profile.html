@@ -8,7 +8,7 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=7">
+<link rel="stylesheet" href="css/profile.css?v=8">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
@@ -22,7 +22,8 @@
 <script defer src="js/profile-meetings.js"></script>
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/profile-account.js"></script>
-<script defer src="js/profile.js?v=7"></script>
+<script defer src="js/profile-photo.js"></script>
+<script defer src="js/profile.js?v=8"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -63,7 +64,10 @@
                   <img src="image/achievements/admin_crest.webp" width="30" height="30" alt="" decoding="async">
                   <span>Админ</span>
                 </span>
-                <span id="profile-speaker" class="profile-tag" hidden>Спикер</span>
+                <span id="profile-speaker" class="profile-speaker-chip" hidden>
+                  <img src="image/icons/video.webp" width="25" height="25" alt="" decoding="async">
+                  <span>Спикер</span>
+                </span>
                 <span id="profile-level" class="profile-tag" hidden></span>
               </div>
             </div>
@@ -165,6 +169,7 @@
         <div class="profile-actions profile-account-tools">
           <a class="btn ghost" id="profile-admin-link" href="admin.html" hidden>Админка</a>
           <a class="btn ghost" id="profile-speaker-link" href="speaker.html" hidden>Занятия спикера</a>
+          <a class="btn ghost" id="profile-speaker-edit" href="speaker.html#speaker-profile" hidden>Редактировать карточку спикера</a>
           <a class="btn ghost" href="support.html">Поддержка</a>
           <button class="btn ghost" id="profile-logout" type="button">Выйти</button>
         </div>

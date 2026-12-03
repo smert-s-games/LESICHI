@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://jmwzomkmxxridgtixdvb.supabase.co" crossorigin>
 <link rel="stylesheet" href="css/site.css?v=3">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
+<link rel="stylesheet" href="css/speaker-directory.css">
 <link rel="stylesheet" href="css/speaker.css?v=2">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
@@ -17,7 +18,10 @@
 <script defer src="js/schedule.js?v=3"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
-<script defer src="js/speaker.js?v=3"></script>
+<script defer src="js/profile-photo.js"></script>
+<script defer src="js/speaker-media.js"></script>
+<script defer src="js/speaker-editor.js"></script>
+<script defer src="js/speaker.js?v=5"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -43,6 +47,34 @@
   <a id="speaker-cabinet" class="btn ghost" href="profile.html" hidden>Вернуться в профиль</a>
   <button type="button" class="btn ghost" id="speaker-retry" hidden>Повторить загрузку</button>
   <noscript><p>Включи JavaScript, чтобы открыть занятия.</p></noscript>
+  <details class="card speaker-profile-editor" id="speaker-profile" hidden>
+    <summary>Моя карточка спикера</summary>
+    <p class="muted">Эти данные видны в списке спикеров на сайте после публикации карточки.</p>
+    <form id="speaker-editor-form" class="form-fields">
+      <fieldset disabled>
+        <div class="speaker-editor-grid">
+          <label>Имя для карточки<input name="profile_name" maxlength="70" minlength="2" autocomplete="nickname"></label>
+          <label>Город или страна<input name="origin" maxlength="100"></label>
+          <label>Языки<input name="languages" maxlength="120" placeholder="Например, English, Español"></label>
+          <label>Темы встреч<input name="topic" maxlength="220" placeholder="Например, кино и путешествия"></label>
+        </div>
+        <label>О себе<textarea name="bio" maxlength="1800" rows="4"></textarea></label>
+        <label>Ссылка на видео-визитку<input name="intro_video" type="url" maxlength="1000" placeholder="YouTube или прямая HTTPS-ссылка на MP4"></label>
+        <label for="speaker-photo-file">Фотография · JPEG, PNG или WebP до 6 МБ</label>
+        <div class="speaker-editor-photo-row">
+          <img id="speaker-photo-preview" width="80" height="80" alt="Предпросмотр фото" hidden>
+          <button class="btn ghost" type="button" id="speaker-photo-remove" hidden>Убрать фото</button>
+        </div>
+        <input id="speaker-photo-file" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="speaker-directory-actions">
+          <button class="btn" type="submit">Сохранить карточку</button>
+          <a class="btn ghost" id="speaker-public-profile-link" href="speakers.html" hidden>Открыть публичный профиль</a>
+        </div>
+      </fieldset>
+    </form>
+    <p class="muted" id="speaker-editor-state" role="status"></p>
+    <button class="btn ghost" type="button" id="speaker-editor-retry" hidden>Повторить загрузку карточки</button>
+  </details>
   <div id="speaker-dashboard" class="stack" hidden>
     <div class="speaker-toolbar">
       <h2 id="speaker-upcoming-title">Ближайшие занятия</h2>

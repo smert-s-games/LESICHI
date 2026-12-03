@@ -1,0 +1,148 @@
+(function () {
+  "use strict";
+
+  const list = document.getElementById("speaker-list");
+  if (!list) return;
+  const status = document.getElementById("speaker-directory-status");
+  const more = document.getElementById("speaker-directory-more");
+  const retry = document.getElementById("speaker-directory-retry");
+  const detail = document.getElementById("speaker-directory-detail");
+  const id = detail ? new URLSearchParams(location.search).get("id") : null;
+  const size = Number(list.dataset.limit) || 12;
+  const media = window.LesichiSpeakerMedia;
+  let offset = 0;
+  let loading = false;
+
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value) node.textContent = value;
+    return node;
+  }
+
+  function portrait(person, name) {
+    const box = element("div", "speaker-portrait");
+    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0] || "").join("").toUpperCase();
+    const fallback = element("span", "speaker-initials", initials);
+    fallback.setAttribute("aria-hidden", "true");
+    box.append(fallback);
+    const url = media.photo(person);
+    if (url) {
+      const photo = element("img", "speaker-photo");
+      photo.src = url;
+      photo.width = 400;
+      photo.height = 400;
+      photo.loading = "lazy";
+      photo.decoding = "async";
+      photo.alt = "";
+      photo.onload = () => { fallback.hidden = true; };
+      photo.onerror = () => { photo.remove(); };
+      box.append(photo);
+    }
+    return box;
+  }
+
+  function introduction(person, name) {
+    const panel = element("div", "speaker-introduction");
+    const source = media.video(person.intro_video);
+    if (!source) {
+      panel.append(element("p", "muted", "Видео-визитка пока недоступна"));
+      return panel;
+    }
+    const button = element("button", "speaker-video-play");
+    button.type = "button";
+    button.setAttribute("aria-label", "Смотреть видео-визитку «" + name + "»");
+    const symbol = element("span", "speaker-video-symbol");
+    symbol.setAttribute("aria-hidden", "true");
+    button.append(symbol, element("span", "", "Видео-визитка"));
+    button.onclick = () => {
+      if (source.kind === "youtube") {
+        const frame = element("iframe");
+        frame.title = "Видео-визитка · " + name;
+        frame.src = source.url + "?autoplay=1";
+        frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.allowFullscreen = true;
+        panel.replaceChildren(frame);
+        frame.focus();
+      } else {
+        const video = element("video");
+        video.src = source.url;
+        video.controls = true;
+        video.playsInline = true;
+        video.setAttribute("aria-label", "Видео-визитка · " + name);
+        panel.replaceChildren(video);
+        video.focus();
+        video.play().catch(() => {});
+      }
+    };
+    panel.append(button);
+    return panel;
+  }
+
+  function card(person) {
+    const name = person.profile_name || person.name;
+    const article = element("article", "speaker-directory-card");
+    const copy = element("div", "speaker-directory-copy");
+    copy.append(element(id ? "h2" : "h3", "", name));
+    if (person.origin) copy.append(element("p", "speaker-location", person.origin));
+    if (person.bio) copy.append(element("p", "speaker-bio", person.bio));
+    const details = element("dl", "speaker-facts");
+    for (const [label, value] of [["Языки", person.languages], ["Темы", person.topic]]) {
+      if (!value) continue;
+      const row = element("div");
+      row.append(element("dt", "", label), element("dd", "", value));
+      details.append(row);
+    }
+    if (details.childElementCount) copy.append(details);
+    if (!id) {
+      const link = element("a", "speaker-directory-link", "Профиль спикера");
+      link.href = "speakers.html?id=" + encodeURIComponent(person.id);
+      link.setAttribute("aria-label", "Профиль спикера «" + name + "»");
+      copy.append(link);
+    }
+    article.append(portrait(person, name), copy, introduction(person, name));
+    return article;
+  }
+
+  async function load() {
+    if (loading) return;
+    if (detail && id !== null && !media.isId(id)) {
+      status.textContent = "Профиль спикера недоступен.";
+      detail.hidden = false;
+      return;
+    }
+    loading = true;
+    if (more) more.disabled = true;
+    retry.hidden = true;
+    status.textContent = "Загружаем спикеров…";
+    try {
+      const query = {
+        select: "id,name,profile_name,origin,bio,topic,languages,intro_video,photo_path",
+        is_active: "eq.true", order: "created_at.asc,id.asc",
+        offset, limit: more ? size + 1 : size
+      };
+      if (id) { query.id = "eq." + id; query.limit = 1; }
+      const rows = await LesichiPublicData.read("speakers", query);
+      const batch = rows.slice(0, size);
+      list.append(...batch.map(card));
+      offset += batch.length;
+      if (more) more.hidden = Boolean(id) || rows.length <= size;
+      if (detail) detail.hidden = !id;
+      status.textContent = offset ? "" : id
+        ? "Профиль спикера недоступен."
+        : "Карточки появятся, когда клуб добавит спикеров.";
+      if (id && batch.length) document.title = (batch[0].profile_name || batch[0].name) + " — LESICHI";
+    } catch {
+      status.textContent = "Не удалось загрузить спикеров.";
+      retry.hidden = false;
+    } finally {
+      loading = false;
+      if (more) more.disabled = false;
+    }
+  }
+
+  if (more) more.onclick = load;
+  retry.onclick = load;
+  load();
+})();

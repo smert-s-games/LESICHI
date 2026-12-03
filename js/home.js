@@ -4,48 +4,6 @@
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-  api?.read("speakers", { select: "name,origin,bio,topic", is_active: "eq.true" })
-    .then(function (rows) {
-      var people = rows.map(function (p) {
-        return { name: p.name, room: p.origin || p.topic || "", bio: p.bio || "" };
-      });
-      if (!people.length) return fillSpeakersFromSessions();
-      showSpeakers(people);
-    }).catch(function () { return fillSpeakersFromSessions(); });
-
-  function showSpeakers(people) {
-    var box = document.getElementById("speaker-list");
-    if (!box || !people.length) return;
-    for (var i = people.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = people[i];
-      people[i] = people[j];
-      people[j] = tmp;
-    }
-    var tones = ["s1", "s2", "s3"];
-    box.innerHTML = people.slice(0, 3).map(function (p, i) {
-      var letter = esc(p.name.charAt(0).toUpperCase());
-      var room = p.room ? '<div class="from">' + esc(p.room) + "</div>" : "";
-      var bio = p.bio ? "<p>" + esc(p.bio) + "</p>" : "";
-      return '<div class="card speaker"><div class="speaker-av ' + tones[i % 3] + '" aria-hidden="true">' + letter +
-        "</div><h3>" + esc(p.name) + "</h3>" + room + bio + "</div>";
-    }).join("");
-  }
-
-  function fillSpeakersFromSessions() {
-    return api.read("sessions", { select: "speaker_name,room", speaker_name: "not.is.null" }).then(function (rows) {
-      var seen = new Set();
-      var people = [];
-      rows.forEach(function (row) {
-        var name = (row.speaker_name || "").trim();
-        if (!name || seen.has(name.toLowerCase())) return;
-        seen.add(name.toLowerCase());
-        people.push({ name: name, room: row.room || "", bio: "" });
-      });
-      showSpeakers(people);
-    }).catch(function () { /* The page can still show its static club information. */ });
-  }
-
   var box = document.getElementById("price-list");
   var promo = document.getElementById("promo-dialog");
   var promoPacks = document.getElementById("promo-package");

@@ -44,6 +44,13 @@
   font-size: .86rem; font-weight: 800;
 }
 .profile-admin-chip img { flex: none; object-fit: contain; }
+.profile-speaker-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 11px 2px 5px;
+  border: 1px solid #aa87dc; border-radius: 12px 17px 17px 12px;
+  background: linear-gradient(110deg, #f8e6bf, #eee0ff 46%, #dac5f8);
+  color: #382457; box-shadow: inset 0 0 0 1px #fff8; font-size: .86rem; font-weight: 850;
+}
+.profile-speaker-chip img { flex: none; object-fit: contain; }
 .profile-body > :is(.profile-caption, .profile-report) { margin-top: 10px; }
 .profile-report { display: inline-block; font-size: .88rem; }
 .profile-share-url { width: 100%; }
