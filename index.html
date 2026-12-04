@@ -38,6 +38,12 @@
 .card h3{font-size:16px;font-weight:700;margin-bottom:5px}.card p{font-size:13.5px;color:var(--muted)}
 .card.c1{border-top:3px solid var(--orange)}.card.c2{border-top:3px solid var(--purple)}.card.c3,.card.c6{border-top:3px solid #a48bd7}.card.c4{border-top:3px solid var(--orange)}.card.c5{border-top:3px solid var(--purple)}
 .room-ico .feature-icon{width:64px}
+.why-invitation{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;
+  margin-bottom:clamp(24px,3.8vw,48px);padding:clamp(18px,3vw,34px);
+  border:1px solid #cbb6ed;border-radius:24px;background:linear-gradient(112deg,#e7d8ff,#ffefdf)
+}
+.why-invitation p{flex:1 1 28rem;max-width:49ch;font-size:clamp(1.08rem,2vw,1.5rem);font-weight:760;line-height:1.35}
 .why-title{font-size:clamp(1.95rem,4.2vw,3.55rem);letter-spacing:-.04em}
 .why-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.8vw,22px);margin-top:20px}
 .why-card{
@@ -202,6 +208,10 @@
   </div>
 </section>
 <section id="why" aria-labelledby="why-title"><div class="container">
+  <div class="why-invitation">
+    <p>«Всё понял по-английски, а ответ придумал уже после разговора? Приходи на встречу. Начни с одной фразы, дальше подхватим».</p>
+    <a class="btn" href="#meets">Выбрать встречу</a>
+  </div>
   <h2 class="section-title why-title" id="why-title">Что ждёт тебя на встрече</h2>
   <p class="section-sub">Одна тема, один спикер и час английского в Zoom.</p>
   <div class="why-grid">
