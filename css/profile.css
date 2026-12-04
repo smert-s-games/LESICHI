@@ -66,14 +66,15 @@
 }
 .profile-navigation a:hover { background: var(--purple-soft); }
 .profile-navigation a[aria-current="page"] { color: white; background: var(--purple); }
-.profile-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(245px, 1fr); gap: 14px; align-items: start; }
+.profile-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(245px, 1fr); gap: 14px; }
 .profile-overview-main { display: grid; gap: inherit; }
+.profile-overview-main:has(.profile-showcase:not([hidden])) { grid-template-rows: auto 1fr; }
 .profile-overview:has(.profile-next-achievement[hidden]) .profile-overview-main { grid-column: 1 / -1; }
 .profile-summary h2, .profile-next-achievement h2 { font-size: 1.2rem; margin-bottom: 7px; }
 .profile-summary p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-summary > section:not([hidden]) ~ section:not([hidden]) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.profile-next-achievement { background: var(--purple-pale); }
-.profile-next-achievement > a { display: inline-block; margin-top: 12px; }
+.profile-next-achievement { display: flex; flex-direction: column; background: var(--purple-pale); }
+.profile-next-achievement > a { align-self: flex-start; margin-top: auto; padding-top: 12px; }
 .profile-settings { display: grid; gap: 14px; }
 #profile-settings-tools > :not(:first-child) { margin-top: 12px; }
 .profile-editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }

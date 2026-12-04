@@ -312,6 +312,7 @@ footer {
   text-decoration: none;
   font-size: clamp(1rem, 1.65vw, 1.3rem);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .nav-links a:hover {
@@ -349,9 +350,10 @@ footer {
   .nav-links {
     grid-column: 1 / -1;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 0 clamp(7px, 2vw, 12px);
   }
-  .nav-links a { padding: 6px 0; }
+  .nav-links a { padding: 6px 0; font-size: clamp(.85rem, 3.8vw, 1rem); }
 }
 
 #meet-list, .schedule-all { margin-block: 16px; }
