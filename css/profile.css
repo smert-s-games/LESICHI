@@ -67,7 +67,8 @@
 .profile-navigation a:hover { background: var(--purple-soft); }
 .profile-navigation a[aria-current="page"] { color: white; background: var(--purple); }
 .profile-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(245px, 1fr); gap: 14px; align-items: start; }
-.profile-overview:has(.profile-next-achievement[hidden]) .profile-summary { grid-column: 1 / -1; }
+.profile-overview-main { display: grid; gap: inherit; }
+.profile-overview:has(.profile-next-achievement[hidden]) .profile-overview-main { grid-column: 1 / -1; }
 .profile-summary h2, .profile-next-achievement h2 { font-size: 1.2rem; margin-bottom: 7px; }
 .profile-summary p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-summary > section:not([hidden]) ~ section:not([hidden]) { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -141,7 +142,7 @@
 .profile-friends-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; margin-block: 8px; overflow-wrap: anywhere; }
 .profile-friends-list small { display: block; color: var(--muted); }
 #profile-relationship-status:not(:empty), #profile-friends-more { margin-top: 8px; }
-.profile-next-step, .profile-showcase { grid-column: 1 / -1; }
+.profile-next-step { grid-column: 1 / -1; }
 .profile-next-step {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   background: linear-gradient(125deg,#ede2ff 20%,#fff0dd 100%);

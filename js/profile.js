@@ -25,6 +25,7 @@
   const nick = params.get("u");
   const adminUser = params.get("admin");
   const views = ["overview", "meetings", "achievements", "friends", "settings"];
+  const scheduleViewedKey = "lesichi.scheduleViewed";
   let onboarding = params.get("setup") === "1" && !nick && !adminUser;
   const next = onboarding ? LesichiAccountReturn.target(params.get("next")) : "";
   const username = /^[a-z0-9_]{3,24}$/i;
@@ -108,12 +109,20 @@
     if (panel.hidden) return;
     const link = byId("profile-step-link");
     const schedule = "schedule.html#schedule-matches";
+    const telegram = "https://t.me/lesichi_club";
     const update = (description, label, href, meetingTab) => {
       setText("profile-step-description", description);
       link.textContent = label;
       link.href = href;
       if (meetingTab) link.dataset.meetingTab = meetingTab;
       else delete link.dataset.meetingTab;
+      if (href === telegram) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } else {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+      }
     };
     if (profile.level) update("Найди встречу по теме и уровню.", "Посмотреть расписание", schedule);
     else update("Узнай примерный уровень, чтобы проще выбрать группу.", "Пройти тест", "level-test.html");
@@ -128,12 +137,12 @@
         update(data.upcoming.title + " · " + time, "Открыть мою запись", "#meetings", "mine");
       } else if (data.has_level) {
         let viewed = false;
-        try { viewed = sessionStorage.getItem("lesichi.scheduleViewed") === "1"; }
+        try { viewed = (localStorage.getItem(scheduleViewedKey) || sessionStorage.getItem(scheduleViewedKey)) === "1"; }
         catch { /* The schedule link works when browser storage is blocked. */ }
         if (viewed && data.available) {
           update("Есть свободные места. Выбери встречу, на которую хочешь записаться.", "Выбрать встречу", "#meetings", "available");
         } else if (viewed) {
-          update("Свободных мест пока нет. Анонсы новых встреч публикуем в Telegram.", "Открыть Telegram", "https://t.me/lesichi_club");
+          update("Свободных мест пока нет. Анонсы новых встреч публикуем в Telegram.", "Открыть Telegram", telegram);
         } else if (!data.available) {
           update("Свободных мест пока нет. В расписании можно посмотреть ближайшие встречи.", "Посмотреть расписание", schedule);
         }
@@ -451,6 +460,9 @@
     goToView(view, link.closest("#profile-navigation") ? null : headings[view]);
   });
   window.addEventListener("hashchange", () => { if (profile) showView(requestedView()); });
+  window.addEventListener("storage", event => {
+    if (event.key === scheduleViewedKey && !byId("overview").hidden) showNextStep();
+  });
   window.addEventListener("pageshow", event => { if (event.persisted) load(); });
   db.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.replace("login.html"); });
   load();

@@ -126,7 +126,7 @@
       level.value = [...level.options].some(option => option.value === desiredLevel) ? desiredLevel : "";
       phase = "ready";
       if (document.getElementById("schedule-matches")) {
-        try { sessionStorage.setItem("lesichi.scheduleViewed", "1"); }
+        try { localStorage.setItem("lesichi.scheduleViewed", "1"); }
         catch { /* The schedule remains available when browser storage is blocked. */ }
       }
     } catch {

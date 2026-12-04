@@ -8,7 +8,7 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=3">
-<link rel="stylesheet" href="css/profile.css?v=9">
+<link rel="stylesheet" href="css/profile.css?v=10">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
@@ -23,7 +23,7 @@
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/profile-account.js"></script>
 <script defer src="js/profile-photo.js"></script>
-<script defer src="js/profile.js?v=9"></script>
+<script defer src="js/profile.js?v=10"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -101,23 +101,25 @@
         </div>
         <a id="profile-step-link" class="btn" href="#meetings">Открыть встречи</a>
       </section>
-      <article id="profile-summary" class="card profile-summary">
-        <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
-        <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
-        <section id="profile-topics" hidden><h2>Интересы</h2><ul id="profile-tags" class="profile-tags"></ul></section>
-        <p id="profile-overview-empty" class="muted" hidden>Здесь появятся описание, цель и интересы после заполнения профиля.</p>
-      </article>
+      <div class="profile-overview-main">
+        <article id="profile-summary" class="card profile-summary">
+          <section id="profile-about" hidden><h2>О себе</h2><p id="profile-bio"></p></section>
+          <section id="profile-aim" hidden><h2>Моя цель</h2><p id="profile-goal"></p></section>
+          <section id="profile-topics" hidden><h2>Интересы</h2><ul id="profile-tags" class="profile-tags"></ul></section>
+          <p id="profile-overview-empty" class="muted" hidden>Здесь появятся описание, цель и интересы после заполнения профиля.</p>
+        </article>
+        <section id="profile-showcase" class="card profile-showcase" aria-labelledby="profile-showcase-title" hidden>
+          <h2 id="profile-showcase-title">Витрина достижений</h2>
+          <ul id="profile-showcase-list" class="profile-featured"></ul>
+          <p id="profile-showcase-note" class="muted" hidden>Выбери до трёх полученных значков, чтобы закрепить их здесь.</p>
+          <a id="profile-showcase-edit" href="#achievements" hidden>Выбрать достижения</a>
+        </section>
+      </div>
       <aside id="profile-next-achievement" class="card profile-next-achievement" aria-labelledby="profile-next-title" hidden>
         <h2 id="profile-next-title">Следующее достижение</h2>
         <div id="profile-next-card"></div>
         <a href="#achievements">Все достижения</a>
       </aside>
-      <section id="profile-showcase" class="card profile-showcase" aria-labelledby="profile-showcase-title" hidden>
-        <h2 id="profile-showcase-title">Витрина достижений</h2>
-        <ul id="profile-showcase-list" class="profile-featured"></ul>
-        <p id="profile-showcase-note" class="muted" hidden>Выбери до трёх полученных значков, чтобы закрепить их здесь.</p>
-        <a id="profile-showcase-edit" href="#achievements" hidden>Выбрать достижения</a>
-      </section>
     </section>
     <section id="meetings" class="profile-meetings" data-profile-panel="meetings" aria-labelledby="meetings-title" hidden>
       <header class="card">
