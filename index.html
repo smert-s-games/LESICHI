@@ -37,7 +37,13 @@
 .card .ico{margin-bottom:8px}
 .card h3{font-size:16px;font-weight:700;margin-bottom:5px}.card p{font-size:13.5px;color:var(--muted)}
 .card.c1{border-top:3px solid var(--orange)}.card.c2{border-top:3px solid var(--purple)}.card.c3,.card.c6{border-top:3px solid #a48bd7}.card.c4{border-top:3px solid var(--orange)}.card.c5{border-top:3px solid var(--purple)}
-.room-ico .feature-icon{width:64px}
+.room-icon{display:block;width:clamp(74px,8vw,100px);height:auto;margin-bottom:10px}
+.rooms-more{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;
+  margin-top:16px;padding:clamp(14px,2.4vw,25px);border:1px solid var(--line);border-radius:19px;
+  background:linear-gradient(112deg,var(--purple-pale),#fff1e6)
+}
+.rooms-more p{color:var(--muted);font-weight:650}
 .why-invitation{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;
   margin-bottom:clamp(24px,3.8vw,48px);padding:clamp(18px,3vw,34px);
@@ -233,13 +239,27 @@
   </div>
 </div></section>
 <section id="rooms" class="rooms"><div class="container">
-<h2 class="section-title">Speaking комнаты</h2>
-<p class="section-sub">Выбирай вайб.</p>
-<div class="grid-3">
-<div class="card c1"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/travel.webp" decoding="async" loading="lazy" alt=""></div><h3>Travel & Stories</h3><p>Истории, поездки.</p></div>
-<div class="card c2"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/tech.webp" decoding="async" loading="lazy" alt=""></div><h3>Tech & Future</h3><p>ИИ, гаджеты, стартапы.</p></div>
-<div class="card c3"><div class="ico room-ico"><img class="feature-icon" width="128" height="128" src="image/icons/movies.webp" decoding="async" loading="lazy" alt=""></div><h3>Movies & Memes</h3><p>Кино, сериалы, мемы.</p></div>
-</div></div></section>
+  <h2 class="section-title">Speaking комнаты</h2>
+  <p class="section-sub">Выбери тему для разговора.</p>
+  <div class="grid-3">
+    <article class="card c1">
+      <img class="room-icon" width="112" height="112" src="image/icons/room-lesik-travel.webp" decoding="async" loading="lazy" alt="">
+      <h3>Travel &amp; Stories</h3><p>Истории, поездки.</p>
+    </article>
+    <article class="card c2">
+      <img class="room-icon" width="112" height="112" src="image/icons/room-lesik-tech.webp" decoding="async" loading="lazy" alt="">
+      <h3>Tech &amp; Future</h3><p>ИИ, гаджеты, стартапы.</p>
+    </article>
+    <article class="card c3">
+      <img class="room-icon" width="112" height="112" src="image/icons/room-lesik-movies.webp" decoding="async" loading="lazy" alt="">
+      <h3>Movies &amp; Memes</h3><p>Кино, сериалы, мемы.</p>
+    </article>
+  </div>
+  <div class="rooms-more">
+    <p>Будут и другие темы. Ближайшие встречи ищи в расписании.</p>
+    <a class="btn" href="schedule.html#schedule-matches">Смотреть расписание</a>
+  </div>
+</div></section>
 <section id="speakers" aria-labelledby="speakers-title"><div class="container">
   <header class="speaker-directory-header">
     <div><h2 id="speakers-title">Спикеры</h2><p>Посмотри, как говорят ведущие, и выбери, с кем хочется встретиться.</p></div>
