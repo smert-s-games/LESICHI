@@ -3,7 +3,7 @@
   isolation: isolate;
   overflow: hidden;
   color: var(--masthead-ink);
-  background: var(--masthead-bg);
+  background: linear-gradient(180deg, var(--masthead-bg) 0 76%, transparent 100%);
   padding: 140px 0 76px;
   min-height: clamp(680px, 100svh, 880px);
   display: grid;
@@ -99,6 +99,7 @@
   pointer-events: none;
   color: #a48bd7;
   opacity: .54;
+  mask-image: linear-gradient(180deg, #000 0 74%, transparent 100%);
   font-size: clamp(1.1rem, 2.2vw, 2.1rem);
   font-weight: 800;
   line-height: .98;
