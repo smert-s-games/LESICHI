@@ -54,6 +54,8 @@
   --purple-deep: var(--masthead-ink);
   --purple-soft: #ece3fb;
   --purple-pale: #f1e8fc;
+  --club-type: url('../image/site/club-type.webp');
+  --club-band: linear-gradient(112deg, #f1e8fc 0%, #e3d3f7 70%, #ffe8d5 100%);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -61,7 +63,10 @@ html { scroll-padding-top: 116px; }
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 42rem 30rem at right 10rem, #e8dbf9, transparent 76%),
+    radial-gradient(ellipse 35rem 24rem at left 33rem, #ffe9df, transparent 76%),
+    var(--bg);
   color: var(--text);
   font: 400 1rem/1.55 "Golos Text", system-ui, sans-serif;
 }
@@ -95,9 +100,6 @@ main:focus { outline: none; }
 .page-main--wide { max-width: 1260px; }
 
 .page-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -105,31 +107,43 @@ main:focus { outline: none; }
   margin-bottom: 28px;
   border-radius: 24px;
   padding: clamp(24px, 5vw, 56px);
-  background: var(--masthead-bg);
+  background: var(--club-band);
 }
-.page-hero::before, .page-hero::after {
+:is(.page-hero, .club-panel, .club-band, footer) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+:is(.page-hero, .club-panel, .club-band, footer)::before,
+:is(.page-hero, .club-panel, .club-band, footer)::after {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  transform: rotate(-22deg);
 }
-.page-hero::before {
-  right: -90px;
-  bottom: -88px;
-  width: 235px;
-  height: 155px;
-  border-radius: 60% 40% 63% 37%;
-  background: #c4aef5;
+:is(.page-hero, .club-panel, .club-band, footer)::before {
+  inset: 0 0 0 auto;
+  width: min(58%, 620px);
+  background:
+    var(--club-type) right -8px top / clamp(148px, 23vw, 290px) auto repeat-y,
+    radial-gradient(ellipse 76% 74% at 91% 100%, rgb(98 59 201 / 24%) 0 57%, transparent 58%),
+    radial-gradient(ellipse 46% 88% at 67% 81%, rgb(98 59 201 / 17%) 0 57%, transparent 58%);
+  mask-image: linear-gradient(90deg, transparent, #000 32%);
 }
-.page-hero::after {
-  right: -38px;
-  bottom: -89px;
-  width: 300px;
-  height: 160px;
-  border: 1px solid var(--orange);
-  border-radius: 70% 30% 55% 45%;
+:is(.page-hero, .club-panel, .club-band, footer)::after {
+  inset: auto -5% -77px auto;
+  width: clamp(185px, 46%, 510px);
+  height: clamp(120px, 22vw, 200px);
+  border: 1px solid rgb(187 87 28 / 72%);
+  border-radius: 69% 31% 57% 43% / 63% 45% 55% 37%;
+  transform: rotate(-17deg);
 }
+.home-page .club-band { background: var(--club-band); }
+.home-page :is(#speakers, #contacts) { --club-band: linear-gradient(112deg, #fff2e5, #f3e8fb 52%, #e4d5f8); }
+:is(.club-band, footer)::before { opacity: .78; }
+:is(.club-band, footer)::after { inset-inline: -134px auto; }
+.meeting-board.club-panel::before { opacity: .6; }
+.quiz-intro.club-panel { background: var(--club-band); }
 .page-title {
   font-size: clamp(2rem, 5.7vw, 4.65rem);
   font-weight: 850;
@@ -208,7 +222,7 @@ main:focus { outline: none; }
 footer {
   padding: 24px 0;
   border-top: 1px solid var(--line);
-  background: var(--purple-pale);
+  background: var(--club-band);
   text-align: center;
 }
 .footer-logo { color: var(--text); font-size: 1.25rem; font-weight: 900; letter-spacing: -.04em; }
@@ -223,7 +237,10 @@ footer {
 
 @media (max-width: 640px) {
   .page-hero { gap: 8px; margin-bottom: 20px; }
-  .page-hero::after { right: -105px; bottom: -120px; }
+  :is(.page-hero, .club-panel, .club-band, footer)::before,
+  .meeting-board.club-panel::before { opacity: .46; }
+  .quiz-intro.club-panel::before { mask-image: linear-gradient(180deg, transparent 37%, #000 68%); }
+  .home-level-card.club-panel::before { mask-image: linear-gradient(180deg, #000 16%, transparent 63%); }
   .page-hero-art { width: clamp(74px, 23vw, 135px); }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
