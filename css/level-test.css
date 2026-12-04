@@ -87,6 +87,7 @@
   width: 85%;
   max-width: 320px;
   height: auto;
+  aspect-ratio: 1;
   object-fit: contain;
   filter: drop-shadow(0 5px 0 rgb(75 27 104 / 13%));
 }
