@@ -1,7 +1,6 @@
 (function () {
   var cfg = window.LESICHI_SUPABASE || {};
   var sb = null;
-  var user = null;
   var params = new URLSearchParams(location.search);
   var callback = new URLSearchParams(location.hash.slice(1));
   var callbackError = callback.get("error_code") || params.get("error_code") || callback.get("error") || params.get("error");
@@ -24,6 +23,11 @@
   var recoverStatus = document.getElementById("recover-status");
   var resetEl = document.getElementById("reset");
   var resetStatus = document.getElementById("reset-status");
+  var mfaEl = document.getElementById("mfa");
+  var mfaStart = document.getElementById("mfa-start");
+  var mfaForm = document.getElementById("mfa-form");
+  var mfaStatus = document.getElementById("mfa-status");
+  var mfaCancel = document.getElementById("mfa-cancel");
 
   function confirmationUrl() {
     var url = new URL("cabinet.html", location.href);
@@ -50,6 +54,7 @@
     authEl.hidden = el !== "auth";
     recoverEl.hidden = el !== "recover";
     resetEl.hidden = el !== "reset";
+    mfaEl.hidden = el !== "mfa";
   }
 
   function setMsg(node, text, isError) {
@@ -73,6 +78,97 @@
   }
 
   document.getElementById("retry-setup").addEventListener("click", function () { location.reload(); });
+
+  async function continueSignIn(session, newAccount) {
+    if (!session?.user) throw new Error("Не удалось войти. Попробуй ещё раз.");
+    var assurance = await sb.auth.mfa.getAuthenticatorAssuranceLevel(session.access_token);
+    if (assurance.error) throw assurance.error;
+    var needsCode = assurance.data.currentLevel !== "aal2" && assurance.data.nextLevel === "aal2";
+    var setup = false;
+    if (!needsCode && params.get("mfa") === "setup") {
+      var admin = await sb.from("admin_users").select("user_id").eq("user_id", session.user.id).maybeSingle();
+      if (admin.error) throw admin.error;
+      setup = Boolean(admin.data) && assurance.data.nextLevel !== "aal2";
+    }
+    if (!needsCode && !setup) {
+      openProfile(newAccount);
+      return;
+    }
+    var factors = await sb.auth.mfa.listFactors();
+    if (factors.error) throw factors.error;
+    showMfa(factors.data, setup, newAccount);
+  }
+
+  function showMfa(factors, setup, newAccount) {
+    var instructions = document.getElementById("mfa-instructions");
+    var key = document.getElementById("mfa-secret");
+    var code = document.getElementById("mfa-code");
+    var submit = mfaForm.querySelector('button[type="submit"]');
+    var factorId = factors.totp[0]?.id;
+    instructions.textContent = factorId
+      ? "Введи код из приложения-аутентификатора."
+      : setup ? "Подключи приложение-аутентификатор для защиты аккаунта."
+        : "Подтверждённый код из приложения недоступен. Обратись в поддержку.";
+    mfaStart.hidden = Boolean(factorId) || !setup;
+    mfaForm.hidden = !factorId;
+    show("mfa");
+    (factorId ? code : setup ? mfaStart : mfaCancel).focus();
+
+    mfaStart.onclick = async function () {
+      mfaStart.disabled = mfaCancel.disabled = true;
+      setMsg(mfaStatus, "", false);
+      try {
+        for (var factor of factors.all) {
+          if (factor.factor_type !== "totp" || factor.status !== "unverified") continue;
+          var removed = await sb.auth.mfa.unenroll({ factorId: factor.id });
+          if (removed.error) throw removed.error;
+        }
+        var enrolled = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "LESICHI" });
+        if (enrolled.error) throw enrolled.error;
+        factorId = enrolled.data.id;
+        key.value = enrolled.data.totp.secret;
+        document.getElementById("mfa-key").hidden = false;
+        instructions.textContent = "Добавь ключ в приложение-аутентификатор и введи код, который оно покажет.";
+        mfaStart.hidden = true;
+        mfaForm.hidden = false;
+        code.focus();
+      } catch {
+        setMsg(mfaStatus, "Не удалось подключить приложение. Обнови страницу и попробуй снова.", true);
+      } finally {
+        mfaStart.disabled = mfaCancel.disabled = false;
+      }
+    };
+
+    mfaForm.onsubmit = async function (event) {
+      event.preventDefault();
+      if (!factorId || submit.disabled) return;
+      submit.disabled = mfaCancel.disabled = true;
+      setMsg(mfaStatus, "Проверяем код…", false);
+      try {
+        var verified = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: code.value });
+        if (verified.error) throw verified.error;
+        openProfile(newAccount);
+      } catch {
+        setMsg(mfaStatus, "Код не принят. Введи новый код из приложения.", true);
+        code.select();
+      } finally {
+        submit.disabled = mfaCancel.disabled = false;
+      }
+    };
+
+    mfaCancel.onclick = async function () {
+      mfaCancel.disabled = submit.disabled = mfaStart.disabled = true;
+      try {
+        var result = await sb.auth.signOut({ scope: "local" });
+        if (result.error) throw result.error;
+        location.reload();
+      } catch {
+        setMsg(mfaStatus, "Не удалось выйти. Попробуй ещё раз.", true);
+      } finally {
+        mfaCancel.disabled = submit.disabled = mfaStart.disabled = false;
+      }
+    };
+  }
 
   function setPasswordVisibility(button, visible) {
     document.getElementById(button.getAttribute("aria-controls")).type = visible ? "text" : "password";
@@ -258,12 +354,10 @@
         setMsg(authMsg, "Открой письмо и подтверди email, чтобы продолжить.", false);
         return;
       }
-      user = res.data.user || res.data.session?.user;
-      if (!user) throw new Error("Не удалось войти. Попробуй ещё раз.");
       loginPassword.value = "";
       setPasswordVisibility(loginPasswordToggle, false);
       setMsg(authMsg, "", false);
-      openProfile(mode === "register");
+      await continueSignIn(res.data.session, mode === "register");
     } catch (error) {
       setMsg(authMsg, mapError(error), true);
     } finally {
@@ -297,8 +391,7 @@
       if (!recoverySessionId) resetLinkExpired();
       return;
     }
-    user = session.data && session.data.session && session.data.session.user;
-    if (user) openProfile();
+    if (session.data?.session?.user) await continueSignIn(session.data.session);
     else {
       show("auth");
       if (callbackError === "otp_expired") setMsg(authMsg, "Ссылка из письма устарела или уже использована. Если почта подтверждена, войди в профиль.", true);

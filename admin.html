@@ -135,7 +135,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/timezone-select.js"></script>
-<script defer src="js/admin.js?v=19"></script>
+<script defer src="js/admin.js?v=20"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -166,21 +166,9 @@ th { background: var(--purple-soft); }
   <p>Нет доступа.</p>
   <p style="margin-top:10px"><a class="btn primary" href="index.html">На сайт</a></p>
 </div>
-<section id="admin-mfa" class="card" hidden aria-labelledby="admin-mfa-title">
-  <h2 id="admin-mfa-title">Двухфакторная защита</h2>
-  <p id="admin-mfa-instructions">Используй приложение-аутентификатор.</p>
-  <p id="admin-mfa-secret" hidden><label>Ключ настройки <input type="text" readonly autocomplete="off"></label></p>
-  <button id="admin-mfa-start" class="btn primary" type="button" hidden>Подключить приложение</button>
-  <form id="admin-mfa-form" class="form-fields" hidden>
-    <label for="admin-mfa-code">Шестизначный код</label>
-    <input id="admin-mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-    <button class="btn primary" type="submit">Подтвердить</button>
-  </form>
-  <p id="admin-mfa-status" role="status"></p>
-</section>
 <div id="app" hidden>
   <a class="btn ghost" href="support.html">Поддержка</a>
-  <button id="admin-mfa-setup" class="btn ghost" type="button" hidden>Настроить двухфакторную защиту</button>
+  <a id="admin-mfa-setup" class="btn ghost" href="login.html?next=admin.html&amp;mfa=setup" hidden>Настроить двухфакторную защиту</a>
   <div class="tabs" id="tabs"></div>
   <button id="lead-notice" class="btn ghost" type="button" aria-live="polite" hidden></button>
   <div id="panel"></div>

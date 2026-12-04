@@ -4,7 +4,7 @@
   var uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   function returnTarget(value) {
     if (value === "cabinet.html") return "profile.html#settings";
-    if (["admin.html", "admin.html?tab=clients", "admin.html?tab=speakers", "admin.html?tab=promos", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
+    if (["admin.html", "support.html", "speaker.html", "profile.html"].includes(value)) return value;
     if (value?.startsWith("profile.html?")) {
       var profile = new URLSearchParams(value.slice("profile.html?".length));
       var selected = profile.get("session");
@@ -17,8 +17,12 @@
       return uuid.test(admin || "") ? "profile.html?admin=" + encodeURIComponent(admin) : "";
     }
     if (value?.startsWith("admin.html?")) {
-      var client = new URLSearchParams(value.slice("admin.html?".length)).get("client");
-      return uuid.test(client || "") ? "admin.html?client=" + encodeURIComponent(client) : "";
+      var adminParams = new URLSearchParams(value.slice("admin.html?".length));
+      var client = adminParams.get("client");
+      if (uuid.test(client || "")) return "admin.html?client=" + encodeURIComponent(client);
+      var tab = adminParams.get("tab");
+      return ["sessions", "speakers", "packages", "promos", "bookings", "leads", "clients", "payments"].includes(tab)
+        ? "admin.html?tab=" + tab : "";
     }
     if (value?.startsWith("support.html?")) {
       var source = new URLSearchParams(value.slice("support.html?".length));

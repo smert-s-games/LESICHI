@@ -243,6 +243,12 @@
       login();
       return;
     }
+    const assurance = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assurance.error) throw assurance.error;
+    if (assurance.data.currentLevel !== "aal2" && assurance.data.nextLevel === "aal2") {
+      login();
+      return;
+    }
     db.auth.onAuthStateChange((_, session) => {
       if (session?.user.id !== user.id) location.reload();
     });

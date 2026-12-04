@@ -1281,93 +1281,35 @@
     } catch { /* A failed refresh leaves the last known count visible. */ }
   }
 
-  function showAdminMfa(factors) {
-    var section = document.getElementById("admin-mfa");
-    var start = document.getElementById("admin-mfa-start");
-    var form = document.getElementById("admin-mfa-form");
-    var status = document.getElementById("admin-mfa-status");
-    var factorId = factors.totp[0]?.id;
-    section.hidden = false;
-    start.hidden = Boolean(factorId);
-    form.hidden = !factorId;
-
-    start.onclick = async function () {
-      start.disabled = true;
-      status.textContent = "";
-      try {
-        for (var factor of factors.all) {
-          if (factor.factor_type !== "totp" || factor.status !== "unverified") continue;
-          var removed = await sb.auth.mfa.unenroll({ factorId: factor.id });
-          if (removed.error) throw removed.error;
-        }
-        var enrolled = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "LESICHI" });
-        if (enrolled.error) throw enrolled.error;
-        factorId = enrolled.data.id;
-        var secret = document.getElementById("admin-mfa-secret");
-        secret.querySelector("input").value = enrolled.data.totp.secret;
-        secret.hidden = false;
-        document.getElementById("admin-mfa-instructions").textContent =
-          "Добавь ключ в приложение-аутентификатор и введи код, который оно покажет.";
-        start.hidden = true;
-        form.hidden = false;
-        form.elements.code.focus();
-      } catch {
-        status.textContent = "Не удалось подключить приложение. Обнови страницу и попробуй снова.";
-      } finally {
-        start.disabled = false;
-      }
-    };
-    form.onsubmit = async function (event) {
-      event.preventDefault();
-      var button = form.querySelector("button");
-      button.disabled = true;
-      status.textContent = "";
-      try {
-        var verified = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: form.elements.code.value });
-        if (verified.error) throw verified.error;
-        location.reload();
-      } catch {
-        status.textContent = "Код не принят. Введи новый код из приложения.";
-        form.elements.code.select();
-      } finally {
-        button.disabled = false;
-      }
-    };
+  function loginUrl(setupMfa) {
+    var target = "admin.html";
+    if (clientId) target += "?client=" + encodeURIComponent(clientId);
+    else if (current !== "sessions") target += "?tab=" + encodeURIComponent(current);
+    return "login.html?next=" + encodeURIComponent(target) + (setupMfa ? "&mfa=setup" : "");
   }
 
   async function boot() {
     if (!sb) { deny(); return; }
     var session = await sb.auth.getSession();
     var user = session.data && session.data.session && session.data.session.user;
-    if (!user) {
-      var target = clientId ? "admin.html?client=" + encodeURIComponent(clientId)
-        : (["clients", "speakers", "promos"].includes(current) ? "admin.html?tab=" + current : "admin.html");
-      location.replace("login.html?next=" + encodeURIComponent(target));
-      return;
-    }
+    if (!user) { location.replace(loginUrl()); return; }
     var admin = await sb.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
     if (admin.error) { msg("Сервис временно недоступен. Обнови страницу через несколько минут.", true); return; }
     if (!admin.data) { deny(); return; }
     var access = await sb.rpc("is_admin");
     if (access.error) throw access.error;
-    var factors = await sb.auth.mfa.listFactors();
-    if (factors.error && !access.data) throw factors.error;
-    if (!access.data || factors.data?.totp.length) {
-      var assurance = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assurance.error) throw assurance.error;
-      if (assurance.data.currentLevel !== "aal2") {
-        showAdminMfa(factors.data);
-        return;
-      }
-      if (!access.data) { deny(); return; }
+    var assurance = await sb.auth.mfa.getAuthenticatorAssuranceLevel(session.data.session.access_token);
+    if (assurance.error) throw assurance.error;
+    if (assurance.data.currentLevel !== "aal2" &&
+        (assurance.data.nextLevel === "aal2" || !access.data)) {
+      location.replace(loginUrl(!access.data));
+      return;
     }
-    if (factors.data && !factors.data.totp.length) {
+    if (!access.data) { deny(); return; }
+    if (assurance.data.nextLevel !== "aal2") {
       var setup = document.getElementById("admin-mfa-setup");
+      setup.href = loginUrl(true);
       setup.hidden = false;
-      setup.onclick = function () {
-        setup.hidden = true;
-        showAdminMfa(factors.data);
-      };
     }
     sb.auth.onAuthStateChange(function (_, session) {
       if (session?.user.id !== user.id) location.reload();

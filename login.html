@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <link rel="stylesheet" href="css/site.css?v=6">
 <style>
-#auth, #recover, #reset { max-width: 570px; }
+#auth, #recover, #reset, #mfa { max-width: 570px; }
 .password-field { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
 .password-field input { min-height: 44px; }
 .password-toggle {
@@ -37,8 +37,8 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/site-account.js?v=2"></script>
-<script defer src="js/account-return.js?v=5"></script>
-<script defer src="js/login.js"></script>
+<script defer src="js/account-return.js?v=6"></script>
+<script defer src="js/login.js?v=2"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 </head>
@@ -102,6 +102,23 @@
           <button class="password-help-link" id="forgot-password" type="button">Забыл пароль?</button>
         </div>
       </form>
+    </div>
+
+    <div id="mfa" class="card" hidden aria-labelledby="mfa-title">
+      <h2 id="mfa-title">Двухфакторная защита</h2>
+      <p id="mfa-instructions">Введи код из приложения-аутентификатора.</p>
+      <div id="mfa-key" class="form-fields" hidden>
+        <label for="mfa-secret">Ключ настройки</label>
+        <input id="mfa-secret" type="text" readonly autocomplete="off" spellcheck="false">
+      </div>
+      <button class="btn" id="mfa-start" type="button" hidden>Подключить приложение</button>
+      <form id="mfa-form" class="form-fields" hidden>
+        <label for="mfa-code">Шестизначный код</label>
+        <input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button class="btn" type="submit">Подтвердить</button>
+      </form>
+      <p id="mfa-status" class="muted password-status" role="status"></p>
+      <button class="password-help-link" id="mfa-cancel" type="button">Войти в другой аккаунт</button>
     </div>
 
     <div id="recover" class="card" hidden>
