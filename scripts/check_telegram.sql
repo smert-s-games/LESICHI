@@ -169,7 +169,7 @@ select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000001'
 select pg_temp.check_flow((select suggested_stage = 'awaiting_payment' and payment_status = 'pending'
   and amount_byn = 50 from public.crm_client_overview where profile_id='b39a0000-3033-4000-8000-000000000002'),
   'Pending order with original amount in CRM');
-update public.payments set status='paid' where id='b39d0000-3033-4000-8000-000000000001';
+select public.admin_change_payment_status('b39d0000-3033-4000-8000-000000000001','pending','paid',false,'Test status change');
 select pg_temp.check_flow((select suggested_stage = 'paid' and payment_status = 'paid'
   and trial_status = 'attended' and lead_id = 'b39c0000-3033-4000-8000-000000000001'
   from public.crm_client_overview where profile_id='b39a0000-3033-4000-8000-000000000002'),

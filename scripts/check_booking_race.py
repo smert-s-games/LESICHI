@@ -56,6 +56,9 @@ create table auth.users (
 create function auth.uid() returns uuid
   language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb
+  language sql stable
+  as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
 grant usage on schema auth to authenticated, anon;
 create schema storage;
 create table storage.buckets (
@@ -73,16 +76,16 @@ create function storage.allow_any_operation(names text[]) returns boolean langua
   as $$ select current_setting('storage.operation', true) = any(names) $$;
 """)
 
-sql_dir = ROOT / "supabase"
-for name in ("schema.sql", "rebook.sql", "admin.sql", "speakers.sql", "hardening.sql", "schedule.sql"):
-    sql((sql_dir / name).read_text(encoding="utf-8"))
-for migration in sorted((sql_dir / "migrations").glob("*.sql")):
-    sql(migration.read_text(encoding="utf-8"))
+bootstrap = subprocess.run([ROOT / "scripts" / "bootstrap_database.sh"],
+                           text=True, capture_output=True, timeout=30)
+if bootstrap.returncode:
+    raise RuntimeError(bootstrap.stderr.strip())
 
 # Match the Data API table privileges used by the production flows. RLS still applies.
 sql("""
 grant select on public.profiles, public.bookings, public.user_packages, public.packages to authenticated;
-grant select, update on public.leads, public.payments to authenticated;
+grant select, update on public.leads to authenticated;
+grant select on public.payments to authenticated;
 grant update on public.user_packages to authenticated;
 grant select, insert, update on public.sessions, public.session_links to authenticated;
 """)
@@ -131,11 +134,14 @@ print("Two concurrent requests: one booking and one debit. Cancellation returned
 
 ORDER = "30000000-0000-4000-8000-000000000001"
 BILLING_MEETING = "20000000-0000-4000-8000-000000000002"
+SECOND_BILLING_MEETING = "20000000-0000-4000-8000-000000000003"
 sql(f"""
 insert into public.packages (code,title,sessions_count,price_byn)
   values ('qa-checkout','Test checkout',4,90);
 insert into public.sessions (id,title,starts_at,max_participants)
-  values ('{BILLING_MEETING}','Test refund',now()+interval '1 day',1);
+  values ('{BILLING_MEETING}','Test refund',now()+interval '1 day',1),
+         ('{SECOND_BILLING_MEETING}','Test cancellation',now()+interval '1 day',1);
+insert into public.admin_users (user_id) values ('{SECOND}');
 update public.user_packages set sessions_left = 0 where user_id = '{FIRST}';
 """)
 request = as_member(FIRST, f"select public.create_order('qa-checkout',90,4,'{ORDER}');")
@@ -144,19 +150,72 @@ for _ in range(2):
         raise RuntimeError("Retry did not return the original order")
 if sql(f"select amount_byn, sessions_count, status from public.payments where id = '{ORDER}';") != "90.00|4|pending":
     raise RuntimeError("Order did not preserve the agreed price and package")
-sql(f"""
-update public.packages set price_byn = 99, sessions_count = 6 where code = 'qa-checkout';
-update public.payments set status = 'paid' where id = '{ORDER}';
-update public.payments set status = 'paid' where id = '{ORDER}';
-""")
-if sql(f"select sessions_total, sessions_left from public.user_packages where payment_id = '{ORDER}';") != "4|4":
-    raise RuntimeError("Payment did not grant exactly one package with the order's original credits")
+def change_payment(previous, status, correction=False, legacy_balance=None):
+    balance = "null" if legacy_balance is None else str(legacy_balance)
+    return (f"select public.admin_change_payment_status('{ORDER}', '{previous}', '{status}', "
+            f"{str(correction).lower()}, 'Test status change', {balance});")
+
+
+def expect_error(statement, message):
+    try:
+        sql(statement)
+    except RuntimeError as error:
+        if message in str(error):
+            return
+        raise
+    raise RuntimeError(f"Expected database error: {message}")
+
+
+def check_balance(expected):
+    state = sql(f"select sessions_total, sessions_left from public.user_packages where payment_id = '{ORDER}';")
+    if state != f"4|{expected}":
+        raise RuntimeError(f"Unexpected checkout package: {state}, expected 4|{expected}")
+
+
+sql("update public.packages set price_byn = 99, sessions_count = 6 where code = 'qa-checkout';")
+expect_error(as_member(FIRST, change_payment("pending", "paid")), "Требуются права администратора")
+expect_error(as_member(SECOND, f"update public.payments set status='paid' where id='{ORDER}';"), "permission denied")
+expect_error(as_member(SECOND, change_payment("pending", "refunded")), "переход статуса недоступен")
+for _ in range(2):
+    sql(as_member(SECOND, change_payment("pending", "paid")))
+check_balance(4)
+
 booking_id = sql(as_member(FIRST, f"select public.book_session('{BILLING_MEETING}');")).splitlines()[-1]
-sql(f"update public.payments set status = 'refunded' where id = '{ORDER}';")
+cancelled_booking_id = sql(as_member(FIRST, f"select public.book_session('{SECOND_BILLING_MEETING}');")).splitlines()[-1]
+check_balance(2)
+expect_error(as_member(SECOND, change_payment("paid", "failed")), "переход статуса недоступен")
+expect_error(as_member(SECOND, change_payment("pending", "failed")), "Статус заказа изменился")
+sql(as_member(SECOND, change_payment("paid", "failed", correction=True)))
+check_balance(0)
+sql(as_member(FIRST, f"select public.cancel_booking('{cancelled_booking_id}');"))
+check_balance(0)
+for _ in range(2):
+    sql(as_member(SECOND, change_payment("failed", "paid", correction=True)))
+check_balance(3)
+
+sql(as_member(SECOND, change_payment("paid", "refunded")))
 sql(as_member(FIRST, f"select public.cancel_booking('{booking_id}');"))
-if sql(f"select sessions_left from public.user_packages where payment_id = '{ORDER}';") != "0":
-    raise RuntimeError("Cancelling a booking restored credit from a refunded order")
-print("Order retries, original price and quantity, one credit grant, and refund followed by cancellation passed.")
+check_balance(0)
+sql(as_member(SECOND, change_payment("refunded", "paid", correction=True)))
+check_balance(4)
+
+# Emulate a pre-migration failed payment whose original balance was lost.
+sql(as_member(SECOND, change_payment("paid", "failed", correction=True)))
+sql(f"""
+delete from lesichi_internal.held_payment_credits
+where user_package_id in (select id from public.user_packages where payment_id = '{ORDER}');
+""")
+expect_error(as_member(SECOND, change_payment("failed", "paid", correction=True)), "нужен сверенный остаток")
+expect_error(as_member(SECOND, change_payment("failed", "paid", correction=True, legacy_balance=5)), "от 0 до 4")
+sql(as_member(SECOND, change_payment("failed", "paid", correction=True, legacy_balance=2)))
+check_balance(2)
+if sql(f"""
+select count(*), count(*) filter (where changed_by = '{SECOND}' and reason = 'Test status change')
+from lesichi_internal.payment_status_history where payment_id = '{ORDER}';
+""") != "7|7":
+    raise RuntimeError("Every actual status change must be logged exactly once")
+sql(as_member(SECOND, change_payment("paid", "refunded")))
+print("Payments passed: retries, authorization, corrections, refund, suspended cancellations, legacy balance and status history.")
 
 sql((ROOT / "scripts" / "check_telegram.sql").read_text(encoding="utf-8"))
 print("CRM flow and Telegram passed: inquiry, registration, booking, room access, attendance, payment, reminders and deduplication.")
@@ -181,3 +240,61 @@ print("Achievement progress passed: the catalogue, verified activity, partial pr
 
 sql((ROOT / "scripts" / "check_crm_user_management.sql").read_text(encoding="utf-8"))
 print("CRM users passed: server-side search, filters, archive, protected accounts and deletion.")
+
+sql((ROOT / "scripts" / "check_purchase_promos.sql").read_text(encoding="utf-8"))
+print("Purchase promos passed: quote snapshots, retry, discount isolation and use after refund.")
+
+# Activate MFA only inside this transaction and verify actual RPC and RLS behavior.
+mfa_prefix = "begin; update lesichi_internal.admin_security_settings set require_mfa = true; "
+mfa_suffix = " rollback;"
+expect_error(mfa_prefix + as_member(SECOND, change_payment("refunded", "paid", correction=True)) + mfa_suffix,
+             "Требуются права администратора")
+mfa_checks = sql(mfa_prefix + as_member(SECOND, f"""
+select set_config('request.jwt.claims', '{{"aal":"aal1"}}', true);
+select public.is_admin(), exists (select 1 from public.payments where id = '{ORDER}');
+select set_config('request.jwt.claims', '{{"aal":"aal2"}}', true);
+select public.is_admin(), exists (select 1 from public.payments where id = '{ORDER}');
+{change_payment("refunded", "paid", correction=True)}
+""") + mfa_suffix).splitlines()
+if mfa_checks[-4:] != ["f|f", '{"aal":"aal2"}', "t|t", ORDER]:
+    raise RuntimeError(f"MFA must protect both the order table and admin RPC: {mfa_checks}")
+non_admin = sql(mfa_prefix + as_member(FIRST, """
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+select public.is_admin();
+""") + mfa_suffix).splitlines()
+if non_admin[-1] != "f":
+    raise RuntimeError("Two-factor login alone must not grant staff privileges")
+print("Admin MFA passed: lower assurance denies cross-account data and writes; verified sessions keep role boundaries.")
+
+lead = "40000000-0000-4000-8000-000000000001"
+lead_checks = f"""
+begin;
+set role anon;
+select public.submit_lead('{lead}', 'QA', 'telegram', '@Same_Contact', 'unknown', null, 'site');
+select public.submit_lead(gen_random_uuid(), 'QA', 'telegram', 'same_contact', 'unknown', null, 'schedule')
+  from generate_series(1,2);
+do $$
+begin
+  perform public.submit_lead(gen_random_uuid(), 'QA', 'telegram', '@SAME_CONTACT', 'unknown', null, 'site');
+  raise exception 'Contact rate limit was not enforced';
+exception when sqlstate 'PT429' then null;
+end;
+$$;
+select public.submit_lead(gen_random_uuid(), 'QA', 'email', 'rate' || n || '@example.invalid',
+  'unknown', null, 'site')
+from generate_series(1, 26) n;
+select public.submit_lead('{lead}', 'QA', 'telegram', '@Same_Contact', 'unknown', null, 'site');
+do $$
+begin
+  perform public.submit_lead(gen_random_uuid(), 'QA', 'email', 'overflow@example.invalid', 'unknown', null, 'site');
+  raise exception 'Global rate limit was not enforced';
+exception when sqlstate 'PT429' then null;
+end;
+$$;
+reset role;
+select count(*) from public.leads where source in ('site','schedule') and created_at > now() - interval '10 minutes';
+rollback;
+"""
+if sql(lead_checks).splitlines()[-1] != "30":
+    raise RuntimeError("The lead limit or idempotent retry changed the accepted count")
+print("Public leads passed: normalized contact throttling, global throttling and retry at capacity.")

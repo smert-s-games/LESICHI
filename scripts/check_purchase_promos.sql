@@ -50,16 +50,16 @@ select pg_temp.check_promo((select count(*)=2 from public.payments where user_id
   'normal order remains full price and discounted snapshot is stored');
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000301',true);
 select public.admin_save_purchase_promo(current_setting('lesichi_test.promo')::uuid,'P_TEST20',30);
-update public.payments set status='failed' where id='3a07e5cd-c2f1-452b-b898-000000000311';
+select public.admin_change_payment_status('3a07e5cd-c2f1-452b-b898-000000000311','pending','failed',false,'Test status change');
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000302',true);
 select pg_temp.check_promo(public.promo_order_quote('promo_test_pack','P_TEST20') @> '{"total":69.99,"percent":30}',
   'an unpaid failed attempt releases discount and future purchases get edited percent');
 select public.create_promo_order('promo_test_pack','P_TEST20',99.99,4,30,69.99,'3a07e5cd-c2f1-452b-b898-000000000313');
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000301',true);
-update public.payments set status='paid' where id='3a07e5cd-c2f1-452b-b898-000000000313';
+select public.admin_change_payment_status('3a07e5cd-c2f1-452b-b898-000000000313','pending','paid',false,'Test status change');
 select pg_temp.check_promo((select sessions_total=4 from public.user_packages where payment_id='3a07e5cd-c2f1-452b-b898-000000000313'),
   'discount leaves meeting credits unchanged');
-update public.payments set status='refunded' where id='3a07e5cd-c2f1-452b-b898-000000000313';
+select public.admin_change_payment_status('3a07e5cd-c2f1-452b-b898-000000000313','paid','refunded',false,'Test status change');
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000302',true);
 do $$ begin
   perform public.promo_order_quote('promo_test_pack','P_TEST20');

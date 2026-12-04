@@ -298,15 +298,10 @@
           return "<tr><td>" + esc(r.profiles?.email) + "</td><td>" + esc(r.packages?.title) + "</td><td>" + esc(r.sessions_count ?? "—") +
             "</td><td>" + esc(r.amount_byn) + " BYN</td><td>" +
             (r.promo_code ? esc(r.promo_code + " · −" + r.promo_discount_percent + "%") : "—") +
-            "</td><td><select data-pay='" + esc(r.id) + "' aria-label='Статус оплаты'>" +
-            Object.keys(paymentLabels).map(function (s) {
-              return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + paymentLabels[s] + "</option>";
-            }).join("") + "</select></td><td>" + esc(crmDate(r.created_at)) + "</td></tr>";
+            "</td><td>" + paymentStatusControl(r) + "</td><td>" + esc(crmDate(r.created_at)) + "</td></tr>";
         }).join("") + "</table></div>";
-      panel.querySelectorAll("[data-pay]").forEach(function (sel) {
-        bindStatus(sel, function (status) {
-          return sb.from("payments").update({ status: status }).eq("id", sel.dataset.pay).select("id").single();
-        });
+      panel.querySelectorAll("[data-payment-status]").forEach(function (select) {
+        bindPaymentStatus(select);
       });
     }
   }
@@ -353,6 +348,66 @@
         } finally { button.disabled = false; }
       };
     });
+  }
+
+  function paymentStatusControl(payment) {
+    var actions = {
+      pending: '<option value="paid">Подтвердить оплату</option><option value="failed">Отметить как не прошедшую</option>',
+      paid: '<option value="refunded">Отметить возврат</option><option value="correct-failed">Исправить ошибочное подтверждение</option>',
+      failed: '<option value="correct-paid">Исправить статус на «Оплачено»</option>',
+      refunded: '<option value="correct-paid">Исправить ошибочный возврат</option>'
+    };
+    return '<select aria-label="Статус оплаты" data-payment-status="' + esc(payment.status) + '" data-payment-id="' +
+      esc(payment.id) + '"><option value="">' + esc(paymentLabels[payment.status]) + '</option>' +
+      (actions[payment.status] || '') + '</select>';
+  }
+
+  function bindPaymentStatus(select, histories) {
+    select.onchange = async function () {
+      var action = select.value;
+      if (!action) return;
+      select.disabled = true;
+      try {
+        var correction = action.startsWith("correct-");
+        var status = correction ? action.slice("correct-".length) : action;
+        var reason = correction || status === "refunded"
+          ? window.prompt("Укажи причину изменения статуса оплаты") : paymentLabels[status];
+        if (reason === null) return;
+        if (!reason.trim() || reason.trim().length > 500) throw new Error("Укажи причину длиной до 500 символов.");
+        var params = {
+          p_payment_id: select.dataset.paymentId,
+          p_expected_status: select.dataset.paymentStatus,
+          p_status: status,
+          p_correction: correction,
+          p_reason: reason.trim()
+        };
+        var result = await sb.rpc("admin_change_payment_status", params);
+        if (result.error?.code === "PGRST202") {
+          // GitHub Pages can pick up this frontend before Supabase receives the migration.
+          if (correction) throw new Error("Исправление оплаты станет доступно после обновления базы.");
+          result = await sb.from("payments").update({ status: status })
+            .eq("id", params.p_payment_id).eq("status", params.p_expected_status).select("id").single();
+        }
+        if (result.error?.code === "LSP01") {
+          var balance = window.prompt("Сверь историю заказа и укажи остаток занятий, который надо восстановить.");
+          if (balance === null) return;
+          if (!/^\d+$/.test(balance.trim()) || Number(balance) > 2147483647) {
+            throw new Error("Укажи остаток целым числом от нуля.");
+          }
+          result = await sb.rpc("admin_change_payment_status", { ...params, p_legacy_sessions_left: Number(balance) });
+        }
+        if (result.error) throw result.error;
+        select.options[0].textContent = paymentLabels[status];
+        select.dataset.paymentStatus = status;
+        select.length = 1;
+        await done(result, select, histories);
+      } catch (error) {
+        msg(error.message || "Статус оплаты не сохранился.", true);
+      } finally {
+        select.value = "";
+        select.disabled = false;
+      }
+    };
   }
 
   function bindStatus(select, save, histories) {
@@ -875,12 +930,9 @@
         payment.amount_byn + " " + (payment.currency || "BYN"), paymentLabels[payment.status] || payment.status,
         "Занятий: " + (payment.sessions_count ?? payment.packages?.sessions_count ?? "—"),
         "Заказ " + crmDate(payment.created_at), payment.paid_at ? "Оплата " + crmDate(payment.paid_at) : ""
-      ], historyStatus(payment.id, "Статус оплаты", paymentLabels, payment.status, "data-crm-payment")); },
+      ], paymentStatusControl(payment)); },
       "Заказов пока нет.", function (item) {
-        var select = item.querySelector("[data-crm-payment]");
-        if (select) bindStatus(select, function (status) {
-          return sb.from("payments").update({ status: status }).eq("id", select.dataset.crmPayment).select("id").single();
-        }, ["packs", "payments"]);
+        bindPaymentStatus(item.querySelector("[data-payment-status]"), ["packs", "payments"]);
       });
     clientHistory(details.querySelector('[data-history="bookings"]'),
       function () { return sb.from("bookings").select("id,status,sessions(title,starts_at,speaker_name,status,room,level),user_packages(source)").eq("user_id", uid); },
@@ -1229,6 +1281,60 @@
     } catch { /* A failed refresh leaves the last known count visible. */ }
   }
 
+  function showAdminMfa(factors) {
+    var section = document.getElementById("admin-mfa");
+    var start = document.getElementById("admin-mfa-start");
+    var form = document.getElementById("admin-mfa-form");
+    var status = document.getElementById("admin-mfa-status");
+    var factorId = factors.totp[0]?.id;
+    section.hidden = false;
+    start.hidden = Boolean(factorId);
+    form.hidden = !factorId;
+
+    start.onclick = async function () {
+      start.disabled = true;
+      status.textContent = "";
+      try {
+        for (var factor of factors.all) {
+          if (factor.factor_type !== "totp" || factor.status !== "unverified") continue;
+          var removed = await sb.auth.mfa.unenroll({ factorId: factor.id });
+          if (removed.error) throw removed.error;
+        }
+        var enrolled = await sb.auth.mfa.enroll({ factorType: "totp", issuer: "LESICHI" });
+        if (enrolled.error) throw enrolled.error;
+        factorId = enrolled.data.id;
+        var secret = document.getElementById("admin-mfa-secret");
+        secret.querySelector("input").value = enrolled.data.totp.secret;
+        secret.hidden = false;
+        document.getElementById("admin-mfa-instructions").textContent =
+          "Добавь ключ в приложение-аутентификатор и введи код, который оно покажет.";
+        start.hidden = true;
+        form.hidden = false;
+        form.elements.code.focus();
+      } catch {
+        status.textContent = "Не удалось подключить приложение. Обнови страницу и попробуй снова.";
+      } finally {
+        start.disabled = false;
+      }
+    };
+    form.onsubmit = async function (event) {
+      event.preventDefault();
+      var button = form.querySelector("button");
+      button.disabled = true;
+      status.textContent = "";
+      try {
+        var verified = await sb.auth.mfa.challengeAndVerify({ factorId: factorId, code: form.elements.code.value });
+        if (verified.error) throw verified.error;
+        location.reload();
+      } catch {
+        status.textContent = "Код не принят. Введи новый код из приложения.";
+        form.elements.code.select();
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+
   async function boot() {
     if (!sb) { deny(); return; }
     var session = await sb.auth.getSession();
@@ -1242,6 +1348,27 @@
     var admin = await sb.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
     if (admin.error) { msg("Сервис временно недоступен. Обнови страницу через несколько минут.", true); return; }
     if (!admin.data) { deny(); return; }
+    var access = await sb.rpc("is_admin");
+    if (access.error) throw access.error;
+    var factors = await sb.auth.mfa.listFactors();
+    if (factors.error && !access.data) throw factors.error;
+    if (!access.data || factors.data?.totp.length) {
+      var assurance = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assurance.error) throw assurance.error;
+      if (assurance.data.currentLevel !== "aal2") {
+        showAdminMfa(factors.data);
+        return;
+      }
+      if (!access.data) { deny(); return; }
+    }
+    if (factors.data && !factors.data.totp.length) {
+      var setup = document.getElementById("admin-mfa-setup");
+      setup.hidden = false;
+      setup.onclick = function () {
+        setup.hidden = true;
+        showAdminMfa(factors.data);
+      };
+    }
     sb.auth.onAuthStateChange(function (_, session) {
       if (session?.user.id !== user.id) location.reload();
     });

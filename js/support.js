@@ -247,7 +247,7 @@
       if (session?.user.id !== user.id) location.reload();
     });
 
-    const result = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+    const result = await db.rpc("is_admin");
     if (result.error) throw result.error;
     status.textContent = "";
     window.LesichiSupportNotices?.start(db, user.id);
