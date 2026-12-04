@@ -14,6 +14,9 @@
   const promoStatus = byId("checkout-promo-status");
   const promoApply = promoForm.querySelector('button[type="submit"]');
   const promoRemove = byId("promo-remove");
+  const webpayPreview = byId("webpay-preview-open");
+  const showWebpayPreview = config?.webpayDemo === true
+    || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
   const normalize = value => value.trim().toUpperCase();
   const valid = value => /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(value);
@@ -24,6 +27,7 @@
   let saving = false;
 
   promoField.value = normalize(params.get("promo") || "");
+  webpayPreview.hidden = !showWebpayPreview;
 
   function checkoutUrl() {
     const query = new URLSearchParams({ pack: key });
@@ -74,11 +78,21 @@
     const code = normalize(promoField.value);
     const busy = checking || saving;
     submit.disabled = !pack || busy || Boolean(code && quote?.code !== code);
+    webpayPreview.disabled = submit.disabled;
     promoField.readOnly = busy;
     promoApply.disabled = busy || !code;
     promoRemove.disabled = busy;
     promoRemove.hidden = !code;
   }
+
+  webpayPreview.onclick = () => {
+    if (!showWebpayPreview || webpayPreview.disabled || !pack) return;
+    const total = Number(quote?.total ?? pack.price_byn);
+    if (!(total > 0)) return;
+    const label = LesichiPackageLabel(quote?.sessions ?? pack.sessions_count);
+    byId("webpay-preview-summary").textContent = label + " · " + decimal.format(total) + " BYN";
+    byId("webpay-preview").showModal();
+  };
 
   function showPack() {
     if (!pack) { updateButtons(); return; }
