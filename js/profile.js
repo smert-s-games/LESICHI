@@ -52,7 +52,10 @@
   const avatars = db.storage.from("community-avatars");
   const achievements = LesichiProfileAchievements.create(db);
   const social = LesichiProfileSocial.create(db, () => achievements.refresh());
-  const meetings = LesichiProfileMeetings.create(db, () => achievements.refresh());
+  const meetings = LesichiProfileMeetings.create(db, () => {
+    achievements.refresh();
+    if (!byId("overview").hidden) showNextStep();
+  });
   const account = LesichiProfileAccount.create(db, showNextStep);
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
@@ -104,13 +107,15 @@
     panel.hidden = !profile?.is_owner || Boolean(adminUser || preview || onboarding);
     if (panel.hidden) return;
     const link = byId("profile-step-link");
-    delete link.dataset.mine;
-    const update = (description, label, href) => {
+    const schedule = "schedule.html#schedule-matches";
+    const update = (description, label, href, meetingTab) => {
       setText("profile-step-description", description);
       link.textContent = label;
       link.href = href;
+      if (meetingTab) link.dataset.meetingTab = meetingTab;
+      else delete link.dataset.meetingTab;
     };
-    if (profile.level) update("Выбери тему и группу для следующего созвона.", "Открыть встречи", "#meetings");
+    if (profile.level) update("Найди встречу по теме и уровню.", "Посмотреть расписание", schedule);
     else update("Узнай примерный уровень, чтобы проще выбрать группу.", "Пройти тест", "level-test.html");
     try {
       const { data, error } = await db.rpc("member_next_step");
@@ -120,12 +125,17 @@
         let time;
         try { time = new Intl.DateTimeFormat("ru", { ...options, timeZone: data.timezone || "Europe/Minsk" }).format(new Date(data.upcoming.starts_at)); }
         catch { time = new Intl.DateTimeFormat("ru", { ...options, timeZone: "Europe/Minsk" }).format(new Date(data.upcoming.starts_at)); }
-        update(data.upcoming.title + " · " + time, "Открыть мою запись", "#meetings");
-        link.dataset.mine = "true";
-      } else {
-        delete link.dataset.mine;
-        if (data.has_level && !data.available) {
-          update("Свободных встреч пока нет. Здесь появится запись на ближайший созвон.", "Посмотреть расписание", "#meetings");
+        update(data.upcoming.title + " · " + time, "Открыть мою запись", "#meetings", "mine");
+      } else if (data.has_level) {
+        let viewed = false;
+        try { viewed = sessionStorage.getItem("lesichi.scheduleViewed") === "1"; }
+        catch { /* The schedule link works when browser storage is blocked. */ }
+        if (viewed && data.available) {
+          update("Есть свободные места. Выбери встречу, на которую хочешь записаться.", "Выбрать встречу", "#meetings", "available");
+        } else if (viewed) {
+          update("Свободных мест пока нет. Анонсы новых встреч публикуем в Telegram.", "Открыть Telegram", "https://t.me/lesichi_club");
+        } else if (!data.available) {
+          update("Свободных мест пока нет. В расписании можно посмотреть ближайшие встречи.", "Посмотреть расписание", schedule);
         }
       }
     } catch { /* The fallback action works independently of the booking summary. */ }
@@ -434,7 +444,9 @@
     const view = link?.hash.slice(1);
     if (!views.includes(view) || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (link.dataset.mine === "true") byId("meetings-title").closest("#meetings").querySelector('[data-meeting-tab="mine"]').click();
+    if (link.dataset.meetingTab) {
+      byId("meetings").querySelector(`button[data-meeting-tab="${link.dataset.meetingTab}"]`).click();
+    }
     const headings = { achievements: "profile-achievements-title", meetings: "meetings-title" };
     goToView(view, link.closest("#profile-navigation") ? null : headings[view]);
   });
