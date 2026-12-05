@@ -166,7 +166,9 @@
         }
         return '<article class="card session-card"><h2>' + esc(r.title) + '</h2><p class="muted">' +
           esc(LesichiSchedule.details(r)) + '</p><p>' + esc(labels[r.status] || r.status) +
-          ' · Записано: ' + people.length + '</p>' + who + controls + '</article>';
+          ' · Записано: ' + people.length + '</p>' + who + controls +
+          '<details class="session-finance" data-session-finance="' + esc(r.id) + '">' +
+          '<summary>Расходы и маржа</summary><div data-finance-report></div></details></article>';
       }).join("");
       panel.innerHTML = '<details class="card" data-session-editor="new"><summary>Добавить встречу</summary>' + sessionForm(directory.data) + '</details>' +
         (list || "<p>Созвонов нет</p>");
@@ -181,6 +183,9 @@
       });
       panel.querySelectorAll("[data-cancel]").forEach(function (button) {
         button.onclick = function () { cancelSession(button); };
+      });
+      panel.querySelectorAll("[data-session-finance]").forEach(function (details) {
+        window.LesichiSessionFinance.render(details, sb);
       });
     } else if (tab === "speakers") {
       var [speakers, access] = await Promise.all([

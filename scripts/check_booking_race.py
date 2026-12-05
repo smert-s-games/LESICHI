@@ -273,3 +273,6 @@ print("Balance history passed: attribution, idempotency, stale balance protectio
 
 sql((ROOT / "scripts" / "check_role_history_and_order_selection.sql").read_text(encoding="utf-8"))
 print("Role history and order selection passed: admin-only audit, speaker reassignment, retained meeting, checkout and booking.")
+
+sql((ROOT / "scripts" / "check_session_finance.sql").read_text(encoding="utf-8"))
+print("Session finance passed: settlement, historical credits, break-even, expense revisions and MFA.")

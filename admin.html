@@ -17,6 +17,10 @@
 .session-form [role=status] { grid-column:1 / -1; }
 .session-form [role=status]:empty { display: none; }
 .session-card > * + * { margin-top:8px; }
+.session-finance { padding-top: 8px; border-top: 1px solid var(--line); }
+.session-finance [data-finance-report] > :not([hidden]) { margin-top: 10px; }
+.session-finance .session-form .muted { grid-column: 1 / -1; }
+.session-finance [role=status]:empty { display: none; }
 .speaker-admin-card > * + * { margin-top:12px; }
 .speaker-access-form { padding-top:12px; border-top:1px solid var(--line); }
 .speaker-access-form fieldset { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; min-width:0; margin:0; padding:0; border:0; }
@@ -137,7 +141,8 @@ th { background: var(--purple-soft); }
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/timezone-select.js"></script>
-<script defer src="js/admin.js?v=24"></script>
+<script defer src="js/session-finance.js?v=1"></script>
+<script defer src="js/admin.js?v=25"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
