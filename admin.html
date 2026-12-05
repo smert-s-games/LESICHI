@@ -32,18 +32,6 @@ table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--purple-soft); }
 #panel .card { overflow-wrap: anywhere; }
-.leads-table td:last-child { white-space: nowrap; }
-.lead-field { display: none; }
-@media (max-width: 760px) {
-  #panel .leads-card { padding-block: 4px; }
-  .leads-table, .leads-table tbody, .leads-table tr { display: block; }
-  .leads-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .leads-table tbody tr { padding-block: 12px; }
-  .leads-table tbody tr + tr { border-top: 1px solid var(--line); }
-  .leads-table td { display: block; padding: 3px 0; border: 0; }
-  .lead-field { display: block; color: var(--muted); font-weight: 700; }
-  .leads-table select { min-height: 44px; max-width: 100%; }
-}
 .rowform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rowform input, .rowform select { flex: 1 1 125px; }
 .rowform input[type="hidden"] { display: none; }
@@ -82,7 +70,6 @@ th { background: var(--purple-soft); }
 .crm-totals > div { padding: 10px; background: var(--purple-pale); border-radius: 10px; }
 .crm-totals dd { font-weight: 750; }
 [data-customer-stats] { margin-top: 20px; }
-#lead-notice { margin-bottom: 12px; }
 .crm-facts { display: flex; gap: 12px 26px; flex-wrap: wrap; margin: 14px 0; }
 .crm-facts > div, .crm-form > div { min-width: 0; }
 .crm-facts dt { color: var(--muted); font-size: .8rem; }
@@ -123,9 +110,11 @@ th { background: var(--purple-soft); }
 }
 .crm-pages { display: flex; gap: 8px; }
 .crm-details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-.crm-details-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; margin-top: 14px; }
-.crm-details-body > section { min-width: 0; overflow-wrap: anywhere; }
-.crm-details-body h3 { margin-bottom: 6px; }
+.crm-fold { border: 1px solid var(--admin-border); border-radius: 9px; margin-block: 8px; padding: 8px 12px; }
+.crm-fold > summary { padding-block: 3px; }
+.crm-fold > :not(summary) { margin-top: 8px; }
+.crm-fold .crm-fold { border: 0; padding: 0; }
+.crm-fold .crm-fold > summary { color: var(--admin-accent); font-size: .88rem; }
 .crm-history { padding: 0; list-style: none; }
 .crm-history li { padding-block: 8px; border-bottom: 1px solid var(--line); }
 .crm-history li:last-child { margin-bottom: 8px; }
@@ -143,12 +132,12 @@ th { background: var(--purple-soft); }
 <script defer src="js/site-account.js?v=2"></script>
 <script defer src="js/schedule.js"></script>
 <script defer src="js/support-history.js?v=4"></script>
-<script defer src="js/support-notices.js?v=2"></script>
-<script defer src="js/support-widget.js"></script>
+<script defer src="js/support-notices.js?v=3"></script>
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/session-finance.js?v=2"></script>
-<script defer src="js/admin-workspace.js?v=2"></script>
-<script defer src="js/admin.js?v=28"></script>
+<script defer src="js/admin-workspace.js?v=3"></script>
+<script defer src="js/support.js?v=9"></script>
+<script defer src="js/admin.js?v=29"></script>
 </head>
 <body class="admin-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -180,10 +169,44 @@ th { background: var(--purple-soft); }
     <div id="app" hidden>
       <div class="admin-notices">
         <a id="admin-mfa-setup" class="admin-link-button" href="login.html?next=admin.html&amp;mfa=setup" hidden>Настроить двухфакторную защиту</a>
-        <button id="lead-notice" class="admin-link-button" type="button" aria-live="polite" hidden></button>
       </div>
       <div id="panel"></div>
     </div>
+<template id="admin-support-template">
+  <p id="support-status" class="muted" role="status"></p>
+  <button id="support-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>
+  <div id="support-index" class="stack" hidden>
+    <section class="card" aria-labelledby="support-list-title">
+      <a id="support-directory" data-admin-link hidden>Все пользователи поддержки</a>
+      <h2 id="support-list-title">Мои обращения</h2>
+      <ul id="support-list" class="support-list"></ul>
+      <p id="support-list-status" class="muted" role="status"></p>
+      <button id="support-more" type="button" class="btn ghost" hidden>Показать ещё</button>
+    </section>
+  </div>
+  <section id="support-chat" class="card support-chat" aria-labelledby="chat-title" hidden>
+    <div class="support-chat-nav">
+      <a id="support-chat-back" href="admin.html?tab=support" data-admin-link>Все обращения</a>
+      <a id="support-client-link" hidden></a>
+    </div>
+    <h2 id="chat-title"></h2>
+    <p id="chat-context" class="muted"></p>
+    <div class="support-state-row">
+      <p id="chat-thread-state" class="support-state" role="status"></p>
+      <button id="chat-change-state" class="btn ghost" type="button" hidden>Закрыть вопрос</button>
+    </div>
+    <p id="chat-state-notice" class="muted" role="status"></p>
+    <div id="chat-history"></div>
+    <form id="reply-form" class="form-fields support-form">
+      <fieldset>
+        <label for="reply-body">Сообщение</label>
+        <textarea id="reply-body" name="body" rows="4" maxlength="4000" required></textarea>
+        <p class="muted" role="status"></p>
+        <button class="btn" type="submit">Отправить сообщение</button>
+      </fieldset>
+    </form>
+  </section>
+</template>
 <dialog id="crm-delete-dialog" aria-labelledby="crm-delete-title">
   <form id="crm-delete-form" class="form-fields">
     <h2 id="crm-delete-title">Удалить аккаунт навсегда</h2>

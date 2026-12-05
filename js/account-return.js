@@ -21,13 +21,19 @@
       var client = adminParams.get("client");
       if (uuid.test(client || "")) return "admin.html?client=" + encodeURIComponent(client);
       var tab = adminParams.get("tab");
-      if (!["overview", "sessions", "speakers", "packages", "promos", "bookings", "leads", "clients", "payments", "funnel", "margin"].includes(tab)) return "";
+      if (!["overview", "sessions", "speakers", "packages", "promos", "bookings", "support", "clients", "payments", "funnel", "margin"].includes(tab)) return "";
       var destination = new URLSearchParams({ tab: tab });
       var sessionId = adminParams.get("session");
       var status = adminParams.get("status");
       if (["sessions", "bookings", "margin"].includes(tab) && uuid.test(sessionId || "")) destination.set("session", sessionId);
       if ((tab === "payments" && status === "pending") || (tab === "bookings" && status === "unmarked")) {
         destination.set("status", status);
+      }
+      if (tab === "support") {
+        for (var key of ["thread", "customer"]) {
+          var id = adminParams.get(key);
+          if (uuid.test(id || "")) destination.set(key, id);
+        }
       }
       if (tab === "sessions") {
         var week = adminParams.get("week");

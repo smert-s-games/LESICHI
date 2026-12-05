@@ -6,6 +6,7 @@
   var clientId = route.clientId;
   var current = route.tab;
   var renderVersion = 0;
+  var supportView;
   var clientPage = 0;
   var clientListScroll = 0;
   var clientPageSize = 30;
@@ -16,8 +17,6 @@
   var historyPageSize = 10;
   var bookingLabels = { booked: "Записан", attended: "Посетил", no_show: "Не пришёл", cancelled: "Запись отменена" };
   var paymentLabels = { pending: "Ожидает оплаты", paid: "Оплачено", failed: "Не прошло", refunded: "Возвращено" };
-  var leadLabels = { new: "Новая заявка", contacted: "Связались", converted: "Перешёл в CRM", closed: "Закрыта" };
-  var leadSources = { site: "Главная", schedule: "Расписание", admin: "Админка", order: "Старый заказ" };
   var levelLabels = { unknown: "Не указан", beginner: "Начальный", intermediate: "Средний", advanced: "Уверенный" };
   var clientStages = {
     registered: "Зарегистрирован",
@@ -85,6 +84,7 @@
 
   async function render(retain) {
     var version = ++renderVersion;
+    supportView?.abort();
     var target = document.getElementById("panel");
     var panel = document.createElement("div");
     if (!retain) target.textContent = "Загрузка…";
@@ -102,6 +102,13 @@
         keepScroll(function () { target.replaceChildren(...panel.childNodes); });
       } else {
         target.replaceChildren(...panel.childNodes);
+      }
+      if (current === "support") {
+        supportView = new AbortController();
+        window.LesichiSupportPanel.mount(target, sb, {
+          params: new URL(workspace.destination(route), location.href).searchParams,
+          admin: true, signal: supportView.signal
+        });
       }
       return true;
     } catch (error) {
@@ -311,42 +318,8 @@
           return sb.rpc("admin_set_booking_status", { p_booking_id: sel.dataset.book, p_status: status });
         });
       });
-    } else if (tab === "leads") {
-      var leads = await sb.from("leads")
-        .select("id,name,contact,contact_channel,level,source,created_at,message,status,sessions(title,starts_at)")
-        .order("created_at", { ascending: false });
-      if (leads.error) throw leads.error;
-      var fields = ["Имя", "Контакт", "Уровень", "Встреча", "Источник и дата", "Текст", "Статус"];
-      panel.innerHTML = '<form class="card rowform" id="add-lead">' +
-        '<input name="lead_name" aria-label="Имя" placeholder="Имя" maxlength="100">' +
-        '<input name="contact" aria-label="Email или Telegram" placeholder="Email или Telegram" maxlength="200" required>' +
-        '<button class="btn primary" type="submit">Добавить заявку</button></form>' +
-        '<div class="card leads-card"><table class="leads-table" role="table" aria-label="Заявки"><thead role="rowgroup"><tr role="row">' +
-        fields.map(function (field) { return '<th scope="col" role="columnheader">' + field + '</th>'; }).join("") +
-        '</tr></thead><tbody role="rowgroup">' + leads.data.map(function (r) {
-          var channel = { email: "Email", telegram: "Telegram" }[r.contact_channel];
-          var contact = [channel, r.contact].filter(Boolean).join(" · ");
-          var meeting = r.sessions ? [r.sessions.title, crmDate(r.sessions.starts_at)].join(" · ") : "—";
-          var source = [leadSources[r.source] || r.source, crmDate(r.created_at)].filter(Boolean).join(" · ");
-          var status = '<select data-lead="' + esc(r.id) + '" aria-label="Статус заявки">' +
-            Object.keys(leadLabels).map(function (s) {
-              return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + leadLabels[s] + "</option>";
-            }).join("") + "</select>";
-          var cells = [r.name, contact, levelLabels[r.level], meeting, source, r.message]
-            .map(function (value) { return esc(value || "—"); });
-          cells.push(status);
-          return '<tr role="row">' + cells.map(function (cell, index) {
-            return '<td role="cell"><span class="lead-field" aria-hidden="true">' + fields[index] + '</span>' + cell + '</td>';
-          }).join("") + '</tr>';
-        }).join("") + "</tbody></table></div>";
-      panel.querySelector("#add-lead").onsubmit = addLead;
-      panel.querySelectorAll("[data-lead]").forEach(function (sel) {
-        bindStatus(sel, async function (status) {
-          var result = await sb.from("leads").update({ status: status }).eq("id", sel.dataset.lead).select("id").single();
-          if (!result.error) refreshLeadNotice();
-          return result;
-        });
-      });
+    } else if (tab === "support") {
+      panel.append(document.getElementById("admin-support-template").content.cloneNode(true));
     } else if (tab === "clients") {
       await renderClients(panel);
     } else if (tab === "funnel") {
@@ -642,26 +615,6 @@
     };
   }
 
-  async function addLead(event) {
-    event.preventDefault();
-    var form = event.currentTarget;
-    var contact = form.elements.contact.value.trim();
-    if (!contact) { msg("Укажи Email или Telegram.", true); return; }
-    var button = form.querySelector("button");
-    button.disabled = true;
-    try {
-      await done(await sb.from("leads").insert({
-        name: form.elements.lead_name.value.trim(),
-        contact: contact,
-        source: "admin"
-      }), form);
-    } catch (error) {
-      msg("Заявка не сохранилась. Попробуй ещё раз.", true);
-    } finally {
-      button.disabled = false;
-    }
-  }
-
   function fetchCrmUsers(id, page) {
     return sb.rpc("admin_crm_user_list", {
       p_query: id ? "" : String(crmFilters.query || "").trim().slice(0, 160),
@@ -673,30 +626,21 @@
     });
   }
 
-  function fetchCrmLeads() {
-    // The old checkout wrote order records into leads. Only inquiries belong in this picker.
-    return sb.from("leads").select("id,name,contact,crm_clients(profile_id)").is("crm_clients", null)
-      .or("source.is.null,source.neq.order").order("created_at", { ascending: false }).limit(100);
-  }
-
   async function renderClients(panel) {
     var id = clientId;
     var page = clientPage;
     var results = await Promise.all([
       fetchCrmUsers(id, page),
-      id ? fetchCrmLeads() : null,
       id ? sb.from("profiles").select("timezone").eq("id", id).maybeSingle() : null
     ]);
     var clients = results[0];
-    var leads = results[1];
     if (clients.error) throw clients.error;
-    if (leads?.error) throw leads.error;
 
     panel.innerHTML = (id
       ? '<nav class="crm-direct-nav" aria-label="Клиенты"><a data-crm-link href="admin.html?tab=clients">Все клиенты CRM</a></nav>'
       : crmSearchForm()) +
       clients.data.slice(0, clientPageSize).map(function (client) {
-        return id ? clientCard(client, leads.data, results[2]?.data?.timezone) : clientListCard(client);
+        return id ? clientCard(client, results[1]?.data?.timezone) : clientListCard(client);
       }).join("") +
       (clients.data.length ? "" : '<p class="muted">' + (id ? "Карточка клиента недоступна." : "Пользователи по этим условиям не найдены.") + '</p>') +
       (id ? "" : '<div class="crm-pages">' +
@@ -722,7 +666,7 @@
         if (!details.open) return;
         details.ontoggle = null;
         loadClientDetails(details);
-        loadCommunityControls(details);
+        whenExpanded(details.querySelector("[data-community]"), function () { loadCommunityControls(details); });
       };
       if (details.open) details.ontoggle();
     });
@@ -853,54 +797,57 @@
   function clientFacts(client, timezone) {
     var trial = client.trial_status ? [client.trial_title, client.trial_speaker, bookingLabels[client.trial_status]].filter(Boolean).join(" · ") : "—";
     var payment = client.payment_status ? [client.package_title, client.amount_byn + " BYN", paymentLabels[client.payment_status]].filter(Boolean).join(" · ") : "—";
-    return '<div><dt>Дата заявки</dt><dd>' + esc(crmDate(client.lead_created_at)) + '</dd></div>' +
-      '<div><dt>Регистрация</dt><dd>' + esc(crmDate(client.created_at)) + '</dd></div>' +
+    return '<div><dt>Регистрация</dt><dd>' + esc(crmDate(client.created_at)) + '</dd></div>' +
       '<div><dt>Часовой пояс</dt><dd data-crm-timezone>' + esc(timezone || "—") + '</dd></div>' +
       '<div><dt>Последнее пробное</dt><dd>' + esc(trial) + '</dd></div>' +
       '<div><dt>Последний заказ</dt><dd>' + esc(payment) + '</dd></div>';
   }
 
-  function clientStageFields(client, leads) {
+  function clientStageFields(client) {
     var profileId = esc(client.profile_id);
     var override = client.stage_override;
     var stageOptions = Object.keys(clientStages).map(function (value) {
       return '<option value="' + value + '"' + (override === value ? " selected" : "") + '>' + clientStages[value] + '</option>';
     }).join("");
-    var availableLeads = leads.map(function (lead) {
-      return '<option value="' + esc(lead.id) + '">' + esc([lead.name, lead.contact].filter(Boolean).join(" · ")) + '</option>';
-    }).join("");
-    var linkedLead = client.lead_id ? '<option selected value="' + esc(client.lead_id) + '">' + esc(client.lead_contact) + '</option>' : "";
-    var leadDisabled = !client.lead_id && !availableLeads;
-    var emptyLeadLabel = client.lead_id ? "Отвязать заявку" : (availableLeads ? "Выбрать заявку" : "Нет свободных заявок");
-    return '<div><label for="lead-' + profileId + '">Заявка</label><select class="crm-select" id="lead-' + profileId + '" name="lead_id"' + (leadDisabled ? ' disabled' : '') + '>' +
-      '<option value="">' + emptyLeadLabel + '</option>' + linkedLead + availableLeads + '</select></div>' +
-      '<div><label for="stage-' + profileId + '">Этап</label><select class="crm-select" id="stage-' + profileId + '" name="stage">' +
+    return '<div><label for="stage-' + profileId + '">Этап</label><select class="crm-select" id="stage-' + profileId + '" name="stage">' +
       '<option value="">Авто · ' + esc(clientStages[client.suggested_stage]) + '</option>' + stageOptions + '</select></div>' +
       '<button class="btn primary" type="submit">Сохранить</button>';
   }
 
-  function clientCard(client, leads, timezone) {
+  function clientCard(client, timezone) {
     var profileId = esc(client.profile_id);
     return '<article class="card" data-client-card="' + profileId + '">' +
       '<header data-crm-heading>' + clientHeading(client) + '</header>' +
       crmUserActions(client) +
       '<dl class="crm-facts" data-crm-facts>' + clientFacts(client, timezone) + '</dl>' +
-      '<form class="rowform crm-form" data-crm-profile="' + profileId + '">' + clientStageFields(client, leads) + '</form>' +
+      '<form class="rowform crm-form" data-crm-profile="' + profileId + '">' + clientStageFields(client) + '</form>' +
       '<details class="crm-details" data-crm-detail="' + profileId + '" open><summary>Карточка клиента</summary>' +
-      customerEditor(client, timezone) +
-      '<section class="crm-support" data-community><h3>Профиль клуба</h3>' +
-      '<p class="muted" role="status">Загружаем профиль клуба…</p><div class="session-form-actions"></div></section>' +
       '<section data-customer-stats><h3>Покупки и посещения</h3><p role="status" class="muted">Загружаем сводку…</p></section>' +
-      '<div class="crm-details-body"><section data-history="packs"><h3>Пакеты и остаток занятий</h3></section>' +
-      '<section data-history="payments"><h3>История оплат</h3></section>' +
-      '<section data-history="bookings"><h3>Записи и посещения</h3></section></div>' +
-      '<section class="crm-support" data-history="balance"><h3>Журнал баланса</h3></section>' +
-      '<section class="crm-support" data-history="roles"><h3>Журнал ролей</h3></section>' +
-      '<section class="crm-support" data-history="support"><h3>Обращения в поддержку</h3></section>' +
-      '<form class="crm-feedback"><label for="feedback-' + profileId + '">Обратная связь</label>' +
+      crmSection("Профиль клиента", customerEditor(client, timezone)) +
+      crmSection("Профиль клуба", '<section data-community><p class="muted" role="status">Загружаем профиль клуба…</p><div class="session-form-actions"></div></section>') +
+      crmSection("Пакеты и начисления", giftForm(profileId) + '<section data-history="packs"></section>') +
+      crmSection("История оплат", '<section data-history="payments"></section>') +
+      crmSection("Записи и посещения", '<section data-history="bookings"></section>') +
+      crmSection("Журнал баланса", '<section data-history="balance"></section>') +
+      crmSection("Журнал ролей", '<section data-history="roles"></section>') +
+      crmSection("Обращения в поддержку", '<section data-history="support"></section>') +
+      crmSection("Обратная связь", '<form class="crm-feedback"><label for="feedback-' + profileId + '">Заметка о клиенте</label>' +
       '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
-      '<p class="muted" role="status"></p><button type="submit" class="btn" disabled>Сохранить обратную связь</button></form>' +
+      '<p class="muted" role="status"></p><button type="submit" class="btn" disabled>Сохранить обратную связь</button></form>') +
       '</details></article>';
+  }
+
+  function crmSection(title, body) {
+    return '<details class="crm-fold"><summary>' + title + '</summary>' + body + '</details>';
+  }
+
+  function whenExpanded(section, load) {
+    var details = section.closest("details.crm-fold");
+    details.addEventListener("toggle", function initialize() {
+      if (!details.open) return;
+      details.removeEventListener("toggle", initialize);
+      load();
+    });
   }
 
   function customerEditor(client, timezone) {
@@ -908,14 +855,17 @@
       return '<option value="' + level + '"' + (client.level === level ? " selected" : "") + '>' + levelLabels[level] + '</option>';
     }).join("");
     return '<form class="form-fields crm-customer" data-customer="' + esc(client.profile_id) + '" data-timezone="' + esc(timezone || "Europe/Minsk") + '">' +
-      '<h3>Профиль клиента</h3><div class="crm-customer-fields">' +
+      '<div class="crm-customer-fields">' +
       '<label>Имя<input name="full_name" maxlength="100" value="' + esc(client.full_name) + '"></label>' +
       '<label>Email<input type="email" value="' + esc(client.email) + '" readonly></label>' +
       '<label>Telegram<input name="telegram" maxlength="100" value="' + esc(client.telegram) + '"></label>' +
       '<label>Уровень<select name="level">' + levelOptions + '</select></label>' +
       '<label>Часовой пояс<select name="timezone" aria-label="Часовой пояс" required></select></label></div>' +
-      '<button type="submit" class="btn primary">Сохранить профиль</button></form>' +
-      '<form class="rowform crm-gift" data-crm-gift="' + esc(client.profile_id) + '">' +
+      '<button type="submit" class="btn primary">Сохранить профиль</button></form>';
+  }
+
+  function giftForm(profileId) {
+    return '<form class="rowform crm-gift" data-crm-gift="' + profileId + '">' +
       '<label>Количество занятий<input type="number" name="quantity" min="1" value="1" required></label>' +
       balanceReasonField() +
       '<button type="submit" class="btn">Начислить занятия</button></form>';
@@ -1107,22 +1057,21 @@
     }
   }
 
-  async function refreshClient(card, source, histories) {
+  async function refreshClient(card, histories) {
     var id = card.dataset.clientCard;
     var stageForm = card.querySelector("form[data-crm-profile]");
-    var reloadLeads = stageForm === source;
     var version = (card.overviewVersion || 0) + 1;
     card.overviewVersion = version;
-    var [overview, leads] = await Promise.all([
-      fetchCrmUsers(id), reloadLeads ? fetchCrmLeads() : null,
+    var [overview] = await Promise.all([
+      fetchCrmUsers(id),
       histories?.length ? loadCustomerStats(card.querySelector("[data-customer-stats]"), id) : null,
       ...(histories || []).map(function (name) {
-        return card.querySelector('[data-history="' + name + '"]').refreshHistory();
+        return card.querySelector('[data-history="' + name + '"]').refreshHistory?.();
       })
     ]);
     if (!card.isConnected) return;
     var client = overview.data?.[0];
-    if (!client || overview.error || leads?.error) {
+    if (!client || overview.error) {
       msg("Сохранено, но не удалось обновить сводку клиента.", true);
       return;
     }
@@ -1133,14 +1082,16 @@
         card.querySelector("[data-crm-facts]").innerHTML = clientFacts(client, timezone);
         stageForm.elements.stage.options[0].textContent = "Авто · " + (clientStages[client.suggested_stage] || "");
       }
-      if (reloadLeads && version === card.overviewVersion) stageForm.innerHTML = clientStageFields(client, leads.data);
     });
   }
 
   function loadClientDetails(details) {
+    function deferHistory(section, ...args) {
+      whenExpanded(section, function () { clientHistory(section, ...args); });
+    }
     var uid = details.dataset.crmDetail;
     loadCustomerStats(details.querySelector("[data-customer-stats]"), uid);
-    clientHistory(details.querySelector('[data-history="packs"]'),
+    deferHistory(details.querySelector('[data-history="packs"]'),
       function () { return sb.from("user_packages").select("id,source,sessions_total,sessions_left,expires_at,packages(title)").eq("user_id", uid); },
       function (pack) {
         var title = { welcome: "Пробное занятие", admin: "Начислено администратором" }[pack.source];
@@ -1152,12 +1103,12 @@
         return historyEntry(title || pack.packages?.title || "Пакет", [
           "Остаток " + pack.sessions_left + " из " + pack.sessions_total,
           pack.expires_at ? "До " + crmDate(pack.expires_at) : ""
-        ], controls);
+        ], crmSection("Изменить остаток", controls));
       }, "Пакетов пока нет.", function (item) {
         var form = item.querySelector("form[data-credit]");
         if (form) form.onsubmit = saveCredit;
       });
-    clientHistory(details.querySelector('[data-history="balance"]'),
+    deferHistory(details.querySelector('[data-history="balance"]'),
       function () {
         return sb.from("customer_balance_history")
           .select("id,operation,balance_before,balance_after,reason,actor_label,created_at").eq("user_id", uid);
@@ -1170,7 +1121,7 @@
           changedAt, row.actor_label, "Остаток пакета " + row.balance_before + " → " + row.balance_after, row.reason
         ]);
       }, "Ручных изменений пока нет.", null, "Журнал начнёт заполняться после обновления базы.");
-    clientHistory(details.querySelector('[data-history="roles"]'),
+    deferHistory(details.querySelector('[data-history="roles"]'),
       function () {
         return sb.from("account_role_history").select("id,role_name,operation,speaker_name,actor_label,reason,created_at")
           .eq("user_id", uid);
@@ -1184,7 +1135,7 @@
           changedAt, row.actor_label, row.speaker_name, row.reason || "Причина не указана"
         ]);
       }, "Изменений ролей пока нет.", null, "Журнал начнёт заполняться после обновления базы.");
-    clientHistory(details.querySelector('[data-history="payments"]'),
+    deferHistory(details.querySelector('[data-history="payments"]'),
       function () { return sb.from("payments").select("id,amount_byn,currency,status,sessions_count,created_at,paid_at,packages(title,sessions_count)").eq("user_id", uid); },
       function (payment) { return historyEntry(payment.packages?.title || "Пакет", [
         payment.amount_byn + " " + (payment.currency || "BYN"), paymentLabels[payment.status] || payment.status,
@@ -1194,7 +1145,7 @@
       "Заказов пока нет.", function (item) {
         bindPaymentStatus(item.querySelector("[data-payment-status]"), ["packs", "payments"]);
       });
-    clientHistory(details.querySelector('[data-history="bookings"]'),
+    deferHistory(details.querySelector('[data-history="bookings"]'),
       function () { return sb.from("bookings").select("id,status,sessions(title,starts_at,speaker_name,status,room,level),user_packages(source)").eq("user_id", uid); },
       function (booking) {
         var session = booking.sessions;
@@ -1211,8 +1162,10 @@
           return sb.rpc("admin_set_booking_status", { p_booking_id: select.dataset.crmBooking, p_status: status });
         }, ["packs", "bookings"]);
       });
-    loadClientSupport(details.querySelector('[data-history="support"]'), uid);
-    loadClientFeedback(details.querySelector("form.crm-feedback"), uid);
+    var support = details.querySelector('[data-history="support"]');
+    whenExpanded(support, function () { loadClientSupport(support, uid); });
+    var feedback = details.querySelector("form.crm-feedback");
+    whenExpanded(feedback, function () { loadClientFeedback(feedback, uid); });
   }
 
   async function saveCredit(event) {
@@ -1249,7 +1202,7 @@
   function loadClientSupport(section, uid) {
     var support = window.LesichiSupport;
     if (!support) {
-      section.insertAdjacentHTML("beforeend", '<p>Не удалось открыть историю. <a href="support.html">Все обращения</a></p>');
+      section.insertAdjacentHTML("beforeend", '<p>Не удалось открыть историю. <a data-admin-link href="admin.html?tab=support">Все обращения</a></p>');
       return;
     }
     clientHistory(section,
@@ -1259,7 +1212,7 @@
           ' <span class="support-state' + (row.status === "closed" ? ' support-state--closed' : '') + '">' +
           esc(support.threadLabel(row)) + '</span></summary>' +
           '<p class="muted">' + esc([support.categoryLabel(row.category), crmDate(row.created_at)].join(" · ")) + '</p>' +
-          '<p><a href="' + esc(support.chatUrl(row.id)) + '">Открыть диалог</a></p><div data-chat-history></div></details></li>';
+          '<p><a data-admin-link href="' + esc(workspace.href("support", { thread: row.id })) + '">Открыть диалог</a></p><div data-chat-history></div></details></li>';
       }, "Обращений пока нет.");
     section.addEventListener("toggle", function (event) {
       var thread = event.target;
@@ -1318,14 +1271,9 @@
     try {
       var result = await sb.from("crm_clients").upsert({
         profile_id: form.dataset.crmProfile,
-        lead_id: form.elements.lead_id.value || null,
         stage: form.elements.stage.value || null
       }, { onConflict: "profile_id" });
-      if (result.error && result.error.code === "23505") {
-        msg("Эту заявку уже связали с другим аккаунтом. Выбери другую заявку.", true);
-      } else {
-        await done(result, form);
-      }
+      await done(result, form);
     } catch (error) {
       msg("Изменения не сохранились. Попробуй ещё раз.", true);
     } finally {
@@ -1552,20 +1500,8 @@
     msg("Сохранено");
     var client = source.closest("[data-client-card]");
     if (!client) { await render(true); return; }
-    try { await refreshClient(client, source, histories); }
+    try { await refreshClient(client, histories); }
     catch { if (client.isConnected) msg("Сохранено, но не удалось обновить сводку клиента.", true); }
-  }
-
-  async function refreshLeadNotice() {
-    try {
-      var result = await sb.from("leads").select("id", { count: "exact", head: true })
-        .in("source", ["site", "schedule"]).eq("status", "new");
-      if (result.error || !Number.isFinite(result.count)) return;
-      var notice = document.getElementById("lead-notice");
-      var label = "Новые заявки с сайта · " + result.count;
-      if (notice.textContent !== label) notice.textContent = label;
-      notice.hidden = !result.count;
-    } catch { /* A failed refresh leaves the last known count visible. */ }
   }
 
   function loginUrl(setupMfa) {
@@ -1637,14 +1573,6 @@
       if (removeUser) openCrmDelete(removeUser);
     };
     window.addEventListener("popstate", function () { navigateAdmin(location.href, false); });
-    document.getElementById("lead-notice").onclick = function () {
-      navigateAdmin(workspace.href("leads"), true);
-    };
-    refreshLeadNotice();
-    document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) refreshLeadNotice();
-    });
-    setInterval(function () { if (!document.hidden) refreshLeadNotice(); }, 30000);
     if (await render()) focusMeeting();
   }
 

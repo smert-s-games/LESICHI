@@ -4,7 +4,7 @@
   const sections = [
     { items: [["overview", "Обзор"]] },
     { label: "Встречи", items: [["sessions", "Расписание"], ["bookings", "Записи"], ["speakers", "Спикеры"]] },
-    { label: "Клиенты", items: [["clients", "CRM"], ["leads", "Заявки"], ["support", "Поддержка"]] },
+    { label: "Клиенты", items: [["clients", "CRM"], ["support", "Поддержка"]] },
     { label: "Финансы", items: [["payments", "Оплаты"], ["packages", "Тарифы"], ["promos", "Промокоды"]] },
     { label: "Аналитика", items: [["funnel", "Воронка"], ["margin", "Маржа"]] }
   ];
@@ -44,7 +44,6 @@
 
   function href(tab, params = {}) {
     if (tab === "overview") return "admin.html";
-    if (tab === "support") return "support.html";
     return "admin.html?" + new URLSearchParams({ tab, ...params });
   }
 
@@ -52,12 +51,14 @@
     const params = new URL(url, location.href).searchParams;
     const clientId = uuid.test(params.get("client") || "") ? params.get("client") : null;
     const requested = params.get("tab");
-    const tab = clientId ? "clients" : Object.hasOwn(titles, requested) && requested !== "support" ? requested : "overview";
+    const tab = clientId ? "clients" : Object.hasOwn(titles, requested) ? requested : "overview";
     const sessionId = ["sessions", "bookings", "margin"].includes(tab) && uuid.test(params.get("session") || "") ? params.get("session") : null;
     const status = (tab === "payments" && params.get("status") === "pending") ||
       (tab === "bookings" && params.get("status") === "unmarked") ? params.get("status") : null;
     const week = tab === "sessions" && validDay(params.get("week")) ? weekOf(params.get("week")) : null;
-    return { clientId, tab, sessionId, status, week, all: tab === "sessions" && params.get("view") === "all",
+    const thread = tab === "support" && uuid.test(params.get("thread") || "") ? params.get("thread") : null;
+    const customer = tab === "support" && uuid.test(params.get("customer") || "") ? params.get("customer") : null;
+    return { clientId, tab, sessionId, status, week, thread, customer, all: tab === "sessions" && params.get("view") === "all",
       create: tab === "sessions" && params.get("create") === "1" };
   }
 
@@ -67,6 +68,8 @@
     if (view.sessionId) options.session = view.sessionId;
     if (view.week) options.week = view.week;
     if (view.status) options.status = view.status;
+    if (view.thread) options.thread = view.thread;
+    if (view.customer) options.customer = view.customer;
     if (view.all) options.view = "all";
     if (view.create) options.create = "1";
     return href(view.tab, options);
@@ -76,7 +79,7 @@
     return sections.map(section =>
       '<div class="admin-nav-group">' + (section.label ? '<p>' + section.label + '</p>' : '') +
       section.items.map(([key, title]) =>
-        '<a href="' + href(key) + '" data-tab="' + key + '"' + (key === "support" ? '' : ' data-admin-link') + '>' + title + '</a>'
+        '<a href="' + href(key) + '" data-tab="' + key + '" data-admin-link>' + title + '</a>'
       ).join("") + '</div>'
     ).join("");
   }

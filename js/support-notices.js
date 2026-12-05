@@ -16,7 +16,8 @@
   document.body.append(notice);
 
   function chatUrl(id) {
-    return new URL("support.html?thread=" + encodeURIComponent(id), root).href;
+    const page = document.getElementById("admin-shell") ? "admin.html?tab=support&thread=" : "support.html?thread=";
+    return new URL(page + encodeURIComponent(id), root).href;
   }
 
   function notifyWidget() {
