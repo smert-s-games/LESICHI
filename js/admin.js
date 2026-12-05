@@ -44,7 +44,7 @@
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   }
   function msg(text, bad) {
-    var el = document.getElementById("hint");
+    var el = document.querySelector(".crm-dialog[open] [data-crm-notice]") || document.getElementById("hint");
     el.textContent = text;
     el.classList.toggle("err", Boolean(bad));
   }
@@ -661,14 +661,18 @@
       form.onsubmit = saveCustomer;
     });
     panel.querySelectorAll("form[data-crm-gift]").forEach(function (form) { form.onsubmit = gift; });
-    panel.querySelectorAll("details[data-crm-detail]").forEach(function (details) {
-      details.ontoggle = function () {
-        if (!details.open) return;
-        details.ontoggle = null;
-        loadClientDetails(details);
-        whenExpanded(details.querySelector("[data-community]"), function () { loadCommunityControls(details); });
-      };
-      if (details.open) details.ontoggle();
+    panel.querySelectorAll("[data-crm-detail]").forEach(function (details) {
+      loadClientDetails(details);
+      whenDialogOpens(details.querySelector("[data-community]"), function () { loadCommunityControls(details); });
+      details.querySelectorAll("[data-crm-open]").forEach(function (button) {
+        var dialog = button.nextElementSibling;
+        button.onclick = function () {
+          dialog.querySelector("[data-crm-notice]").textContent = "";
+          dialog.showModal();
+          dialog.dispatchEvent(new Event("crm-open"));
+        };
+        dialog.querySelector("[data-crm-close]").onclick = function () { dialog.close(); };
+      });
     });
     panel.querySelectorAll("[data-client-page]").forEach(function (button) {
       button.onclick = function () {
@@ -821,9 +825,9 @@
       crmUserActions(client) +
       '<dl class="crm-facts" data-crm-facts>' + clientFacts(client, timezone) + '</dl>' +
       '<form class="rowform crm-form" data-crm-profile="' + profileId + '">' + clientStageFields(client) + '</form>' +
-      '<details class="crm-details" data-crm-detail="' + profileId + '" open><summary>Карточка клиента</summary>' +
+      '<div class="crm-details" data-crm-detail="' + profileId + '">' +
       '<section data-customer-stats><h3>Покупки и посещения</h3><p role="status" class="muted">Загружаем сводку…</p></section>' +
-      crmSection("Профиль клиента", customerEditor(client, timezone)) +
+      '<div class="crm-section-buttons">' + crmSection("Профиль клиента", customerEditor(client, timezone)) +
       crmSection("Профиль клуба", '<section data-community><p class="muted" role="status">Загружаем профиль клуба…</p><div class="session-form-actions"></div></section>') +
       crmSection("Пакеты и начисления", giftForm(profileId) + '<section data-history="packs"></section>') +
       crmSection("История оплат", '<section data-history="payments"></section>') +
@@ -834,20 +838,18 @@
       crmSection("Обратная связь", '<form class="crm-feedback"><label for="feedback-' + profileId + '">Заметка о клиенте</label>' +
       '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
       '<p class="muted" role="status"></p><button type="submit" class="btn" disabled>Сохранить обратную связь</button></form>') +
-      '</details></article>';
+      '</div></div></article>';
   }
 
   function crmSection(title, body) {
-    return '<details class="crm-fold"><summary>' + title + '</summary>' + body + '</details>';
+    return '<button class="admin-link-button" type="button" aria-haspopup="dialog" data-crm-open>' + esc(title) + '</button>' +
+      '<dialog class="crm-dialog" aria-label="' + esc(title) + '"><header class="crm-dialog-header"><h3>' + esc(title) + '</h3>' +
+      '<button class="admin-link-button" type="button" data-crm-close autofocus>Закрыть</button></header>' +
+      '<div class="crm-dialog-body"><p class="admin-message" role="status" data-crm-notice></p>' + body + '</div></dialog>';
   }
 
-  function whenExpanded(section, load) {
-    var details = section.closest("details.crm-fold");
-    details.addEventListener("toggle", function initialize() {
-      if (!details.open) return;
-      details.removeEventListener("toggle", initialize);
-      load();
-    });
+  function whenDialogOpens(section, load) {
+    section.closest("dialog").addEventListener("crm-open", load, { once: true });
   }
 
   function customerEditor(client, timezone) {
@@ -1087,7 +1089,7 @@
 
   function loadClientDetails(details) {
     function deferHistory(section, ...args) {
-      whenExpanded(section, function () { clientHistory(section, ...args); });
+      whenDialogOpens(section, function () { clientHistory(section, ...args); });
     }
     var uid = details.dataset.crmDetail;
     loadCustomerStats(details.querySelector("[data-customer-stats]"), uid);
@@ -1103,7 +1105,7 @@
         return historyEntry(title || pack.packages?.title || "Пакет", [
           "Остаток " + pack.sessions_left + " из " + pack.sessions_total,
           pack.expires_at ? "До " + crmDate(pack.expires_at) : ""
-        ], crmSection("Изменить остаток", controls));
+        ], '<details class="crm-credit-editor"><summary>Изменить остаток</summary>' + controls + '</details>');
       }, "Пакетов пока нет.", function (item) {
         var form = item.querySelector("form[data-credit]");
         if (form) form.onsubmit = saveCredit;
@@ -1163,9 +1165,9 @@
         }, ["packs", "bookings"]);
       });
     var support = details.querySelector('[data-history="support"]');
-    whenExpanded(support, function () { loadClientSupport(support, uid); });
+    whenDialogOpens(support, function () { loadClientSupport(support, uid); });
     var feedback = details.querySelector("form.crm-feedback");
-    whenExpanded(feedback, function () { loadClientFeedback(feedback, uid); });
+    whenDialogOpens(feedback, function () { loadClientFeedback(feedback, uid); });
   }
 
   async function saveCredit(event) {

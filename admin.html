@@ -110,11 +110,27 @@ th { background: var(--purple-soft); }
 }
 .crm-pages { display: flex; gap: 8px; }
 .crm-details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
-.crm-fold { border: 1px solid var(--admin-border); border-radius: 9px; margin-block: 8px; padding: 8px 12px; }
-.crm-fold > summary { padding-block: 3px; }
-.crm-fold > :not(summary) { margin-top: 8px; }
-.crm-fold .crm-fold { border: 0; padding: 0; }
-.crm-fold .crm-fold > summary { color: var(--admin-accent); font-size: .88rem; }
+.crm-section-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.crm-dialog {
+  width: min(94vw, 760px);
+  max-height: min(86dvh, 760px);
+  padding: 0;
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--admin-ink);
+  box-shadow: 0 15px 48px rgb(37 19 65 / 18%);
+  overflow: hidden;
+}
+.crm-dialog[open] { display: flex; flex-direction: column; }
+.crm-dialog::backdrop { background: rgb(37 19 65 / 49%); }
+.crm-dialog-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--admin-border);
+}
+.crm-dialog-header h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+.crm-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 16px; }
+.crm-credit-editor > summary { color: var(--admin-accent); font-size: .88rem; }
 .crm-history { padding: 0; list-style: none; }
 .crm-history li { padding-block: 8px; border-bottom: 1px solid var(--line); }
 .crm-history li:last-child { margin-bottom: 8px; }
@@ -137,7 +153,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/session-finance.js?v=2"></script>
 <script defer src="js/admin-workspace.js?v=3"></script>
 <script defer src="js/support.js?v=9"></script>
-<script defer src="js/admin.js?v=29"></script>
+<script defer src="js/admin.js?v=30"></script>
 </head>
 <body class="admin-page">
 <a class="skip-link" href="#main">К содержимому</a>
