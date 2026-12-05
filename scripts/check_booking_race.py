@@ -217,7 +217,7 @@ sql(as_member(SECOND, change_payment("paid", "refunded")))
 print("Payments passed: retries, authorization, corrections, refund, suspended cancellations, legacy balance and status history.")
 
 sql((ROOT / "scripts" / "check_telegram.sql").read_text(encoding="utf-8"))
-print("CRM flow and Telegram passed: inquiry, registration, booking, room access, attendance, payment, reminders and deduplication.")
+print("CRM flow and Telegram passed: historical inquiry and welcome credit, booking, room access, payment, reminders and deduplication.")
 
 sql((ROOT / "scripts" / "check_support.sql").read_text(encoding="utf-8"))
 print("Support passed: CRM history, role isolation, question statuses, customer directory, two-way chat, idempotency and Telegram links.")
@@ -265,38 +265,8 @@ if non_admin[-1] != "f":
     raise RuntimeError("Two-factor login alone must not grant staff privileges")
 print("Admin MFA passed: lower assurance denies cross-account data and writes; verified sessions keep role boundaries.")
 
-lead = "40000000-0000-4000-8000-000000000001"
-lead_checks = f"""
-begin;
-set role anon;
-select public.submit_lead('{lead}', 'QA', 'telegram', '@Same_Contact', 'unknown', null, 'site');
-select public.submit_lead(gen_random_uuid(), 'QA', 'telegram', 'same_contact', 'unknown', null, 'schedule')
-  from generate_series(1,2);
-do $$
-begin
-  perform public.submit_lead(gen_random_uuid(), 'QA', 'telegram', '@SAME_CONTACT', 'unknown', null, 'site');
-  raise exception 'Contact rate limit was not enforced';
-exception when sqlstate 'PT429' then null;
-end;
-$$;
-select public.submit_lead(gen_random_uuid(), 'QA', 'email', 'rate' || n || '@example.invalid',
-  'unknown', null, 'site')
-from generate_series(1, 26) n;
-select public.submit_lead('{lead}', 'QA', 'telegram', '@Same_Contact', 'unknown', null, 'site');
-do $$
-begin
-  perform public.submit_lead(gen_random_uuid(), 'QA', 'email', 'overflow@example.invalid', 'unknown', null, 'site');
-  raise exception 'Global rate limit was not enforced';
-exception when sqlstate 'PT429' then null;
-end;
-$$;
-reset role;
-select count(*) from public.leads where source in ('site','schedule') and created_at > now() - interval '10 minutes';
-rollback;
-"""
-if sql(lead_checks).splitlines()[-1] != "30":
-    raise RuntimeError("The lead limit or idempotent retry changed the accepted count")
-print("Public leads passed: normalized contact throttling, global throttling and retry at capacity.")
+sql((ROOT / "scripts" / "check_paid_sessions_and_leads.sql").read_text(encoding="utf-8"))
+print("Paid sessions and legacy leads passed: historical credits, positive checkout, and browser access closed.")
 
 sql((ROOT / "scripts" / "check_balance_history.sql").read_text(encoding="utf-8"))
 print("Balance history passed: attribution, idempotency, stale balance protection, MFA and cancellation.")

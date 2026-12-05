@@ -14,11 +14,16 @@ select ('3a07e5cd-c2f1-452b-b898-'||lpad((300+n)::text,12,'0'))::uuid,
 from generate_series(1,3) n;
 insert into public.admin_users(user_id) values ('3a07e5cd-c2f1-452b-b898-000000000301');
 insert into public.packages(code,title,sessions_count,price_byn,is_active)
-values ('promo_test_pack','Test package',4,99.99,true);
+values ('promo_test_pack','Test package',4,99.99,true), ('promo_test_penny','Rounding test',1,0.01,true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000301',true);
 select public.admin_save_purchase_promo(null,' P_TEST20 ',20);
-select public.admin_save_purchase_promo(null,'P_TESTFREE',100);
+select public.admin_save_purchase_promo(null,'P_TEST99',99);
+do $$ begin
+  perform public.admin_save_purchase_promo(null,'P_TESTFREE',100);
+  raise exception '100 percent discount was accepted';
+exception when check_violation then null;
+end; $$;
 select set_config('lesichi_test.promo',(select item->>'id' from jsonb_array_elements(public.admin_list_purchase_promos()) item where item->>'code'='P_TEST20'),true);
 select set_config('request.jwt.claim.sub','3a07e5cd-c2f1-452b-b898-000000000302',true);
 do $$ begin
@@ -28,7 +33,12 @@ exception when insufficient_privilege then null;
 end; $$;
 select pg_temp.check_promo(public.promo_order_quote('promo_test_pack',' p_test20 ') @> '{"price":99.99,"total":79.99,"sessions":4,"percent":20}',
   'case insensitive server quote rounds to cents');
-select pg_temp.check_promo(public.promo_order_quote('promo_test_pack','P_TESTFREE') @> '{"total":0}', '100% gives zero due');
+do $$ begin
+  perform public.promo_order_quote('promo_test_penny','P_TEST99');
+  raise exception 'Rounded zero order was quoted';
+exception when raise_exception then
+  if sqlerrm<>'invalid promo' then raise; end if;
+end; $$;
 do $$ begin
   perform public.create_promo_order('promo_test_pack','P_TEST20',99.99,4,20,0,'3a07e5cd-c2f1-452b-b898-000000000311');
   raise exception 'Tampered quote accepted';

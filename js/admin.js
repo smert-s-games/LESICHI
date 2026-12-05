@@ -316,7 +316,7 @@
         '<h3>' + esc(title) + '</h3><div class="rowform">' +
         '<label>Код<input name="code" value="' + esc(promo?.code || "") +
         '" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
-        '<label>Скидка, %<input name="percent" type="number" min="1" max="100" step="1" value="' +
+        '<label>Скидка, %<input name="percent" type="number" min="1" max="99" step="1" value="' +
         esc(promo?.discount_percent ?? "") + '" required></label>' +
         '<button class="btn primary" type="submit">' + (creating ? "Добавить промокод" : "Сохранить") + '</button>' +
         '</div><p class="muted" role="status"></p></form>';
@@ -331,8 +331,8 @@
         const button = form.querySelector('button[type="submit"]');
         const status = form.querySelector('[role="status"]');
         if (button.disabled) return;
-        if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !Number.isInteger(percent) || percent < 1 || percent > 100) {
-          status.textContent = "Укажи код из 3–32 латинских символов и скидку от 1 до 100.";
+        if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || !Number.isInteger(percent) || percent < 1 || percent > 99) {
+          status.textContent = "Укажи код из 3–32 латинских символов и скидку от 1 до 99.";
           return;
         }
         button.disabled = true;
@@ -1252,9 +1252,14 @@
   }
 
   async function savePack(f) {
+    var price = Number(f.price_byn.value);
+    if (f.is_active.checked && !(price > 0)) {
+      msg("Укажи цену больше нуля для активного пакета.", true);
+      return;
+    }
     var res = await sb.from("packages").update({
       title: f.title.value,
-      price_byn: Number(f.price_byn.value),
+      price_byn: price,
       sessions_count: Number(f.sessions_count.value),
       is_active: f.is_active.checked
     }).eq("id", f.dataset.id);

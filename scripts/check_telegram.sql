@@ -59,16 +59,20 @@ call lesichi_telegram.run_worker();
 set role anon;
 select pg_temp.check_flow((select seats_left = 2 from public.sessions_with_seats
   where id='b39b0000-3033-4000-8000-000000000001'), 'Two public seats before booking');
-select public.submit_lead('b39c0000-3033-4000-8000-000000000001','Notification QA',
-  'email','tg-member@example.invalid','intermediate','b39b0000-3033-4000-8000-000000000001','schedule');
-select public.submit_lead('b39c0000-3033-4000-8000-000000000001','Notification QA',
-  'email','tg-member@example.invalid','intermediate','b39b0000-3033-4000-8000-000000000001','schedule');
 reset role;
+select public.submit_lead('b39c0000-3033-4000-8000-000000000001','Notification QA',
+  'email','tg-member@example.invalid','intermediate','b39b0000-3033-4000-8000-000000000001','schedule');
+select public.submit_lead('b39c0000-3033-4000-8000-000000000001','Notification QA',
+  'email','tg-member@example.invalid','intermediate','b39b0000-3033-4000-8000-000000000001','schedule');
 call lesichi_telegram.run_worker();
 
 -- Simulate Supabase Auth finishing registration with confirmed email.
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
 ('b39a0000-3033-4000-8000-000000000002','tg-member@example.invalid',now(),'{"full_name":"Notification QA"}');
+
+-- A credit issued before paid-only checkout remains usable.
+insert into public.user_packages(user_id,package_id,sessions_total,sessions_left,source)
+select 'b39a0000-3033-4000-8000-000000000002',id,1,1,'welcome' from public.packages where code='single';
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000001',false);
@@ -88,8 +92,7 @@ select pg_temp.check_flow(not exists(select 1 from public.session_links
   where session_id='b39b0000-3033-4000-8000-000000000001'), 'No room link before booking');
 select pg_temp.check_flow(not exists(select 1 from public.crm_client_overview)
   and not exists(select 1 from public.crm_clients), 'CRM and notes are private');
-select pg_temp.check_flow(public.claim_welcome_session(), 'Welcome credit issued after confirmation');
-select pg_temp.check_flow(not public.claim_welcome_session(), 'Welcome credit cannot be claimed twice');
+select pg_temp.check_flow(not public.claim_welcome_session(), 'No new welcome credit is issued');
 select public.book_session('b39b0000-3033-4000-8000-000000000001');
 select pg_temp.check_flow((select seats_left = 1 from public.sessions_with_seats
   where id='b39b0000-3033-4000-8000-000000000001'), 'One remaining seat after booking');

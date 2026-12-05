@@ -34,7 +34,6 @@
     let account;
     let selectedId;
     let prompted = false;
-    let welcomed;
     let loadVersion = 0;
     let loading = false;
     let mutating = false;
@@ -54,12 +53,6 @@
     }
 
     async function balance(uid, now) {
-      if (welcomed !== uid) {
-        try {
-          const result = await withTimeout(db.rpc("claim_welcome_session"), 5000);
-          if (!result.error) welcomed = uid;
-        } catch { /* Existing balances can still be displayed. */ }
-      }
       const result = await withTimeout(db.from("user_packages").select("sessions_left").eq("user_id", uid)
         .or("expires_at.is.null,expires_at.gt." + now));
       if (result.error) throw result.error;

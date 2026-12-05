@@ -50,7 +50,8 @@
       "invalid promo": "Такого промокода нет. Проверь код или убери его.",
       "promo used": "Этот промокод уже применён к твоему заказу. Для другой покупки убери код или введи новый.",
       "too many pending orders": "У тебя уже есть несколько неоплаченных заказов. Дождись подтверждения или напиши нам.",
-      "unknown package": "Этот пакет сейчас недоступен. Выбери другой в разделе цен."
+      "unknown package": "Этот пакет сейчас недоступен. Выбери другой в разделе цен.",
+      "paid package required": "Этот заказ нельзя оформить с нулевой суммой. Проверь пакет и промокод."
     };
     return errors[error?.message] || "Не удалось выполнить запрос. Попробуй ещё раз.";
   }
@@ -98,7 +99,6 @@
     if (!pack) { updateButtons(); return; }
     const price = quote?.price ?? pack.price_byn;
     const total = quote?.total ?? price;
-    const free = Number(total) === 0;
     byId("pack-title").textContent = LesichiPackageLabel(quote?.sessions ?? pack.sessions_count);
     const currency = document.createElement("span");
     currency.textContent = "BYN";
@@ -110,9 +110,6 @@
       const discount = Math.round((Number(price) - Number(total)) * 100) / 100;
       byId("promo-amount").textContent = "−" + decimal.format(discount) + " BYN";
     }
-    byId("payment-options").hidden = free;
-    byId("free-order-info").hidden = !free;
-    submit.textContent = free ? "Оформить бесплатно" : "Оформить заказ";
     updateButtons();
   }
 
@@ -132,6 +129,7 @@
     try {
       const result = await db.rpc("promo_order_quote", { p_package: key, p_promo: code });
       if (result.error || !result.data) throw result.error || Error();
+      if (!(Number(result.data.total) > 0)) throw new Error("paid package required");
       quote = result.data;
       // The quote was validated against the current catalog at the time of application.
       pack.price_byn = quote.price;
@@ -180,7 +178,8 @@
       ]);
       if (offer.error || profile.error) throw offer.error || profile.error;
       pack = offer.data;
-      if (!pack) {
+      if (!pack || !(Number(pack.price_byn) > 0)) {
+        pack = null;
         byId("gate").innerHTML = '<p class="muted">Такого пакета нет или он сейчас недоступен. <a href="index.html#pricing">К ценам</a></p>';
         return;
       }
@@ -198,7 +197,7 @@
   async function refreshOffer() {
     const updated = await getPack();
     if (updated.error) throw updated.error;
-    pack = updated.data;
+    pack = Number(updated.data?.price_byn) > 0 ? updated.data : null;
     const code = normalize(promoField.value);
     if (pack && code) await applyPromo();
     else showPack();
@@ -247,8 +246,7 @@
       byId("order").hidden = true;
       byId("done").hidden = false;
       byId("done-text").textContent = "Заказ оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
-        (total === 0 ? "К оплате 0 BYN. Оплата не нужна."
-          : "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту.") +
+        "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту." +
         " Встречи появятся в профиле после подтверждения заказа.";
     } catch (error) {
       if (["invalid promo", "promo used"].includes(error?.message)) {
