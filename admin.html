@@ -67,7 +67,9 @@ th { background: var(--purple-soft); }
 .crm-customer input[readonly] { background: var(--purple-pale); }
 .crm-gift, .crm-credit { align-items: flex-end; }
 .crm-gift label, .crm-credit label, .crm-history-status { display: grid; gap: 4px; max-width: 100%; }
-.crm-gift input, .crm-credit input { width: 110px; }
+.crm-gift input[type="number"], .crm-credit input[type="number"] { width: 110px; }
+.crm-balance-reason { flex: 1 1 160px; }
+.crm-balance-reason input { width: 100%; }
 .crm-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); gap: 8px; }
 .crm-totals > div { padding: 10px; background: var(--purple-pale); border-radius: 10px; }
 .crm-totals dd { font-weight: 750; }
@@ -135,7 +137,7 @@ th { background: var(--purple-soft); }
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/timezone-select.js"></script>
-<script defer src="js/admin.js?v=20"></script>
+<script defer src="js/admin.js?v=21"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>

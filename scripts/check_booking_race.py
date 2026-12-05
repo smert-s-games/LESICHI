@@ -86,7 +86,6 @@ sql("""
 grant select on public.profiles, public.bookings, public.user_packages, public.packages to authenticated;
 grant select, update on public.leads to authenticated;
 grant select on public.payments to authenticated;
-grant update on public.user_packages to authenticated;
 grant select, insert, update on public.sessions, public.session_links to authenticated;
 """)
 
@@ -298,3 +297,6 @@ rollback;
 if sql(lead_checks).splitlines()[-1] != "30":
     raise RuntimeError("The lead limit or idempotent retry changed the accepted count")
 print("Public leads passed: normalized contact throttling, global throttling and retry at capacity.")
+
+sql((ROOT / "scripts" / "check_balance_history.sql").read_text(encoding="utf-8"))
+print("Balance history passed: attribution, idempotency, stale balance protection, MFA and cancellation.")

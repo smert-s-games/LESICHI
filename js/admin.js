@@ -680,6 +680,7 @@
       '<div class="crm-details-body"><section data-history="packs"><h3>Пакеты и остаток занятий</h3></section>' +
       '<section data-history="payments"><h3>История оплат</h3></section>' +
       '<section data-history="bookings"><h3>Записи и посещения</h3></section></div>' +
+      '<section class="crm-support" data-history="balance"><h3>Журнал баланса</h3></section>' +
       '<section class="crm-support" data-history="support"><h3>Обращения в поддержку</h3></section>' +
       '<form class="crm-feedback"><label for="feedback-' + profileId + '">Обратная связь</label>' +
       '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
@@ -701,7 +702,21 @@
       '<button type="submit" class="btn primary">Сохранить профиль</button></form>' +
       '<form class="rowform crm-gift" data-crm-gift="' + esc(client.profile_id) + '">' +
       '<label>Количество занятий<input type="number" name="quantity" min="1" value="1" required></label>' +
+      balanceReasonField() +
       '<button type="submit" class="btn">Начислить занятия</button></form>';
+  }
+
+  function balanceReasonField() {
+    return '<label class="crm-balance-reason">Причина<input type="text" name="reason" maxlength="500" required></label>';
+  }
+
+  function balanceRequestId(form, fields) {
+    var signature = JSON.stringify(fields);
+    if (form.dataset.balanceRequest !== signature) {
+      form.dataset.balanceRequest = signature;
+      form.dataset.requestId = crypto.randomUUID();
+    }
+    return form.dataset.requestId;
   }
 
   async function loadCommunityControls(details) {
@@ -914,8 +929,10 @@
       function (pack) {
         var title = { welcome: "Пробное занятие", admin: "Начислено администратором" }[pack.source];
         var controls = '<form class="rowform crm-credit" data-credit="' + esc(pack.id) +
+          '" data-initial-balance="' + esc(pack.sessions_left) +
           '"><label>Остаток<input type="number" name="balance" min="0" max="' + esc(pack.sessions_total) +
-          '" value="' + esc(pack.sessions_left) + '" required></label><button type="submit" class="btn">Сохранить остаток</button></form>';
+          '" value="' + esc(pack.sessions_left) + '" required></label>' + balanceReasonField() +
+          '<button type="submit" class="btn">Сохранить остаток</button></form>';
         return historyEntry(title || pack.packages?.title || "Пакет", [
           "Остаток " + pack.sessions_left + " из " + pack.sessions_total,
           pack.expires_at ? "До " + crmDate(pack.expires_at) : ""
@@ -924,6 +941,19 @@
         var form = item.querySelector("form[data-credit]");
         if (form) form.onsubmit = saveCredit;
       });
+    clientHistory(details.querySelector('[data-history="balance"]'),
+      function () {
+        return sb.from("customer_balance_history")
+          .select("id,operation,balance_before,balance_after,reason,actor_label,created_at").eq("user_id", uid);
+      },
+      function (row) {
+        var changedAt = new Date(row.created_at).toLocaleString("ru-RU", {
+          timeZone: "Europe/Minsk", dateStyle: "short", timeStyle: "short"
+        });
+        return historyEntry(row.operation === "grant" ? "Начисление занятий" : "Корректировка пакета", [
+          changedAt, row.actor_label, "Остаток пакета " + row.balance_before + " → " + row.balance_after, row.reason
+        ]);
+      }, "Ручных изменений пока нет.");
     clientHistory(details.querySelector('[data-history="payments"]'),
       function () { return sb.from("payments").select("id,amount_byn,currency,status,sessions_count,created_at,paid_at,packages(title,sessions_count)").eq("user_id", uid); },
       function (payment) { return historyEntry(payment.packages?.title || "Пакет", [
@@ -960,13 +990,21 @@
     var form = event.currentTarget;
     var button = form.querySelector("button");
     if (button.disabled) return;
+    var previous = Number(form.dataset.initialBalance);
+    var balance = Number(form.elements.balance.value);
+    var reason = form.elements.reason.value.trim();
+    if (!reason) { msg("Укажи причину изменения остатка.", true); return; }
     button.disabled = true;
     try {
-      var result = await sb.rpc("admin_update_customer_balance", {
-        p_package_id: form.dataset.credit, p_sessions_left: Number(form.elements.balance.value)
+      var result = await sb.rpc("admin_adjust_customer_balance", {
+        p_package_id: form.dataset.credit, p_expected_sessions_left: previous, p_sessions_left: balance,
+        p_reason: reason, p_request_id: balanceRequestId(form, [previous, balance, reason])
       });
-      if (result.error?.message === "invalid balance") msg("Этот остаток нельзя установить для выбранного пакета.", true);
-      else await done(result, form, ["packs"]);
+      if (!result.error && result.data === null) {
+        msg("Остаток уже равен указанному значению.");
+        return;
+      }
+      await done(result, form, ["packs", "balance"]);
     } catch {
       msg("Не удалось сохранить остаток занятий.", true);
     } finally {
@@ -1227,31 +1265,23 @@
     event.preventDefault();
     var form = event.currentTarget;
     var count = Number(form.elements.quantity.value);
-    if (!Number.isInteger(count) || count < 1) return;
+    if (!Number.isInteger(count) || count < 1 || count > 2147483647) return;
     var button = form.querySelector("button");
     if (button.disabled) return;
+    var reason = form.elements.reason.value.trim();
+    if (!reason) { msg("Укажи причину начисления занятий.", true); return; }
     button.disabled = true;
-    if (Number(form.dataset.amount) !== count) {
-      form.dataset.amount = count;
-      form.dataset.requestId = crypto.randomUUID();
-    }
     try {
-      var pack = await sb.from("packages").select("id").eq("code", "single").maybeSingle();
-      if (pack.error) throw pack.error;
-      var result = await sb.from("user_packages").upsert({
-        id: form.dataset.requestId,
-        user_id: form.dataset.crmGift,
-        package_id: pack.data?.id || null,
-        sessions_total: count,
-        sessions_left: count,
-        source: "admin"
-      }, { onConflict: "id", ignoreDuplicates: true });
+      var result = await sb.rpc("admin_grant_customer_credits", {
+        p_user_id: form.dataset.crmGift, p_sessions: count, p_reason: reason,
+        p_request_id: balanceRequestId(form, [count, reason])
+      });
       if (!result.error) {
-        delete form.dataset.amount;
+        delete form.dataset.balanceRequest;
         delete form.dataset.requestId;
         form.reset();
       }
-      await done(result, form, ["packs"]);
+      await done(result, form, ["packs", "balance"]);
     } catch {
       msg("Не удалось начислить занятия.", true);
     } finally {

@@ -57,8 +57,9 @@ select public.admin_update_customer('b39a0000-3033-4000-8000-000000000002',
 select pg_temp.check_customer((select full_name='QA Client' and telegram='@qa_client' and level='advanced'
   and timezone='Europe/Moscow' and email='tg-member@example.invalid'
   from public.profiles where id='b39a0000-3033-4000-8000-000000000002'), 'Admin edits profile fields, login email preserved');
-select public.admin_update_customer_balance(
-  (select id from public.user_packages where payment_id='b39d0000-3033-4000-8000-000000000001'),2);
+select public.admin_adjust_customer_balance(
+  (select id from public.user_packages where payment_id='b39d0000-3033-4000-8000-000000000001'),
+  4,2,'Customer tools test',gen_random_uuid());
 select pg_temp.check_customer((select credits_left=2 and purchased_lessons=4 and used_lessons=1
   from public.crm_customer_stats('b39a0000-3033-4000-8000-000000000002')), 'Balance adjustments preserve purchase and attendance totals');
 
