@@ -51,7 +51,10 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...
 Функции `claim_first_admin` больше нет (по ней первый вызвавший мог стать админом). Админа добавлять только вручную после его первого входа:
 
 ```sql
+begin;
+select set_config('lesichi.role_change_reason', 'Причина выдачи роли', true);
 insert into public.admin_users (user_id) values ('uuid-пользователя');
+commit;
 ```
 
 ## Шаг 6. Бэкапы

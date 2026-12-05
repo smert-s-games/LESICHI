@@ -45,9 +45,11 @@
     var offer = new URLSearchParams(value.slice("order.html?".length));
     var pack = offer.get("pack");
     var promo = offer.get("promo");
+    var session = offer.get("session");
     if (!pack) return "";
     return "order.html?pack=" + encodeURIComponent(pack) +
-      (/^[A-Z0-9][A-Z0-9_-]{2,31}$/i.test(promo || "") ? "&promo=" + encodeURIComponent(promo.toUpperCase()) : "");
+      (/^[A-Z0-9][A-Z0-9_-]{2,31}$/i.test(promo || "") ? "&promo=" + encodeURIComponent(promo.toUpperCase()) : "") +
+      (uuid.test(session || "") ? "&session=" + encodeURIComponent(session) : "");
   }
 
   function target(value) {

@@ -8,6 +8,13 @@
   var promo = document.getElementById("promo-dialog");
   var promoPacks = document.getElementById("promo-package");
   var promoNext = document.getElementById("promo-next");
+  var requestedSession = new URLSearchParams(location.search).get("session");
+  var session = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestedSession || "") ? requestedSession : null;
+  var bookingField = document.getElementById("promo-session");
+  if (session) {
+    bookingField.value = session;
+    bookingField.disabled = false;
+  }
   document.getElementById("promo-open").onclick = function () { promo.showModal(); };
   document.getElementById("promo-close").onclick = function () { promo.close(); };
   var promoInput = document.getElementById("promo-input");
@@ -46,6 +53,7 @@
           (hot ? '<div class="badge">Оптимально</div>' : "") +
           "<h3>" + esc(LesichiPackageLabel(p.sessions_count)) + '</h3><div class="price-num">' + esc(p.price_byn) +
           ' <span>BYN</span></div><a href="order.html?pack=' + encodeURIComponent(p.code) +
+          (session ? '&amp;session=' + encodeURIComponent(session) : '') +
           '" class="btn' + (hot ? "" : " btn-ghost") + '">' +
           (hot ? "Взять" : "Выбрать") + "</a></div>";
       }).join("");

@@ -270,3 +270,6 @@ print("Paid sessions and legacy leads passed: historical credits, positive check
 
 sql((ROOT / "scripts" / "check_balance_history.sql").read_text(encoding="utf-8"))
 print("Balance history passed: attribution, idempotency, stale balance protection, MFA and cancellation.")
+
+sql((ROOT / "scripts" / "check_role_history_and_order_selection.sql").read_text(encoding="utf-8"))
+print("Role history and order selection passed: admin-only audit, speaker reassignment, retained meeting, checkout and booking.")

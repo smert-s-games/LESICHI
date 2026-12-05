@@ -681,6 +681,7 @@
       '<section data-history="payments"><h3>История оплат</h3></section>' +
       '<section data-history="bookings"><h3>Записи и посещения</h3></section></div>' +
       '<section class="crm-support" data-history="balance"><h3>Журнал баланса</h3></section>' +
+      '<section class="crm-support" data-history="roles"><h3>Журнал ролей</h3></section>' +
       '<section class="crm-support" data-history="support"><h3>Обращения в поддержку</h3></section>' +
       '<form class="crm-feedback"><label for="feedback-' + profileId + '">Обратная связь</label>' +
       '<textarea id="feedback-' + profileId + '" name="feedback" rows="4" maxlength="4000" disabled></textarea>' +
@@ -955,6 +956,20 @@
           changedAt, row.actor_label, "Остаток пакета " + row.balance_before + " → " + row.balance_after, row.reason
         ]);
       }, "Ручных изменений пока нет.", null, "Журнал начнёт заполняться после обновления базы.");
+    clientHistory(details.querySelector('[data-history="roles"]'),
+      function () {
+        return sb.from("account_role_history").select("id,role_name,operation,speaker_name,actor_label,reason,created_at")
+          .eq("user_id", uid);
+      },
+      function (row) {
+        var role = row.role_name === "admin" ? "Администратор" : "Спикер";
+        var changedAt = new Date(row.created_at).toLocaleString("ru-RU", {
+          timeZone: "Europe/Minsk", dateStyle: "short", timeStyle: "short"
+        });
+        return historyEntry((row.operation === "grant" ? "Роль выдана · " : "Роль снята · ") + role, [
+          changedAt, row.actor_label, row.speaker_name, row.reason || "Причина не указана"
+        ]);
+      }, "Изменений ролей пока нет.", null, "Журнал начнёт заполняться после обновления базы.");
     clientHistory(details.querySelector('[data-history="payments"]'),
       function () { return sb.from("payments").select("id,amount_byn,currency,status,sessions_count,created_at,paid_at,packages(title,sessions_count)").eq("user_id", uid); },
       function (payment) { return historyEntry(payment.packages?.title || "Пакет", [
@@ -1151,6 +1166,7 @@
     return '<form class="speaker-access-form" data-speaker-access="' + esc(id) + '">' +
       '<fieldset><legend>Доступ в кабинет спикера</legend><label>Email аккаунта LESICHI' +
       '<input type="email" name="email" autocomplete="off" required value="' + esc(email) + '"></label>' +
+      '<label>Причина изменения роли<input type="text" name="role_reason" maxlength="500" required></label>' +
       '<button class="btn primary" type="submit">' + (email ? "Изменить привязку" : "Выдать роль") + '</button>' +
       (email ? '<button class="btn" type="button" data-revoke-speaker>Снять роль</button>' : '') +
       '</fieldset><p class="muted" role="status"></p></form>';
@@ -1159,11 +1175,19 @@
   async function saveSpeakerAccess(form, email) {
     var fieldset = form.querySelector("fieldset");
     if (fieldset.disabled) return;
-    fieldset.disabled = true;
     var feedback = form.querySelector('[role="status"]');
+    var reason = form.elements.role_reason.value.trim();
+    if (!reason) {
+      feedback.textContent = "Укажи причину изменения роли.";
+      form.elements.role_reason.focus();
+      return;
+    }
+    fieldset.disabled = true;
     feedback.textContent = "Сохраняем доступ…";
     try {
-      var res = await sb.rpc("admin_set_speaker_account", { p_speaker_id: form.dataset.speakerAccess, p_email: email });
+      var args = { p_speaker_id: form.dataset.speakerAccess, p_email: email };
+      var res = await sb.rpc("admin_set_speaker_account", { ...args, p_reason: reason });
+      if (res.error?.code === "PGRST202") res = await sb.rpc("admin_set_speaker_account", args);
       if (res.error) throw res.error;
       if (form.isConnected && await render(true)) msg(email === null ? "Роль спикера снята." : "Роль спикера выдана.");
     } catch (error) {

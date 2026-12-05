@@ -91,12 +91,24 @@
       return item;
     }
 
+    function singleOrder(session) {
+      return "order.html?pack=single&session=" + encodeURIComponent(session);
+    }
+
     function available(meeting) {
       const row = card(meeting);
       row.details.append(" · Свободно: " + meeting.seats_left);
-      const book = button("Записаться", () => confirm(meeting, book), "btn");
-      book.disabled = data.left < 1;
-      row.actions.append(book);
+      if (data.left < 1 && meeting.id !== data.choice) {
+        const buy = document.createElement("a");
+        buy.className = "btn ghost";
+        buy.href = singleOrder(meeting.id);
+        buy.textContent = "Купить занятие";
+        row.actions.append(buy);
+      } else {
+        const book = button("Записаться", () => confirm(meeting, book), "btn");
+        book.disabled = data.left < 1;
+        row.actions.append(book);
+      }
       row.item.append(row.actions);
       return row.item;
     }
@@ -145,6 +157,12 @@
     function render() {
       byId("meetings-balance").textContent = String(data.left);
       byId("meetings-no-credit").hidden = data.left > 0;
+      const chosen = data.available.some(meeting => meeting.id === data.choice);
+      const single = byId("meeting-buy-single");
+      single.hidden = !chosen || data.left > 0 || data.waitingForPayment;
+      single.href = chosen ? singleOrder(data.choice) : "order.html?pack=single";
+      byId("meeting-buy-pack").href = chosen
+        ? "index.html?session=" + encodeURIComponent(data.choice) + "#pricing" : "index.html#pricing";
       byId("meetings-available-list").replaceChildren(...(data.available.length ? data.available.map(available)
         : [paragraph("Свободных встреч пока нет.")]));
       byId("meetings-booked-list").replaceChildren(...(data.upcoming.length ? data.upcoming.map(row => booked(row, false))
@@ -154,19 +172,27 @@
     }
 
     function highlightSelection() {
-      if (!active || !data || !selectedId || prompted) return;
-      prompted = true;
-      const existing = data.upcoming.find(row => row.session_id === selectedId);
-      const past = data.past.find(row => row.session_id === selectedId && row.status !== "cancelled");
-      const meeting = data.available.find(row => row.id === selectedId);
+      if (!active || !data) return;
+      if (!data.choice) { selection.textContent = ""; return; }
+      const explicit = data.choice === selectedId;
+      const existing = data.upcoming.find(row => row.session_id === data.choice);
+      const past = data.past.find(row => row.session_id === data.choice && row.status !== "cancelled");
+      const meeting = data.available.find(row => row.id === data.choice);
       if (existing || past) {
-        pane("mine");
+        if (explicit && !prompted) pane("mine");
+        if (explicit) prompted = true;
         if (past) historyDetails.open = true;
         selection.textContent = (existing ? "Твоя запись: " : "Встреча из истории: ") + (existing || past).sessions.title;
       } else if (meeting) {
-        pane("available");
-        selection.textContent = "Выбрана встреча: " + meeting.title;
-        if (data.left > 0) confirm(meeting);
+        selection.textContent = "Выбрана встреча: " + meeting.title +
+          (data.waitingForPayment && data.left < 1 ? ". Оплата ещё ожидает подтверждения." : "");
+        if (explicit && !prompted) {
+          pane("available");
+          if (data.left > 0) {
+            prompted = true;
+            confirm(meeting);
+          }
+        }
       } else {
         selection.textContent = "Эта встреча больше недоступна для записи. Посмотри другие встречи.";
       }
@@ -182,7 +208,7 @@
       section.setAttribute("aria-busy", "true");
       if (!mutating) note("Загружаем встречи…");
       try {
-        const [profile, left, sessions, bookings, room] = await Promise.all([
+        const [profile, left, sessions, bookings, room, order] = await Promise.all([
           withTimeout(db.from("profiles").select("timezone").eq("id", uid).maybeSingle()),
           balance(uid, timestamp),
           withTimeout(db.from("sessions_with_seats")
@@ -190,7 +216,11 @@
             .gte("starts_at", timestamp).in("status", ["open", "full"]).order("starts_at", { ascending: true })),
           withTimeout(db.from("bookings").select("id,status,session_id,sessions(title,room,speaker_name,level,starts_at,duration_min,max_participants,status)")
             .eq("user_id", uid).order("created_at", { ascending: false })),
-          withTimeout(db.from("session_links").select("session_id,zoom_url"), 5000).catch(error => ({ error }))
+          withTimeout(db.from("session_links").select("session_id,zoom_url"), 5000).catch(error => ({ error })),
+          withTimeout(db.from("payments").select("requested_session_id,status").eq("user_id", uid)
+            .not("requested_session_id", "is", null).in("status", ["pending", "paid"])
+            .order("created_at", { ascending: false }).order("id", { ascending: false })
+            .limit(1).maybeSingle(), 5000).catch(() => null)
         ]);
         if (version !== loadVersion) return false;
         if (profile.error || sessions.error || bookings.error) throw profile.error || sessions.error || bookings.error;
@@ -200,9 +230,13 @@
         const upcoming = entries.filter(isUpcoming).sort((a, b) => Date.parse(a.sessions.starts_at) - Date.parse(b.sessions.starts_at));
         const bookedIds = new Set(upcoming.map(row => row.session_id));
         const slots = (sessions.data || []).filter(s => s.status === "open" && s.seats_left > 0 && !bookedIds.has(s.id));
+        const remembered = order?.data?.requested_session_id;
+        const alreadyBooked = entries.some(row => row.session_id === remembered && row.status !== "cancelled");
+        const choice = selectedId || (alreadyBooked ? null : remembered);
         data = {
           zone: profile.data?.timezone, left, upcoming, past: entries.filter(row => !isUpcoming(row)),
-          available: [...slots.filter(s => s.id === selectedId), ...slots.filter(s => s.id !== selectedId)],
+          choice, waitingForPayment: Boolean(choice && choice === remembered && order.data.status === "pending"),
+          available: [...slots.filter(s => s.id === choice), ...slots.filter(s => s.id !== choice)],
           links: new Map((room.data || []).map(row => [row.session_id, row.zoom_url])), roomError: room.error
         };
         render();

@@ -4,6 +4,9 @@
   const byId = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const key = params.get("pack") || "pack4";
+  const sessionParam = params.get("session");
+  const selectedSession = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sessionParam || "")
+    ? sessionParam.toLowerCase() : null;
   const config = window.LESICHI_SUPABASE;
   const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
   const form = byId("form");
@@ -31,6 +34,7 @@
 
   function checkoutUrl() {
     const query = new URLSearchParams({ pack: key });
+    if (selectedSession) query.set("session", selectedSession);
     const code = normalize(promoField.value);
     if (valid(code)) query.set("promo", code);
     return "order.html?" + query;
@@ -203,15 +207,24 @@
     else showPack();
   }
 
-  function orderRequest() {
+  async function orderRequest() {
     const values = quote ? {
       p_package: key, p_promo: quote.code, p_price: Number(quote.price), p_sessions: quote.sessions,
       p_percent: quote.percent, p_total: Number(quote.total)
     } : {
       p_code: key, p_expected_price: Number(pack.price_byn), p_expected_sessions: pack.sessions_count
     };
-    const signature = JSON.stringify(values);
+    const signature = JSON.stringify([values, selectedSession]);
     if (pending?.signature !== signature) pending = { signature, id: crypto.randomUUID() };
+    if (selectedSession) {
+      const result = await db.rpc("create_order_for_session", {
+        p_code: key, p_price: Number(quote?.price ?? pack.price_byn),
+        p_sessions: quote?.sessions ?? pack.sessions_count, p_request_id: pending.id,
+        p_session_id: selectedSession, p_promo: quote?.code ?? null, p_percent: quote?.percent ?? null,
+        p_total: quote ? Number(quote.total) : null
+      });
+      if (result.error?.code !== "PGRST202") return result;
+    }
     return db.rpc(quote ? "create_promo_order" : "create_order", { ...values, p_request_id: pending.id });
   }
 
@@ -247,7 +260,13 @@
       byId("done").hidden = false;
       byId("done-text").textContent = "Заказ оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
         "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту." +
-        " Встречи появятся в профиле после подтверждения заказа.";
+        " Занятия появятся в профиле после подтверждения оплаты.";
+      if (selectedSession) {
+        const returnLink = byId("order-done-meetings");
+        returnLink.href = "profile.html?session=" + encodeURIComponent(selectedSession) + "#meetings";
+        returnLink.textContent = "К выбранной встрече";
+        byId("done-text").append(" После начисления занятий сможешь подтвердить запись, если будут места.");
+      }
     } catch (error) {
       if (["invalid promo", "promo used"].includes(error?.message)) {
         quote = null;

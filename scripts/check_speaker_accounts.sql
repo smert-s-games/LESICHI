@@ -37,20 +37,20 @@ insert into public.speakers (id,name,is_active) values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000001',true);
-select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000001',' SPEAKER-TEST-FIRST@example.invalid ');
-select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-second@example.invalid');
+select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000001',' SPEAKER-TEST-FIRST@example.invalid ','Speaker account test');
+select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-second@example.invalid','Speaker account test');
 select pg_temp.check_speaker((select email = 'speaker-test-first@example.invalid' from public.admin_speaker_accounts()
   where speaker_id = '7d8c1200-a28d-4274-8145-000000000001'), 'Admin sees authoritative login email');
 do $$
 begin
   begin
-    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-first@example.invalid');
+    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-first@example.invalid','Speaker account test');
     raise exception 'Duplicate binding accepted';
   exception when raise_exception then
     if sqlerrm <> 'Этот аккаунт уже привязан к другому спикеру' then raise; end if;
   end;
   begin
-    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-pending@example.invalid');
+    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-pending@example.invalid','Speaker account test');
     raise exception 'Unconfirmed account accepted';
   exception when raise_exception then
     if sqlerrm <> 'Аккаунт с подтверждённым email не найден' then raise; end if;
@@ -111,7 +111,7 @@ select pg_temp.check_speaker(not exists(select 1 from public.speaker_sessions(fa
 do $$
 begin
   begin
-    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-first@example.invalid');
+    perform public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000002','speaker-test-first@example.invalid','Speaker account test');
     raise exception 'Speaker changed account bindings';
   exception when insufficient_privilege then null;
   end;
@@ -150,7 +150,7 @@ select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000003'
 select pg_temp.check_speaker((select count(*) = 1 from public.speaker_session_participants(
   '7d8c1300-a28d-4274-8145-000000000001',0)), 'Newly assigned speaker can view the roster');
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000001',true);
-select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000001',null);
+select public.admin_set_speaker_account('7d8c1200-a28d-4274-8145-000000000001',null,'Speaker account test');
 select set_config('request.jwt.claim.sub','7d8c1100-a28d-4274-8145-000000000002',true);
 select pg_temp.check_speaker(public.speaker_name() is null and not exists(select 1 from public.speaker_sessions(true,0)),
   'Role revocation hides prior assignments');

@@ -166,7 +166,7 @@
 <script defer src="js/schedule.js?v=2"></script>
 <script defer src="js/public-schedule.js?v=7"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/home.js?v=6"></script>
+<script defer src="js/home.js?v=7"></script>
 <script defer src="js/speaker-media.js"></script>
 <script defer src="js/speakers-directory.js?v=2"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
@@ -310,6 +310,7 @@
 <dialog class="promo-dialog" id="promo-dialog" aria-labelledby="promo-title">
   <h2 id="promo-title">Применить промокод</h2>
   <form class="form-fields" action="order.html" method="get">
+    <input id="promo-session" type="hidden" name="session" disabled>
     <label for="promo-input">Промокод</label>
     <input id="promo-input" name="promo" placeholder="Например, FOX20" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" required autofocus>
     <label for="promo-package">Пакет встреч</label>
