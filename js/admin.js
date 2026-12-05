@@ -807,7 +807,7 @@
       }).join("") + '</select></label>';
   }
 
-  function clientHistory(section, query, entry, emptyLabel, bind) {
+  function clientHistory(section, query, entry, emptyLabel, bind, unavailableLabel) {
     section.insertAdjacentHTML("beforeend", '<ul class="crm-history"></ul><p class="muted" role="status"></p>' +
       '<button class="btn ghost" type="button" hidden>Показать ещё</button>');
     var list = section.querySelector("ul");
@@ -839,9 +839,10 @@
           button.hidden = result.data.length <= count;
           appendNext = true;
         });
-      } catch {
+      } catch (error) {
         if (request === pending) {
-          status.textContent = "Не удалось загрузить данные.";
+          status.textContent = unavailableLabel && ["PGRST205", "42P01"].includes(error?.code)
+            ? unavailableLabel : "Не удалось загрузить данные.";
           button.textContent = "Повторить загрузку";
           button.hidden = false;
           appendNext = append;
@@ -953,7 +954,7 @@
         return historyEntry(row.operation === "grant" ? "Начисление занятий" : "Корректировка пакета", [
           changedAt, row.actor_label, "Остаток пакета " + row.balance_before + " → " + row.balance_after, row.reason
         ]);
-      }, "Ручных изменений пока нет.");
+      }, "Ручных изменений пока нет.", null, "Журнал начнёт заполняться после обновления базы.");
     clientHistory(details.querySelector('[data-history="payments"]'),
       function () { return sb.from("payments").select("id,amount_byn,currency,status,sessions_count,created_at,paid_at,packages(title,sessions_count)").eq("user_id", uid); },
       function (payment) { return historyEntry(payment.packages?.title || "Пакет", [
@@ -1000,7 +1001,11 @@
         p_package_id: form.dataset.credit, p_expected_sessions_left: previous, p_sessions_left: balance,
         p_reason: reason, p_request_id: balanceRequestId(form, [previous, balance, reason])
       });
-      if (!result.error && result.data === null) {
+      if (result.error?.code === "PGRST202") {
+        result = await sb.rpc("admin_update_customer_balance", {
+          p_package_id: form.dataset.credit, p_sessions_left: balance
+        });
+      } else if (!result.error && result.data === null) {
         msg("Остаток уже равен указанному значению.");
         return;
       }
@@ -1272,10 +1277,19 @@
     if (!reason) { msg("Укажи причину начисления занятий.", true); return; }
     button.disabled = true;
     try {
+      var requestId = balanceRequestId(form, [count, reason]);
       var result = await sb.rpc("admin_grant_customer_credits", {
         p_user_id: form.dataset.crmGift, p_sessions: count, p_reason: reason,
-        p_request_id: balanceRequestId(form, [count, reason])
+        p_request_id: requestId
       });
+      if (result.error?.code === "PGRST202") {
+        var pack = await sb.from("packages").select("id").eq("code", "single").maybeSingle();
+        if (pack.error) throw pack.error;
+        result = await sb.from("user_packages").upsert({
+          id: requestId, user_id: form.dataset.crmGift, package_id: pack.data?.id || null,
+          sessions_total: count, sessions_left: count, source: "admin"
+        }, { onConflict: "id", ignoreDuplicates: true });
+      }
       if (!result.error) {
         delete form.dataset.balanceRequest;
         delete form.dataset.requestId;
