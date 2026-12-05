@@ -105,12 +105,17 @@
       }
     }
 
-    details.addEventListener("toggle", () => {
-      if (details.open && !busy) {
+    let wasOpen = false;
+    function loadOnOpen() {
+      const opened = details.open && !wasOpen;
+      wasOpen = details.open;
+      if (opened && !busy) {
         totals.hidden = form.hidden = threshold.hidden = note.hidden = true;
         request("admin_session_finance", {}, false);
       }
-    });
+    }
+    details.addEventListener("toggle", loadOnOpen);
+    loadOnOpen();
     form.addEventListener("submit", event => {
       event.preventDefault();
       const args = { p_revision: revision };

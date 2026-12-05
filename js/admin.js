@@ -1,17 +1,8 @@
 (function () {
   var cfg = window.LESICHI_SUPABASE || {};
   var sb = cfg.url && window.supabase ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
-  var tabs = [
-    ["sessions", "Созвоны"],
-    ["speakers", "Спикеры"],
-    ["packages", "Цены"],
-    ["promos", "Промокоды"],
-    ["bookings", "Записи"],
-    ["leads", "Заявки"],
-    ["clients", "CRM"],
-    ["payments", "Оплаты"]
-  ];
-  var route = adminRoute(location.href);
+  var workspace = window.LesichiAdminWorkspace;
+  var route = workspace.route(location.href);
   var clientId = route.clientId;
   var current = route.tab;
   var renderVersion = 0;
@@ -56,17 +47,31 @@
   function msg(text, bad) {
     var el = document.getElementById("hint");
     el.textContent = text;
-    el.className = bad ? "muted err" : "muted";
+    el.classList.toggle("err", Boolean(bad));
   }
 
-  function adminRoute(url) {
-    var params = new URL(url, location.href).searchParams;
-    var id = params.get("client");
-    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id || "")) id = null;
-    var tab = params.get("tab");
-    if (id) tab = "clients";
-    if (!tabs.some(function (entry) { return entry[0] === tab; })) tab = "sessions";
-    return { clientId: id, tab: tab };
+  function showView() {
+    var title = current === "overview" ? "Сегодня" : current === "margin" ? "Маржа встреч" : workspace.titles[current];
+    document.getElementById("admin-title").textContent = title;
+    document.title = title + " — LESICHI";
+    var date = document.getElementById("admin-date");
+    date.hidden = current !== "overview";
+    if (!date.hidden) {
+      date.textContent = new Intl.DateTimeFormat("ru-RU", {
+        timeZone: "Europe/Minsk", weekday: "long", day: "numeric", month: "long"
+      }).format(new Date());
+    }
+    var create = document.getElementById("admin-create");
+    create.hidden = !["overview", "sessions"].includes(current);
+    create.href = workspace.href("sessions", {
+      ...(route.week ? { week: route.week } : {}), ...(route.all ? { view: "all" } : {}), create: "1"
+    });
+    var setup = document.getElementById("admin-mfa-setup");
+    if (!setup.hidden) setup.href = loginUrl(true);
+    document.querySelectorAll("#tabs [data-tab]").forEach(function (link) {
+      if (link.dataset.tab === current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
   }
 
   function keepScroll(update) {
@@ -92,7 +97,7 @@
           return item.dataset.sessionEditor;
         }));
         panel.querySelectorAll("details[data-session-editor]").forEach(function (item) {
-          item.open = openMeetings.has(item.dataset.sessionEditor);
+          if (openMeetings.has(item.dataset.sessionEditor)) item.open = true;
         });
         keepScroll(function () { target.replaceChildren(...panel.childNodes); });
       } else {
@@ -111,30 +116,59 @@
   }
 
   async function navigateAdmin(url, push) {
-    var next = adminRoute(url);
-    var sameView = next.tab === current && next.clientId === clientId;
+    var next = workspace.route(url);
+    var sameView = workspace.destination(next) === workspace.destination(route);
     if (current === "clients" && !clientId) clientListScroll = window.scrollY;
+    route = next;
     clientId = next.clientId;
     current = next.tab;
     if (push && new URL(url, location.href).href !== location.href) history.pushState(null, "", url);
-    document.querySelectorAll("#tabs [data-tab]").forEach(function (button) {
-      button.classList.toggle("on", button.dataset.tab === current);
-    });
+    setAdminMenu(false);
+    if (!sameView) msg("");
+    showView();
     if (await render(sameView) && !sameView) {
-      var top = current === "clients" && !clientId ? clientListScroll : document.getElementById("app").offsetTop;
+      var top = current === "clients" && !clientId ? clientListScroll : 0;
       window.scrollTo({ top: top, behavior: "instant" });
+      if (!focusMeeting()) document.getElementById("admin-title").focus({ preventScroll: true });
     }
   }
 
+  function focusMeeting() {
+    if (current !== "sessions") return false;
+    var card = route.create ? document.querySelector('[data-session-editor="new"] summary') :
+      route.sessionId ? document.getElementById("meeting-" + route.sessionId) : null;
+    if (!card) return false;
+    card.scrollIntoView({ block: "start" });
+    card.focus({ preventScroll: true });
+    return true;
+  }
+
   async function renderTab(panel, tab) {
-    if (tab === "sessions") {
-      var [rows, booked, linkRes, directory] = await Promise.all([
-        sb.from("sessions").select("*").order("starts_at", { ascending: false }),
-        sb.from("bookings").select("session_id,profiles(full_name,email,telegram)").eq("status", "booked"),
-        sb.from("session_links").select("session_id,zoom_url"),
-        sb.from("speakers").select("id,name,is_active").order("name")
-      ]);
-      if (rows.error || booked.error || linkRes.error || directory.error) throw Error("schedule load failed");
+    if (tab === "overview") {
+      await workspace.overview(panel, sb, esc);
+    } else if (tab === "sessions") {
+      var view = route;
+      var week = view.week;
+      if (!view.all && !week && view.sessionId) {
+        var target = await sb.from("sessions").select("starts_at").eq("id", view.sessionId).maybeSingle();
+        if (target.error) throw target.error;
+        if (target.data) week = workspace.weekOf(workspace.day(target.data.starts_at));
+      }
+      if (!week) week = workspace.weekOf(workspace.day(Date.now()));
+      var orderedSessions = sb.from("sessions").select("*").order("starts_at", { ascending: !view.all });
+      if (!view.all) orderedSessions = orderedSessions.gte("starts_at", workspace.start(week))
+        .lt("starts_at", workspace.start(workspace.shift(week, 7)));
+      var [rows, directory] = await Promise.all([orderedSessions, sb.from("speakers").select("id,name,is_active").order("name")]);
+      if (rows.error || directory.error) throw Error("schedule load failed");
+      var ids = rows.data.map(function (row) { return row.id; });
+      var bookedQuery = sb.from("bookings").select("session_id,profiles(full_name,email,telegram)").eq("status", "booked");
+      var linksQuery = sb.from("session_links").select("session_id,zoom_url");
+      if (!view.all && ids.length) {
+        bookedQuery = bookedQuery.in("session_id", ids);
+        linksQuery = linksQuery.in("session_id", ids);
+      }
+      var [booked, linkRes] = ids.length ? await Promise.all([bookedQuery, linksQuery]) : [{ data: [] }, { data: [] }];
+      if (booked.error || linkRes.error) throw Error("schedule load failed");
       var zoomBy = {};
       (linkRes.data || []).forEach(function (l) { zoomBy[l.session_id] = l.zoom_url; });
       var by = {};
@@ -164,14 +198,20 @@
             '<input type="url" name="zoom_url" value="' + esc(zoomBy[r.id] || "") + '"></label>' +
             '<button class="btn">Сохранить ссылку</button></form>';
         }
-        return '<article class="card session-card"><h2>' + esc(r.title) + '</h2><p class="muted">' +
+        return '<article class="card session-card" id="meeting-' + esc(r.id) + '" tabindex="-1"><h2>' + esc(r.title) + '</h2><p class="muted">' +
           esc(LesichiSchedule.details(r)) + '</p><p>' + esc(labels[r.status] || r.status) +
-          ' · Записано: ' + people.length + '</p>' + who + controls +
+          ' · Записано: ' + people.length + '</p>' + who +
+          workspace.button("Все записи встречи", workspace.href("bookings", { session: r.id })) + controls +
           '<details class="session-finance" data-session-finance="' + esc(r.id) + '">' +
           '<summary>Расходы и маржа</summary><div data-finance-report></div></details></article>';
       }).join("");
-      panel.innerHTML = '<details class="card" data-session-editor="new"><summary>Добавить встречу</summary>' + sessionForm(directory.data) + '</details>' +
-        (list || "<p>Созвонов нет</p>");
+      panel.innerHTML = '<div class="admin-view-actions">' + (view.all ?
+        workspace.button("Календарь недели", workspace.href("sessions")) :
+        workspace.button("Все встречи", workspace.href("sessions", { view: "all" }))) + '</div>' +
+        (view.create ? '<details class="card admin-meeting-create" data-session-editor="new" open>' +
+          '<summary>Добавить встречу</summary>' + sessionForm(directory.data) + '</details>' : '') +
+        (view.all ? '' : workspace.calendar(week, rows.data, by, view.sessionId, esc)) +
+        (list ? '<div class="admin-session-list">' + list + '</div>' : view.all ? '<p class="muted">Созвонов нет</p>' : '');
       panel.querySelectorAll("form[data-session]").forEach(function (form) {
         form.onsubmit = saveSession;
         form.elements.speaker_id.onchange = function () {
@@ -241,9 +281,23 @@
     } else if (tab === "promos") {
       await renderPromos(panel);
     } else if (tab === "bookings") {
-      var b = await sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at,status)").order("created_at", { ascending: false });
+      var bookingsView = route;
+      var b;
+      if (bookingsView.status === "unmarked") {
+        b = await workspace.unmarked(sb, Date.now(), bookingsView.sessionId, true);
+      } else {
+        var query = sb.from("bookings").select("id,status,created_at,profiles(full_name,email),sessions(title,starts_at,status)").order("created_at", { ascending: false });
+        if (bookingsView.sessionId) query = query.eq("session_id", bookingsView.sessionId);
+        b = await query;
+      }
       if (b.error) throw b.error;
-      panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Созвон</th><th>Статус</th></tr>" +
+      var scope = bookingsView.sessionId ? { session: bookingsView.sessionId } : {};
+      panel.innerHTML = '<div class="admin-view-actions">' +
+        workspace.button("Все записи", workspace.href("bookings", scope), bookingsView.status ? "" : "is-selected") +
+        workspace.button("Без отметки о посещении", workspace.href("bookings", { ...scope, status: "unmarked" }), bookingsView.status ? "is-selected" : "") +
+        (bookingsView.sessionId ? workspace.button("Снять фильтр по встрече", workspace.href("bookings")) : '') +
+        '</div>' + (!b.data?.length ? '<div class="card"><p class="muted">Записей в этом списке нет.</p></div>' :
+        "<div class='card'><table><tr><th>Кто</th><th>Созвон</th><th>Статус</th></tr>" +
         (b.data || []).map(function (r) {
           var who = (r.profiles && (r.profiles.full_name || r.profiles.email)) || "";
           var title = (r.sessions && r.sessions.title) || "";
@@ -251,7 +305,7 @@
             Object.keys(bookingLabels).map(function (s) {
               return '<option value="' + s + '"' + (s === r.status ? " selected" : "") + ">" + bookingLabels[s] + "</option>";
             }).join("") + "</select></td></tr>";
-        }).join("") + "</table></div>";
+        }).join("") + "</table></div>");
       panel.querySelectorAll("[data-book]").forEach(function (sel) {
         bindStatus(sel, function (status) {
           return sb.rpc("admin_set_booking_status", { p_booking_id: sel.dataset.book, p_status: status });
@@ -295,20 +349,73 @@
       });
     } else if (tab === "clients") {
       await renderClients(panel);
+    } else if (tab === "funnel") {
+      renderFunnel(panel);
+    } else if (tab === "margin") {
+      await renderMargin(panel, route.sessionId);
     } else if (tab === "payments") {
-      var pay = await sb.from("payments").select("id,amount_byn,sessions_count,status,created_at,promo_code,promo_discount_percent,profiles(email),packages(title)").order("created_at", { ascending: false });
+      var filterPending = route.status === "pending";
+      var paymentQuery = sb.from("payments").select("id,amount_byn,sessions_count,status,created_at,promo_code,promo_discount_percent,profiles(email),packages(title)").order("created_at", { ascending: false });
+      if (filterPending) paymentQuery = paymentQuery.eq("status", "pending");
+      var pay = await paymentQuery;
       if (pay.error) throw pay.error;
-      panel.innerHTML = "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Встреч</th><th>Сумма</th><th>Промокод</th><th>Статус</th><th>Дата заказа</th></tr>" +
+      panel.innerHTML = '<div class="admin-view-actions">' +
+        workspace.button("Все оплаты", workspace.href("payments"), filterPending ? "" : "is-selected") +
+        workspace.button("Ожидают подтверждения", workspace.href("payments", { status: "pending" }), filterPending ? "is-selected" : "") +
+        '</div>' + (!pay.data?.length ? '<div class="card"><p class="muted">Оплат в этом списке нет.</p></div>' :
+        "<div class='card'><table><tr><th>Кто</th><th>Пакет</th><th>Встреч</th><th>Сумма</th><th>Промокод</th><th>Статус</th><th>Дата заказа</th></tr>" +
         (pay.data || []).map(function (r) {
           return "<tr><td>" + esc(r.profiles?.email) + "</td><td>" + esc(r.packages?.title) + "</td><td>" + esc(r.sessions_count ?? "—") +
             "</td><td>" + esc(r.amount_byn) + " BYN</td><td>" +
             (r.promo_code ? esc(r.promo_code + " · −" + r.promo_discount_percent + "%") : "—") +
             "</td><td>" + paymentStatusControl(r) + "</td><td>" + esc(crmDate(r.created_at)) + "</td></tr>";
-        }).join("") + "</table></div>";
+        }).join("") + "</table></div>");
       panel.querySelectorAll("[data-payment-status]").forEach(function (select) {
         bindPaymentStatus(select);
       });
     }
+  }
+
+  async function renderMargin(panel, sessionId) {
+    var fields = "id,title,starts_at,duration_min,status";
+    var meetings = await sb.from("sessions").select(fields).order("starts_at", { ascending: false });
+    if (meetings.error) throw meetings.error;
+    var choices = meetings.data || [];
+    var selected = choices.find(meeting => meeting.id === sessionId);
+    if (sessionId && !selected) {
+      var linked = await sb.from("sessions").select(fields).eq("id", sessionId).maybeSingle();
+      if (linked.error) throw linked.error;
+      if (!linked.data) {
+        panel.innerHTML = '<section class="card"><p>Встреча не найдена.</p>' +
+          workspace.button("Выбрать встречу", workspace.href("margin")) + '</section>';
+        return;
+      }
+      selected = linked.data;
+      choices.push(selected);
+    }
+    if (!selected) {
+      var now = Date.now();
+      selected = choices.filter(meeting => ["open", "full"].includes(meeting.status) && Date.parse(meeting.starts_at) >= now).pop() ||
+        choices.find(meeting => meeting.status !== "cancelled") || choices[0];
+    }
+    if (!selected) {
+      panel.innerHTML = '<section class="card"><p>Встреч пока нет.</p>' +
+        workspace.button("Открыть расписание", workspace.href("sessions")) + '</section>';
+      return;
+    }
+    panel.innerHTML = '<section class="card admin-margin"><div class="admin-panel-heading">' +
+      '<div class="admin-margin-picker"><label for="admin-margin-meeting">Встреча</label><select id="admin-margin-meeting">' + choices.map(function (meeting) {
+        return '<option value="' + esc(meeting.id) + '"' + (meeting.id === selected.id ? ' selected' : '') + '>' +
+          esc(meeting.title + " · " + LesichiSchedule.dateRange(meeting)) + '</option>';
+      }).join("") + '</select></div>' + workspace.button("Открыть в расписании", workspace.meetingLink(selected)) +
+      '</div><details class="session-finance" open data-session-finance="' + esc(selected.id) +
+      '"><summary>Расчёт и расходы</summary><div data-finance-report></div></details></section>';
+    panel.querySelector("#admin-margin-meeting").onchange = async function (event) {
+      var id = event.target.value;
+      await navigateAdmin(workspace.href("margin", { session: id }), true);
+      if (current === "margin" && route.sessionId === id) document.getElementById("admin-margin-meeting")?.focus({ preventScroll: true });
+    };
+    window.LesichiSessionFinance.render(panel.querySelector("[data-session-finance]"), sb);
   }
 
   async function renderPromos(panel) {
@@ -353,6 +460,108 @@
         } finally { button.disabled = false; }
       };
     });
+  }
+
+  function renderFunnel(panel) {
+    const steps = [
+      ["ordered", "Оформили заказ"], ["paid", "Оплатили"], ["booked", "Записались"],
+      ["attended", "Посетили"], ["bought_again_after_visit", "Купили снова после встречи"]
+    ];
+    let version = 0;
+    panel.innerHTML = '<section class="card"><h2>Воронка первой покупки</h2>' +
+      '<p class="muted">Учитываются клиенты, чей первый заказ пришёлся на выбранный период. Возвращённые оплаты и отменённые брони исключены из соответствующих этапов.</p>' +
+      '<div class="rowform funnel-period"><label>Период первого заказа ' +
+      '<select><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></label></div>' +
+      '<p class="muted" role="status"></p><div data-funnel-summary></div><div class="funnel-by-source"></div>' +
+      '<details><summary>Внести расходы на продвижение</summary>' +
+      '<p class="muted">Укажи общую сумму за день по одному источнику. Повторное сохранение заменит сумму за тот же день и источник.</p>' +
+      '<form class="rowform" data-acquisition-spend><label>Дата по Минску <input name="day" type="date" required></label>' +
+      '<label>Источник (utm_source) <input name="source" placeholder="telegram" maxlength="64" required></label>' +
+      '<label>Расходы, BYN <input name="amount" type="number" min="0" max="9999999999.99" step="0.01" required></label>' +
+      '<button class="btn" type="submit">Сохранить</button><span data-spend-status aria-live="polite"></span></form></details></section>';
+    const period = panel.querySelector("select");
+    const status = panel.querySelector('[role="status"]');
+    const summary = panel.querySelector("[data-funnel-summary]");
+    const sources = panel.querySelector(".funnel-by-source");
+    const spendForm = panel.querySelector("[data-acquisition-spend]");
+    const spendStatus = panel.querySelector("[data-spend-status]");
+    const format = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+    const money = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+    const asPercent = (count, base) => base > 0 ? Math.min(100, Number(count) * 100 / base) : 0;
+    const sourceLabel = source => source.startsWith("utm:") ? source.slice(4) :
+      ({ "lead:site": "Заявка с сайта", "lead:schedule": "Заявка из расписания", "lead:admin": "Ручная заявка",
+        "lead:order": "Старый заказ" }[source] || "Источник неизвестен");
+
+    async function load() {
+      const request = ++version;
+      status.textContent = "Загружаем воронку…";
+      summary.replaceChildren();
+      sources.replaceChildren();
+      let result;
+      try {
+        result = await sb.rpc("admin_customer_funnel", { p_days: Number(period.value) });
+      } catch {
+        if (request === version) status.textContent = "Не удалось загрузить воронку.";
+        return;
+      }
+      if (request !== version) return;
+      if (result.error || !result.data?.totals) {
+        status.textContent = result.error?.code === "PGRST202" ? "Воронка появится после обновления базы." : "Не удалось загрузить воронку.";
+        return;
+      }
+      const totals = result.data.totals;
+      const ordered = Number(totals.ordered);
+      status.textContent = ordered ? "" : "За этот период первых заказов нет.";
+      summary.innerHTML = '<ol class="funnel-steps">' + steps.map(([key, label]) => {
+        const percent = asPercent(totals[key], ordered);
+        return '<li><span>' + label + '</span><strong>' + format.format(totals[key]) +
+          ' · ' + format.format(percent) + '%</strong><progress aria-label="' + label +
+          '" max="100" value="' + percent + '"></progress></li>';
+      }).join("") + '</ol><dl class="crm-facts"><div><dt>Повторно оплатили в любой момент</dt><dd>' +
+        format.format(totals.repeat_buyers) + ' · ' + format.format(asPercent(totals.repeat_buyers, totals.paid)) +
+        '% от оплативших</dd></div><div><dt>Среднее время до оплаты</dt><dd>' +
+        (totals.seconds_to_first_payment == null ? "—" : format.format(totals.seconds_to_first_payment / 3600) + " ч") + '</dd></div></dl>';
+      if (!result.data.sources?.length) return;
+      sources.innerHTML = '<h3>По источникам</h3><div class="funnel-table"><table><thead><tr><th scope="col">Источник</th>' +
+        steps.map(([, label]) => '<th scope="col">' + label + '</th>').join("") +
+        '<th scope="col">Внесённые расходы, BYN</th><th scope="col">Расходы на нового клиента, BYN</th></tr></thead><tbody>' +
+        result.data.sources.map(row => '<tr><th scope="row">' + esc(sourceLabel(row.source)) + '</th>' +
+          steps.map(([key]) => '<td>' + format.format(row[key]) + '</td>').join("") +
+          '<td>' + (row.spend_byn == null ? "—" : money.format(row.spend_byn)) + '</td><td>' +
+          (row.acquisition_cost_byn == null ? "—" : money.format(row.acquisition_cost_byn)) + '</td></tr>').join("") +
+        '</tbody></table></div>';
+    }
+
+    const minskDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Minsk", dateStyle: "short" }).format(new Date());
+    spendForm.elements.day.value = minskDate;
+    spendForm.elements.day.max = minskDate;
+    spendForm.onsubmit = async event => {
+      event.preventDefault();
+      const { day, source, amount } = spendForm.elements;
+      const code = source.value.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(code)) {
+        spendStatus.textContent = "Проверь значение utm_source. Пример — telegram.";
+        return;
+      }
+      const button = spendForm.querySelector("button");
+      button.disabled = true;
+      spendStatus.textContent = "Сохраняем расходы…";
+      try {
+        const result = await sb.rpc("admin_save_acquisition_spend", {
+          p_date: day.value, p_source: code, p_amount_byn: Number(amount.value)
+        });
+        if (result.error) throw result.error;
+        spendStatus.textContent = "Расходы сохранены.";
+        await load();
+      } catch (error) {
+        spendStatus.textContent = error?.code === "PGRST202" ? "Учёт расходов появится после обновления базы." : "Не удалось сохранить расходы.";
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    period.onchange = load;
+    load();
   }
 
   function paymentStatusControl(payment) {
@@ -1360,10 +1569,12 @@
   }
 
   function loginUrl(setupMfa) {
-    var target = "admin.html";
-    if (clientId) target += "?client=" + encodeURIComponent(clientId);
-    else if (current !== "sessions") target += "?tab=" + encodeURIComponent(current);
-    return "login.html?next=" + encodeURIComponent(target) + (setupMfa ? "&mfa=setup" : "");
+    return "login.html?next=" + encodeURIComponent(workspace.destination(route)) + (setupMfa ? "&mfa=setup" : "");
+  }
+
+  function setAdminMenu(open) {
+    document.getElementById("admin-shell").toggleAttribute("data-nav-open", open);
+    document.getElementById("admin-menu").setAttribute("aria-expanded", String(open));
   }
 
   async function boot() {
@@ -1393,22 +1604,33 @@
       if (session?.user.id !== user.id) location.reload();
     });
     document.getElementById("app").hidden = false;
+    document.getElementById("admin-sidebar").hidden = false;
+    document.getElementById("admin-menu").hidden = false;
+    document.getElementById("admin-profile").hidden = false;
+    document.getElementById("admin-shell").setAttribute("data-ready", "");
     window.LesichiSupportNotices?.start(sb, user.id);
-    var box = document.getElementById("tabs");
-    box.innerHTML = tabs.map(function (t) {
-      return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === current ? ' class="on"' : "") + ">" + t[1] + "</button>";
-    }).join("");
-    box.onclick = function (e) {
-      var id = e.target.dataset && e.target.dataset.tab;
-      if (!id) return;
-      navigateAdmin("admin.html?tab=" + id, true);
+    document.getElementById("tabs").innerHTML = workspace.navigation();
+    showView();
+    var menu = document.getElementById("admin-menu");
+    menu.onclick = function () {
+      var open = menu.getAttribute("aria-expanded") !== "true";
+      setAdminMenu(open);
+      if (open) document.querySelector('#tabs [aria-current="page"]')?.focus();
     };
-    document.getElementById("panel").onclick = function (event) {
-      var link = event.target.closest("a[data-crm-link]");
-      if (link && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-        event.preventDefault();
-        navigateAdmin(link.href, true);
+    document.getElementById("admin-shell").addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+        setAdminMenu(false);
+        menu.focus();
       }
+    });
+    document.getElementById("admin-shell").addEventListener("click", function (event) {
+      var link = event.target.closest("a[data-admin-link],a[data-crm-link]");
+      if (!event.target.closest("#admin-sidebar,#admin-menu")) setAdminMenu(false);
+      if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigateAdmin(link.href, true);
+    });
+    document.getElementById("panel").onclick = function (event) {
       var archive = event.target.closest("[data-crm-archive]");
       if (archive) archiveCrmUser(archive);
       var removeUser = event.target.closest("[data-crm-delete]");
@@ -1416,19 +1638,17 @@
     };
     window.addEventListener("popstate", function () { navigateAdmin(location.href, false); });
     document.getElementById("lead-notice").onclick = function () {
-      box.querySelector('[data-tab="leads"]').click();
+      navigateAdmin(workspace.href("leads"), true);
     };
     refreshLeadNotice();
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) refreshLeadNotice();
     });
     setInterval(function () { if (!document.hidden) refreshLeadNotice(); }, 30000);
-    render();
+    if (await render()) focusMeeting();
   }
 
   function deny() {
-    document.querySelector("h1").hidden = true;
-    document.getElementById("hint").hidden = true;
     document.getElementById("denied").hidden = false;
   }
 

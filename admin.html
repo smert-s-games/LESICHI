@@ -27,7 +27,6 @@
 .speaker-access-form label { display:grid; gap:4px; flex:1 1 175px; min-width:0; }
 .speaker-access-form [role=status]:empty { display:none; }
 #panel summary { cursor:pointer; font-weight:700; }
-#tabs { margin-block: 16px; }
 #panel .card { margin-bottom: 12px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -53,6 +52,11 @@ th { background: var(--purple-soft); }
 .promo-admin label { display: grid; gap: 4px; max-width: 100%; }
 .promo-admin label input { width: 100%; }
 .promo-admin [role="status"]:not(:empty) { margin-top: 8px; }
+.funnel-period { margin-top: 12px; }
+.funnel-steps { display: grid; gap: 12px; padding: 0; list-style: none; margin-block: 18px; }
+.funnel-steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.funnel-steps progress { grid-column: 1 / -1; width: 100%; accent-color: var(--purple); }
+.funnel-table { overflow-x: auto; }
 #panel .btn:not(.primary) { background: var(--purple-soft); color: var(--text); box-shadow: none; }
 .crm-list-card h2, .crm-contact { margin: 0; }
 .crm-search-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px 12px; }
@@ -132,6 +136,7 @@ th { background: var(--purple-soft); }
 .crm-details [role=status]:empty { display: none; }
 .err { color: #b42318; }
 </style>
+<link rel="stylesheet" href="css/admin-workspace.css?v=2">
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
@@ -141,45 +146,44 @@ th { background: var(--purple-soft); }
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/timezone-select.js"></script>
-<script defer src="js/session-finance.js?v=1"></script>
-<script defer src="js/admin.js?v=25"></script>
+<script defer src="js/session-finance.js?v=2"></script>
+<script defer src="js/admin-workspace.js?v=2"></script>
+<script defer src="js/admin.js?v=28"></script>
 </head>
-<body class="content-page">
+<body class="admin-page">
 <a class="skip-link" href="#main">К содержимому</a>
-<nav class="site-nav" aria-label="Основное меню">
-  <div class="nav-inner">
-    <a href="index.html" class="logo" aria-label="LESICHI — главная">
-      <span class="logo-mark"><img width="128" height="128" src="image/icons/fox.webp" alt=""></span>
-      <span>LESICHI</span>
+<div class="admin-shell" id="admin-shell">
+  <aside class="admin-sidebar" id="admin-sidebar" hidden>
+    <a href="admin.html" class="admin-brand" data-admin-link>
+      <img width="36" height="36" src="image/icons/fox.webp" alt=""> <span>LESICHI</span>
     </a>
-    <div class="nav-links">
-      <a href="about.html">О нас</a>
-      <a href="schedule.html">Расписание</a>
-      <a href="index.html#pricing">Цены</a>
-      <a href="index.html#contacts">Контакты</a>
+    <nav id="tabs" aria-label="Разделы админки"></nav>
+    <a class="admin-site-link" href="index.html">На сайт LESICHI</a>
+  </aside>
+  <main id="main" tabindex="-1" class="admin-main">
+    <header class="admin-header">
+      <button class="admin-link-button admin-menu-control" id="admin-menu" type="button" aria-controls="admin-sidebar" aria-expanded="false" hidden>Меню</button>
+      <div class="admin-heading">
+        <h1 id="admin-title" tabindex="-1">Админка LESICHI</h1>
+        <p id="admin-date" hidden></p>
+      </div>
+      <div class="admin-header-actions">
+        <a id="admin-create" class="btn primary" href="admin.html?tab=sessions&amp;create=1" data-admin-link hidden><span aria-hidden="true">+</span> Создать встречу</a>
+        <a id="admin-profile" class="admin-link-button" href="profile.html" hidden>Профиль</a>
+      </div>
+    </header>
+    <p id="hint" class="admin-message" role="status"></p>
+    <div id="denied" class="card admin-access" hidden>
+      <p>Нет доступа.</p>
+      <a class="btn primary" href="index.html">На сайт</a>
     </div>
-    <a href="login.html?next=profile.html" class="masthead-button nav-cta" data-site-account>Войти</a>
-  </div>
-</nav>
-<main id="main" tabindex="-1" class="container page-main page-main--wide">
-  <div class="page-hero">
-    <div>
-      <h1 class="page-title">Админка</h1>
-      <p class="page-sub" id="hint" role="status">Встречи, спикеры, цены, промокоды, записи, заявки, CRM и оплаты.</p>
+    <div id="app" hidden>
+      <div class="admin-notices">
+        <a id="admin-mfa-setup" class="admin-link-button" href="login.html?next=admin.html&amp;mfa=setup" hidden>Настроить двухфакторную защиту</a>
+        <button id="lead-notice" class="admin-link-button" type="button" aria-live="polite" hidden></button>
+      </div>
+      <div id="panel"></div>
     </div>
-    <img class="page-hero-icon" width="128" height="128" src="image/icons/group.webp" decoding="async" alt="">
-  </div>
-<div id="denied" class="card" hidden>
-  <p>Нет доступа.</p>
-  <p style="margin-top:10px"><a class="btn primary" href="index.html">На сайт</a></p>
-</div>
-<div id="app" hidden>
-  <a class="btn ghost" href="support.html">Поддержка</a>
-  <a id="admin-mfa-setup" class="btn ghost" href="login.html?next=admin.html&amp;mfa=setup" hidden>Настроить двухфакторную защиту</a>
-  <div class="tabs" id="tabs"></div>
-  <button id="lead-notice" class="btn ghost" type="button" aria-live="polite" hidden></button>
-  <div id="panel"></div>
-</div>
 <dialog id="crm-delete-dialog" aria-labelledby="crm-delete-title">
   <form id="crm-delete-form" class="form-fields">
     <h2 id="crm-delete-title">Удалить аккаунт навсегда</h2>
@@ -193,24 +197,7 @@ th { background: var(--purple-soft); }
     </div>
   </form>
 </dialog>
-</main>
-<footer>
-  <div class="container">
-    <div class="footer-logo">LESICHI</div>
-    <div class="footer-links">
-      <a href="index.html#why">Зачем</a>
-      <a href="index.html#rooms">Комнаты</a>
-      <a href="index.html#speakers">Спикеры</a>
-      <a href="index.html#meets">Созвоны</a>
-      <a href="index.html#pricing">Цены</a>
-      <a href="index.html#faq">FAQ</a>
-      <a href="index.html#contacts">Контакты</a>
-      <a href="about.html">О нас</a>
-      <a href="profile.html">Профиль</a>
-      <a href="policy.html">Политика</a>
-    </div>
-    <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
-  </div>
-</footer>
+  </main>
+</div>
 </body>
 </html>
