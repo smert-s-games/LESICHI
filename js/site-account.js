@@ -4,12 +4,35 @@
   const link = document.querySelector("[data-site-account]");
   const login = "login.html?next=profile.html";
   const config = window.LESICHI_SUPABASE;
+  const orderSourceKey = "lesichi-order-source";
+  const sourcePattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+  const sourceLifetime = 30 * 24 * 60 * 60 * 1000;
   let storageKey;
   let lastPing = 0;
   try {
     const project = new URL(config?.url).hostname.split(".")[0];
     storageKey = "sb-" + project + "-auth-token";
   } catch { /* The link works as a sign-in link without configuration. */ }
+
+  function readOrderSource() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(orderSourceKey));
+      const age = Date.now() - saved?.time;
+      return sourcePattern.test(saved?.source || "") && age >= 0 && age < sourceLifetime ? saved.source : null;
+    } catch { return null; }
+  }
+
+  function clearOrderSource(source) {
+    try {
+      if (source && readOrderSource() === source) localStorage.removeItem(orderSourceKey);
+    } catch { /* Checkout still works with storage disabled. */ }
+  }
+
+  const currentSource = (new URLSearchParams(location.search).get("utm_source") || "").trim().toLowerCase();
+  if (sourcePattern.test(currentSource) && !readOrderSource()) {
+    try { localStorage.setItem(orderSourceKey, JSON.stringify({source: currentSource, time: Date.now()})); }
+    catch { /* Attribution is optional for checkout. */ }
+  }
 
   function getSession() {
     if (!storageKey) return null;
@@ -49,7 +72,7 @@
     }).catch(() => {});
   }
 
-  window.LesichiSiteAccount = { refresh, ping };
+  window.LesichiSiteAccount = { refresh, ping, readOrderSource, clearOrderSource };
   window.addEventListener("pageshow", () => { refresh(); ping(); });
   window.addEventListener("storage", event => {
     if (!event.key || event.key === storageKey) { refresh(); ping(); }

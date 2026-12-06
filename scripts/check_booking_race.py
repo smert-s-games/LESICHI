@@ -274,5 +274,39 @@ print("Balance history passed: attribution, idempotency, stale balance protectio
 sql((ROOT / "scripts" / "check_role_history_and_order_selection.sql").read_text(encoding="utf-8"))
 print("Role history and order selection passed: admin-only audit, speaker reassignment, retained meeting, checkout and booking.")
 
+sql((ROOT / "scripts" / "check_promo_limits_and_funnel.sql").read_text(encoding="utf-8"))
+print("Campaign limits and customer funnel passed: expiry, usage, payment corrections, attribution and conversion cohorts.")
+
+sql("""
+insert into lesichi_internal.purchase_promos(code,discount_percent,max_uses)
+values ('QA_RACE_LAST_SLOT',20,1);
+""")
+promo_first = as_member(FIRST, """
+select public.create_promo_order('qa-checkout','QA_RACE_LAST_SLOT',99,6,20,79.20,
+  '30000000-0000-4000-8000-000000000031');
+""")
+promo_second = as_member(SECOND, """
+select public.create_promo_order('qa-checkout','QA_RACE_LAST_SLOT',99,6,20,79.20,
+  '30000000-0000-4000-8000-000000000032');
+""")
+first = start_request("promo-first", "begin; " + promo_first + " select pg_sleep(8); commit;")
+second = None
+try:
+    wait_for_activity("promo-first", "wait_event = 'PgSleep'")
+    second = start_request("promo-second", promo_second)
+    wait_for_activity("promo-second", "wait_event_type = 'Lock'")
+    _, first_error = first.communicate(timeout=12)
+    _, second_error = second.communicate(timeout=12)
+    if first.returncode or second.returncode == 0 or "promo exhausted" not in second_error:
+        raise RuntimeError(f"Expected one promo reservation and one exhausted error. {first_error} {second_error}")
+finally:
+    for process in (first, second):
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.communicate()
+if sql("select count(*) from public.payments where promo_code='QA_RACE_LAST_SLOT';") != "1":
+    raise RuntimeError("The last promo reservation must generate exactly one order")
+print("Two concurrent promo requests: only one order took the last application.")
+
 sql((ROOT / "scripts" / "check_session_finance.sql").read_text(encoding="utf-8"))
 print("Session finance passed: settlement, historical credits, break-even, expense revisions and MFA.")

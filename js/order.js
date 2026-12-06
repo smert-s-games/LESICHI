@@ -53,6 +53,8 @@
     const errors = {
       "invalid promo": "Такого промокода нет. Проверь код или убери его.",
       "promo used": "Этот промокод уже применён к твоему заказу. Для другой покупки убери код или введи новый.",
+      "promo expired": "Срок действия этого промокода закончился. Убери его или введи другой.",
+      "promo exhausted": "Все применения этого промокода заняты. Убери его или введи другой.",
       "too many pending orders": "У тебя уже есть несколько неоплаченных заказов. Дождись подтверждения или напиши нам.",
       "unknown package": "Этот пакет сейчас недоступен. Выбери другой в разделе цен.",
       "paid package required": "Этот заказ нельзя оформить с нулевой суммой. Проверь пакет и промокод."
@@ -215,14 +217,21 @@
       p_code: key, p_expected_price: Number(pack.price_byn), p_expected_sessions: pack.sessions_count
     };
     const signature = JSON.stringify([values, selectedSession]);
-    if (pending?.signature !== signature) pending = { signature, id: crypto.randomUUID() };
+    if (pending?.signature !== signature) pending = {
+      signature, id: crypto.randomUUID(), source: window.LesichiSiteAccount?.readOrderSource?.() || null
+    };
+    const checkout = {
+      p_code: key, p_price: Number(quote?.price ?? pack.price_byn),
+      p_sessions: quote?.sessions ?? pack.sessions_count, p_request_id: pending.id,
+      p_session_id: selectedSession, p_promo: quote?.code ?? null, p_percent: quote?.percent ?? null,
+      p_total: quote ? Number(quote.total) : null
+    };
+    if (pending.source) {
+      const result = await db.rpc("create_checkout_order", { ...checkout, p_source: pending.source });
+      if (result.error?.code !== "PGRST202") return result;
+    }
     if (selectedSession) {
-      const result = await db.rpc("create_order_for_session", {
-        p_code: key, p_price: Number(quote?.price ?? pack.price_byn),
-        p_sessions: quote?.sessions ?? pack.sessions_count, p_request_id: pending.id,
-        p_session_id: selectedSession, p_promo: quote?.code ?? null, p_percent: quote?.percent ?? null,
-        p_total: quote ? Number(quote.total) : null
-      });
+      const result = await db.rpc("create_order_for_session", checkout);
       if (result.error?.code !== "PGRST202") return result;
     }
     return db.rpc(quote ? "create_promo_order" : "create_order", { ...values, p_request_id: pending.id });
@@ -253,6 +262,7 @@
         return;
       }
       if (result.error) throw result.error;
+      window.LesichiSiteAccount?.clearOrderSource?.(pending?.source);
 
       const total = Number(quote?.total ?? pack.price_byn);
       const count = quote?.sessions ?? pack.sessions_count;
@@ -268,7 +278,7 @@
         byId("done-text").append(" После начисления занятий сможешь подтвердить запись, если будут места.");
       }
     } catch (error) {
-      if (["invalid promo", "promo used"].includes(error?.message)) {
+      if (["invalid promo", "promo used", "promo expired", "promo exhausted"].includes(error?.message)) {
         quote = null;
         showPack();
         message(promoStatus, friendly(error), true);
