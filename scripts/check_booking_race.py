@@ -48,6 +48,7 @@ def wait_for_activity(label, condition):
 sql("""
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin;
 create schema auth;
 create publication supabase_realtime;
 create table auth.users (
