@@ -46,7 +46,7 @@
   document.querySelectorAll("[data-site-path]").forEach(function (element) {
     element.setAttribute(element.tagName === "IMG" ? "src" : "href", root + element.dataset.sitePath);
   });
-  for (const path of ["js/config.js", "js/support-notices.js?v=2", "js/support-widget.js"]) {
+  for (const path of ["js/config.js", "js/support-notices.js?v=2", "js/support-widget.js", "js/ymun.js?v=1"]) {
     const script = document.createElement("script");
     script.async = false;
     script.src = root + path;

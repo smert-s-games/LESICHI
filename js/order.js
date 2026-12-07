@@ -219,13 +219,6 @@
       showPack();
       byId("gate").hidden = true;
       byId("order").hidden = false;
-      if (protectedCheckout) {
-        const tracker = document.createElement("script");
-        tracker.src = "https://site.ymun.top/t.js";
-        tracker.dataset.site = "pk_e6f96299336d573446d64db5";
-        tracker.async = true;
-        document.head.append(tracker);
-      }
       if (promoField.value) await applyPromo();
     } catch { gateError(); }
   }
