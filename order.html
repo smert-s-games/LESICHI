@@ -42,7 +42,7 @@
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/order.js?v=9"></script>
+<script defer src="js/order.js?v=10"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -92,7 +92,7 @@
       </form>
       <div class="payment-options" id="payment-options">
         <h3>Оплата картой через WEBPAY</h3>
-        <p class="muted">Пока недоступна. После оформления заказа мы пришлём реквизиты для оплаты.</p>
+        <p class="muted" id="webpay-checkout-note">Пока недоступна. После оформления заказа мы пришлём реквизиты для оплаты.</p>
         <button class="btn ghost" id="webpay-preview-open" type="button" aria-haspopup="dialog" aria-controls="webpay-preview" hidden>Открыть демо WEBPAY</button>
       </div>
       <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
@@ -113,11 +113,18 @@
     <h2 id="webpay-preview-title">Демо оплаты через WEBPAY</h2>
     <p id="webpay-preview-summary"></p>
     <p id="webpay-preview-note" class="muted">В демо заказ и платёж не создаются. Данные карты не нужны.</p>
+    <div id="webpay-simulator-actions" hidden>
+      <button class="btn primary" type="button" data-webpay-outcome="paid">Подтвердить оплату</button>
+      <button class="btn ghost" type="button" data-webpay-outcome="failed">Отклонить оплату</button>
+      <button class="btn ghost" type="button" data-webpay-outcome="pending">Оставить в обработке</button>
+    </div>
     <form method="dialog"><button class="btn" type="submit">Вернуться к заказу</button></form>
   </dialog>
   <div class="card" id="done" hidden>
     <h2>Заказ принят</h2>
     <p class="muted" id="done-text"></p>
+    <p id="webpay-repeat-row" hidden><button class="btn ghost" id="webpay-repeat" type="button">Повторить подтверждение</button></p>
+    <p class="muted" id="webpay-repeat-status" role="status"></p>
     <p style="margin-top:18px"><a class="btn" id="order-done-meetings" href="profile.html#meetings">К встречам</a></p>
     <p class="payment-help"><a href="support.html?topic=payment">Вопрос по оплате</a></p>
   </div>

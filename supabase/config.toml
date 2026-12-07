@@ -1,2 +1,5 @@
 [functions.community-avatar]
 verify_jwt = false
+
+[functions.webpay-simulator]
+verify_jwt = false

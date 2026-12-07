@@ -18,7 +18,11 @@
   const promoApply = promoForm.querySelector('button[type="submit"]');
   const promoRemove = byId("promo-remove");
   const webpayPreview = byId("webpay-preview-open");
-  const showWebpayPreview = config?.webpayDemo === true
+  const webpayDialog = byId("webpay-preview");
+  const webpayActions = byId("webpay-simulator-actions");
+  const webpayRepeat = byId("webpay-repeat");
+  const webpaySimulator = config?.url?.replace(/\/$/, "") === "https://krgpgsxpkdghlcccvcal.supabase.co";
+  const showWebpayPreview = webpaySimulator || config?.webpayDemo === true
     || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
   const normalize = value => value.trim().toUpperCase();
@@ -28,9 +32,16 @@
   let pending;
   let checking = false;
   let saving = false;
+  let testingOutcome = null;
 
   promoField.value = normalize(params.get("promo") || "");
   webpayPreview.hidden = !showWebpayPreview;
+  webpayActions.hidden = !webpaySimulator;
+  if (webpaySimulator) {
+    webpayPreview.textContent = "Открыть симулятор WEBPAY";
+    byId("webpay-checkout-note").textContent = "Тестовая оплата доступна в симуляторе.";
+    byId("webpay-preview-note").textContent = "Результат сохранится в тестовой базе. Деньги не списываются, данные карты не нужны.";
+  }
 
   function checkoutUrl() {
     const query = new URLSearchParams({ pack: key });
@@ -98,7 +109,7 @@
     if (!(total > 0)) return;
     const label = LesichiPackageLabel(quote?.sessions ?? pack.sessions_count);
     byId("webpay-preview-summary").textContent = label + " · " + decimal.format(total) + " BYN";
-    byId("webpay-preview").showModal();
+    webpayDialog.showModal();
   };
 
   function showPack() {
@@ -209,14 +220,33 @@
     else showPack();
   }
 
-  async function orderRequest() {
+  async function simulateWebpay(accessToken, orderId, outcome) {
+    const response = await fetch(config.url.replace(/\/$/, "") + "/functions/v1/webpay-simulator", {
+      method: "POST",
+      headers: { apikey: config.anonKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, outcome })
+    });
+    if (!response.ok) throw new Error("webpay simulation failed");
+    return response.json();
+  }
+
+  webpayActions.addEventListener("click", event => {
+    const choice = event.target.closest("[data-webpay-outcome]");
+    if (!webpaySimulator || !choice || saving) return;
+    webpayDialog.close();
+    if (!form.reportValidity()) return;
+    testingOutcome = choice.dataset.webpayOutcome;
+    form.requestSubmit();
+  });
+
+  async function orderRequest(outcome) {
     const values = quote ? {
       p_package: key, p_promo: quote.code, p_price: Number(quote.price), p_sessions: quote.sessions,
       p_percent: quote.percent, p_total: Number(quote.total)
     } : {
       p_code: key, p_expected_price: Number(pack.price_byn), p_expected_sessions: pack.sessions_count
     };
-    const signature = JSON.stringify([values, selectedSession]);
+    const signature = JSON.stringify([values, selectedSession, Boolean(outcome)]);
     if (pending?.signature !== signature) pending = {
       signature, id: crypto.randomUUID(), source: window.LesichiSiteAccount?.readOrderSource?.() || null
     };
@@ -226,7 +256,7 @@
       p_session_id: selectedSession, p_promo: quote?.code ?? null, p_percent: quote?.percent ?? null,
       p_total: quote ? Number(quote.total) : null
     };
-    if (pending.source) {
+    if (pending.source || outcome) {
       const result = await db.rpc("create_checkout_order", { ...checkout, p_source: pending.source });
       if (result.error?.code !== "PGRST202") return result;
     }
@@ -239,6 +269,8 @@
 
   form.onsubmit = async event => {
     event.preventDefault();
+    const outcome = testingOutcome;
+    testingOutcome = null;
     if (submit.disabled || !pack) return;
     saving = true;
     updateButtons();
@@ -253,7 +285,7 @@
         telegram: byId("tg").value.trim()
       }).eq("id", user.id);
       if (saved.error) throw saved.error;
-      const result = await orderRequest();
+      const result = await orderRequest(outcome);
       if (result.error?.message === "offer changed") {
         await refreshOffer();
         message(status, pack
@@ -263,6 +295,40 @@
       }
       if (result.error) throw result.error;
       window.LesichiSiteAccount?.clearOrderSource?.(pending?.source);
+
+      if (outcome) {
+        const payment = await simulateWebpay(session.data.session.access_token, result.data, outcome);
+        if (payment.status === "pending") {
+          message(status, "Тестовый заказ создан. Открой симулятор снова, чтобы подтвердить или отклонить оплату.");
+          return;
+        }
+        byId("order").hidden = true;
+        byId("done").hidden = false;
+        byId("done").querySelector("h2").textContent = payment.status === "paid" ? "Тестовая оплата подтверждена" : "Тестовая оплата отклонена";
+        byId("done-text").textContent = payment.status === "paid"
+          ? "Проверь начисленные занятия в тестовом профиле."
+          : "Занятия не начислены. Для новой попытки снова открой оформление заказа.";
+        if (selectedSession) {
+          byId("order-done-meetings").href = "profile.html?session=" + encodeURIComponent(selectedSession) + "#meetings";
+        }
+        byId("webpay-repeat-row").hidden = payment.status !== "paid";
+        webpayRepeat.onclick = async () => {
+          webpayRepeat.disabled = true;
+          try {
+            const currentSession = await db.auth.getSession();
+            if (currentSession.error || !currentSession.data.session) { toLogin(); return; }
+            const repeated = await simulateWebpay(currentSession.data.session.access_token, result.data, "paid");
+            message(byId("webpay-repeat-status"), repeated.duplicate
+              ? "Повтор получен. Баланс остался прежним."
+              : "Сервер подтвердил тестовую оплату.");
+          } catch {
+            message(byId("webpay-repeat-status"), "Не удалось повторить подтверждение.", true);
+          } finally {
+            webpayRepeat.disabled = false;
+          }
+        };
+        return;
+      }
 
       const total = Number(quote?.total ?? pack.price_byn);
       const count = quote?.sessions ?? pack.sessions_count;
@@ -284,7 +350,9 @@
         message(promoStatus, friendly(error), true);
       }
       if (error?.message === "unknown package") pack = null;
-      message(status, friendly(error), true);
+      message(status, error?.message === "webpay simulation failed"
+        ? "Не удалось завершить тестовую оплату. Открой симулятор и повтори запрос."
+        : friendly(error), true);
     } finally {
       saving = false;
       updateButtons();
