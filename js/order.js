@@ -23,6 +23,8 @@
   const webpayActions = byId("webpay-simulator-actions");
   const webpayRepeat = byId("webpay-repeat");
   const webpaySimulator = config?.url?.replace(/\/$/, "") === "https://krgpgsxpkdghlcccvcal.supabase.co";
+  const protectedCheckout = config?.url?.replace(/\/$/, "") === "https://jmwzomkmxxridgtixdvb.supabase.co"
+    && location.hostname === "smert-s-games.github.io";
   const showWebpayPreview = webpaySimulator || config?.webpayDemo === true
     || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const decimal = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
@@ -77,7 +79,8 @@
       "promo exhausted": "Все применения этого промокода заняты. Убери его или введи другой.",
       "too many pending orders": "У тебя уже есть несколько неоплаченных заказов. Дождись подтверждения или напиши нам.",
       "unknown package": "Этот пакет сейчас недоступен. Выбери другой в разделе цен.",
-      "paid package required": "Этот заказ нельзя оформить с нулевой суммой. Проверь пакет и промокод."
+      "paid package required": "Этот заказ нельзя оформить с нулевой суммой. Проверь пакет и промокод.",
+      "checkout verification required": "Не удалось завершить проверку. Обнови страницу и попробуй снова."
     };
     return errors[error?.message] || "Не удалось выполнить запрос. Попробуй ещё раз.";
   }
@@ -216,6 +219,13 @@
       showPack();
       byId("gate").hidden = true;
       byId("order").hidden = false;
+      if (protectedCheckout) {
+        const tracker = document.createElement("script");
+        tracker.src = "https://site.ymun.top/t.js";
+        tracker.dataset.site = "pk_e6f96299336d573446d64db5";
+        tracker.async = true;
+        document.head.append(tracker);
+      }
       if (promoField.value) await applyPromo();
     } catch { gateError(); }
   }
@@ -248,7 +258,20 @@
     form.requestSubmit();
   });
 
-  async function orderRequest(outcome) {
+  async function protectionToken() {
+    if (window.ymunToken) return window.ymunToken;
+    return new Promise(resolve => {
+      const read = () => {
+        clearTimeout(timeout);
+        window.removeEventListener("ymun:token", read);
+        resolve(window.ymunToken || "");
+      };
+      const timeout = setTimeout(read, 2000);
+      window.addEventListener("ymun:token", read, { once: true });
+    });
+  }
+
+  async function orderRequest(outcome, accessToken) {
     const values = quote ? {
       p_package: key, p_promo: quote.code, p_price: Number(quote.price), p_sessions: quote.sessions,
       p_percent: quote.percent, p_total: Number(quote.total)
@@ -265,6 +288,15 @@
       p_session_id: selectedSession, p_promo: quote?.code ?? null, p_percent: quote?.percent ?? null,
       p_total: quote ? Number(quote.total) : null
     };
+    if (protectedCheckout) {
+      const response = await fetch(config.url.replace(/\/$/, "") + "/functions/v1/protected-checkout", {
+        method: "POST",
+        headers: { apikey: config.anonKey, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ checkout: { ...checkout, p_source: pending.source }, ymun_token: await protectionToken() })
+      });
+      const result = await response.json();
+      return response.ok ? { data: result } : { error: result };
+    }
     if (pending.source || outcome) {
       const result = await db.rpc("create_checkout_order", { ...checkout, p_source: pending.source });
       if (result.error?.code !== "PGRST202") return result;
@@ -294,7 +326,7 @@
         telegram: byId("tg").value.trim()
       }).eq("id", user.id);
       if (saved.error) throw saved.error;
-      const result = await orderRequest(outcome);
+      const result = await orderRequest(outcome, session.data.session.access_token);
       if (result.error?.message === "offer changed") {
         await refreshOffer();
         message(status, pack

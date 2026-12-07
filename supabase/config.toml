@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.webpay-simulator]
 verify_jwt = false
+
+[functions.protected-checkout]
+verify_jwt = false
