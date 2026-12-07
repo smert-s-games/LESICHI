@@ -72,7 +72,7 @@
   }
 
   function target(value) {
-    var linkedView = typeof value === "string" && value.match(/^(profile\.html(?:\?[^#]*)?)#(overview|meetings|achievements|friends|settings)$/);
+    var linkedView = typeof value === "string" && value.match(/^(profile\.html(?:\?[^#]*)?)#(overview|meetings|orders|achievements|friends|settings)$/);
     if (!linkedView) return returnTarget(value);
     var destination = returnTarget(linkedView[1]);
     return destination ? destination + "#" + linkedView[2] : "";

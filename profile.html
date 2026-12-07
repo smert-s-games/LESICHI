@@ -8,13 +8,13 @@
 <title>Профиль клуба — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="css/site.css?v=6">
-<link rel="stylesheet" href="css/profile.css?v=11">
+<link rel="stylesheet" href="css/profile.css?v=12">
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/webpay-test-config.js?v=1"></script>
 <script defer src="js/site-account.js?v=3"></script>
-<script defer src="js/account-return.js?v=11"></script>
+<script defer src="js/account-return.js?v=12"></script>
 <script defer src="js/schedule.js?v=3"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
@@ -24,7 +24,9 @@
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/profile-account.js"></script>
 <script defer src="js/profile-photo.js"></script>
-<script defer src="js/profile.js?v=12"></script>
+<script defer src="js/package-label.js"></script>
+<script defer src="js/profile-orders.js?v=1"></script>
+<script defer src="js/profile.js?v=13"></script>
 <script defer src="js/ymun.js?v=1"></script>
 </head>
 <body class="content-page">
@@ -94,6 +96,7 @@
     <nav id="profile-navigation" class="profile-navigation" aria-label="Разделы профиля" hidden>
       <a id="profile-nav-overview" href="#overview" data-profile-view="overview">Обзор</a>
       <a href="#meetings" data-profile-view="meetings" hidden>Встречи</a>
+      <a href="#orders" data-profile-view="orders" hidden>Заказы</a>
       <a href="#achievements" data-profile-view="achievements">Достижения</a>
       <a href="#friends" data-profile-view="friends" hidden>Друзья</a>
       <a href="#settings" data-profile-view="settings" hidden>Настройки</a>
@@ -163,6 +166,19 @@
           <button type="submit" class="btn" value="confirm">Подтвердить запись</button>
         </form>
       </dialog>
+    </section>
+    <section id="orders" class="card profile-orders" data-profile-panel="orders" aria-labelledby="orders-title" hidden>
+      <header class="profile-section-heading">
+        <h2 id="orders-title" tabindex="-1">Мои заказы</h2>
+        <button id="orders-refresh" type="button" class="btn ghost">Обновить статус</button>
+      </header>
+      <p id="orders-pending" class="muted" hidden>Реквизиты для оплаты приходят в Telegram или на почту. После подтверждения оплаты клубом занятия появятся на балансе.</p>
+      <p id="orders-status" class="muted" role="status"></p>
+      <ul id="orders-list"></ul>
+      <div class="profile-actions">
+        <button id="orders-more" type="button" class="btn ghost" hidden>Показать ещё</button>
+        <a href="support.html?topic=payment">Вопрос по оплате</a>
+      </div>
     </section>
     <section id="settings" class="profile-settings" data-profile-panel="settings" aria-label="Настройки профиля" hidden>
       <section id="profile-settings-tools" class="card" aria-labelledby="profile-settings-title">

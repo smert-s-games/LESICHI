@@ -25,7 +25,7 @@
   const params = new URLSearchParams(location.search);
   const nick = params.get("u");
   const adminUser = params.get("admin");
-  const views = ["overview", "meetings", "achievements", "friends", "settings"];
+  const views = ["overview", "meetings", "orders", "achievements", "friends", "settings"];
   const scheduleViewedKey = "lesichi.scheduleViewed";
   let onboarding = params.get("setup") === "1" && !nick && !adminUser;
   const next = onboarding ? LesichiAccountReturn.target(params.get("next")) : "";
@@ -59,6 +59,7 @@
     if (!byId("overview").hidden) showNextStep();
   });
   const account = LesichiProfileAccount.create(db, showNextStep);
+  const orders = LesichiProfileOrders.create(db);
   const forNick = handle => "profile.html?u=" + encodeURIComponent(handle);
   const avatarPath = () => user.id + "/avatar.webp";
 
@@ -100,6 +101,7 @@
     });
     social.showFriends(view === "friends");
     meetings.show(view === "meetings", user?.id, selectedSession);
+    orders.show(view === "orders" ? user?.id : null);
     if (view === "overview") showNextStep();
   }
 
@@ -279,6 +281,7 @@
 
   async function load() {
     const expected = ++loadVersion;
+    orders.show(null);
     imageRequest += 1;
     showImage(null);
     status.textContent = "Загружаем профиль…";
@@ -472,7 +475,7 @@
     if (link.dataset.meetingTab) {
       byId("meetings").querySelector(`button[data-meeting-tab="${link.dataset.meetingTab}"]`).click();
     }
-    const headings = { achievements: "profile-achievements-title", meetings: "meetings-title" };
+    const headings = { achievements: "profile-achievements-title", meetings: "meetings-title", orders: "orders-title" };
     goToView(view, link.closest("#profile-navigation") ? null : headings[view]);
   });
   window.addEventListener("hashchange", () => { if (profile) showView(requestedView()); });
