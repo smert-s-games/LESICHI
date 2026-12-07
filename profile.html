@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
+<script defer src="js/webpay-test-config.js?v=1"></script>
 <script defer src="js/site-account.js?v=3"></script>
 <script defer src="js/account-return.js?v=11"></script>
 <script defer src="js/schedule.js?v=3"></script>
@@ -23,7 +24,7 @@
 <script defer src="js/timezone-select.js"></script>
 <script defer src="js/profile-account.js"></script>
 <script defer src="js/profile-photo.js"></script>
-<script defer src="js/profile.js?v=11"></script>
+<script defer src="js/profile.js?v=12"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -40,6 +41,7 @@
   </div>
 </nav>
 <main id="main" class="container page-main profile-main" tabindex="-1">
+  <p class="card muted" data-webpay-test-banner hidden>Тестовый профиль LESICHI. <a href="order.html?pack=pack4&amp;webpay_test=1">К тестовому заказу</a> · <a href="profile.html">К обычному профилю</a></p>
   <p id="profile-status" class="muted" role="status">Загружаем профиль…</p>
   <a id="profile-login" class="btn" href="login.html?next=profile.html" hidden>Войти в LESICHI</a>
   <button id="profile-retry" type="button" class="btn ghost" hidden>Повторить загрузку</button>

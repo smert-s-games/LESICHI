@@ -38,11 +38,12 @@
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
+<script defer src="js/webpay-test-config.js?v=1"></script>
 <script defer src="js/site-account.js?v=3"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/order.js?v=10"></script>
+<script defer src="js/order.js?v=11"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -62,6 +63,7 @@
   </div>
 </nav>
 <main id="main" tabindex="-1" class="container page-main">
+  <p class="card muted" data-webpay-test-banner hidden>Тестовый WEBPAY · деньги не списываются. <a href="order.html">К обычной оплате</a></p>
   <div class="page-hero">
     <div>
       <h1 class="page-title">Оформление заказа</h1>
@@ -93,6 +95,7 @@
       <div class="payment-options" id="payment-options">
         <h3>Оплата картой через WEBPAY</h3>
         <p class="muted" id="webpay-checkout-note">Пока недоступна. После оформления заказа мы пришлём реквизиты для оплаты.</p>
+        <p><a id="webpay-test-link" href="order.html?pack=pack4&amp;webpay_test=1">Тестовый режим WEBPAY</a></p>
         <button class="btn ghost" id="webpay-preview-open" type="button" aria-haspopup="dialog" aria-controls="webpay-preview" hidden>Открыть демо WEBPAY</button>
       </div>
       <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>

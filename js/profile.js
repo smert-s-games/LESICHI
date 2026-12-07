@@ -3,6 +3,7 @@
 
   const byId = id => document.getElementById(id);
   const config = window.LESICHI_SUPABASE;
+  const webpayTest = window.LesichiWebpayTest;
   const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
   const status = byId("profile-status");
   const retry = byId("profile-retry");
@@ -299,6 +300,10 @@
         login.href = onboarding
           ? "login.html?profile_setup=1" + (next ? "&next=" + encodeURIComponent(next) : "")
           : "login.html?next=" + encodeURIComponent(selectedSession ? LesichiAccountReturn.meeting(selectedSession) : target + view);
+        if (webpayTest) {
+          const destination = selectedSession ? LesichiAccountReturn.meeting(selectedSession) : target + view;
+          login.href = webpayTest.url("login.html?next=" + encodeURIComponent(destination));
+        }
         if (selectedSession) { location.replace(login.href); return; }
         login.hidden = false;
         status.textContent = "Войди, чтобы открыть профиль LESICHI.";

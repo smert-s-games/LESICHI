@@ -1,5 +1,6 @@
 (function () {
   var cfg = window.LESICHI_SUPABASE || {};
+  var webpayTest = window.LesichiWebpayTest;
   var sb = null;
   var params = new URLSearchParams(location.search);
   var callback = new URLSearchParams(location.hash.slice(1));
@@ -37,6 +38,11 @@
     return url.href;
   }
 
+  if (webpayTest) {
+    document.getElementById("tab-reg").hidden = true;
+    document.getElementById("forgot-password").hidden = true;
+  }
+
   function openProfile(newAccount) {
     var destination = next || (selectedSession ? LesichiAccountReturn.meeting(selectedSession) : "");
     if (newAccount || params.get("profile_setup") === "1") {
@@ -46,7 +52,7 @@
       location.replace(onboarding);
       return;
     }
-    location.replace(destination || "profile.html");
+    location.replace(webpayTest?.url(destination || "order.html?pack=pack4") || destination || "profile.html");
   }
 
   function show(el) {

@@ -124,8 +124,10 @@ update lesichi_internal.admin_security_settings set require_mfa = true;
 
 ### Симулятор оплаты в lesichi-staging
 
-Запусти `python scripts/serve_staging.py` из корня ветки с симулятором. Открой
-`http://127.0.0.1:8123/order.html` и войди с тестовым аккаунтом из lesichi-staging.
+На GitHub Pages открой [тестовый заказ](https://smert-s-games.github.io/LESICHI/order.html?pack=pack4&webpay_test=1)
+и войди с аккаунтом lesichi-staging. Ссылка «Тестовый режим WEBPAY» также есть
+на обычной странице заказа. Тестовый режим сохраняется при входе и переходе к
+балансу. Для локального запуска есть `python scripts/serve_staging.py`.
 Кнопка «Открыть симулятор WEBPAY» позволяет подтвердить, отклонить или оставить
 тот же заказ в обработке. После подтверждения можно повторить его и сверить
 остаток в профиле. Данные карты не вводятся, списаний нет.

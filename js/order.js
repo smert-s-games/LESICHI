@@ -8,6 +8,7 @@
   const selectedSession = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sessionParam || "")
     ? sessionParam.toLowerCase() : null;
   const config = window.LESICHI_SUPABASE;
+  const webpayTest = window.LesichiWebpayTest;
   const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
   const form = byId("form");
   const submit = byId("order-submit");
@@ -35,6 +36,13 @@
   let testingOutcome = null;
 
   promoField.value = normalize(params.get("promo") || "");
+  const testLink = byId("webpay-test-link");
+  testLink.hidden = Boolean(webpaySimulator);
+  testLink.href = "order.html?" + new URLSearchParams({ pack: key, webpay_test: "1" });
+  if (webpayTest) {
+    document.querySelector(".page-sub").textContent = "Оформи тестовый заказ и выбери результат в симуляторе.";
+    submit.hidden = true;
+  }
   webpayPreview.hidden = !showWebpayPreview;
   webpayActions.hidden = !webpaySimulator;
   if (webpaySimulator) {
@@ -52,7 +60,8 @@
   }
 
   function toLogin() {
-    location.replace("login.html?next=" + encodeURIComponent(checkoutUrl()));
+    const login = "login.html?next=" + encodeURIComponent(checkoutUrl());
+    location.replace(webpayTest?.url(login) || login);
   }
 
   function message(node, text, error = false) {
@@ -271,7 +280,7 @@
     event.preventDefault();
     const outcome = testingOutcome;
     testingOutcome = null;
-    if (submit.disabled || !pack) return;
+    if (submit.disabled || !pack || (webpayTest && !outcome)) return;
     saving = true;
     updateButtons();
     message(status, "Оформляем заказ…");
@@ -308,9 +317,8 @@
         byId("done-text").textContent = payment.status === "paid"
           ? "Проверь начисленные занятия в тестовом профиле."
           : "Занятия не начислены. Для новой попытки снова открой оформление заказа.";
-        if (selectedSession) {
-          byId("order-done-meetings").href = "profile.html?session=" + encodeURIComponent(selectedSession) + "#meetings";
-        }
+        const meetings = selectedSession ? "profile.html?session=" + encodeURIComponent(selectedSession) + "#meetings" : "profile.html#meetings";
+        byId("order-done-meetings").href = webpayTest?.url(meetings) || meetings;
         byId("webpay-repeat-row").hidden = payment.status !== "paid";
         webpayRepeat.onclick = async () => {
           webpayRepeat.disabled = true;
