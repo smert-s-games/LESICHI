@@ -1,6 +1,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 
 class Page(HTMLParser):
@@ -8,9 +9,18 @@ class Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.references = []
+        self.canonicals = []
+        self.noindex = False
+        self.description = ""
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonicals.append(attrs.get("href"))
+        if tag == "meta" and attrs.get("name") == "robots":
+            self.noindex |= "noindex" in attrs.get("content", "").replace(",", " ").lower().split()
+        if tag == "meta" and attrs.get("name") == "description":
+            self.description = attrs.get("content", "").strip()
         if "id" in attrs:
             self.ids.add(attrs["id"])
         key = {"a": "href", "link": "href", "script": "src", "img": "src"}.get(tag)
@@ -32,7 +42,20 @@ for path in root.glob("*.html"):
     pages[path.name] = page
 
 errors = []
+site_url = "https://smert-s-games.github.io/LESICHI/"
+sitemap = ElementTree.parse(root / "sitemap.xml")
+sitemap_urls = [loc.text for loc in sitemap.findall("{*}url/{*}loc")]
+expected_urls = set()
+descriptions = set()
 for name, page in pages.items():
+    if not page.noindex:
+        canonical = site_url if name == "index.html" else site_url + name
+        expected_urls.add(canonical)
+        if page.canonicals != [canonical]:
+            errors.append(f"{name} must have one self-referencing canonical URL")
+        if not page.description or page.description in descriptions:
+            errors.append(f"{name} must have a unique meta description")
+        descriptions.add(page.description)
     for reference, must_be_local in page.references:
         url = urlsplit(reference)
         if url.scheme or url.netloc:
@@ -45,6 +68,9 @@ for name, page in pages.items():
             errors.append(f"{name} refers to a missing file {target}")
         elif target in pages and url.fragment and unquote(url.fragment) not in pages[target].ids:
             errors.append(f"{name} refers to a missing anchor {reference}")
+
+if len(sitemap_urls) != len(expected_urls) or set(sitemap_urls) != expected_urls:
+    errors.append("sitemap.xml must list each indexable canonical URL exactly once")
 
 for asset, max_kib in {
     "image/site/hero-fox-640.webp": 80,
