@@ -170,13 +170,24 @@
     initials.hidden = Boolean(imageUrl);
   }
 
-  async function loadAvatar(path) {
+  async function loadAvatar(path, accessToken) {
     const expected = ++imageRequest;
     showImage(null);
     if (!path) return;
     try {
-      const { data, error } = await avatars.download(path, {}, { cache: "no-store" });
-      if (expected === imageRequest && !error) showImage(data);
+      const response = await fetch(config.url + "/functions/v1/community-avatar", {
+        method: "POST",
+        headers: {
+          apikey: config.anonKey,
+          Authorization: "Bearer " + accessToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ username: nick, adminUser }),
+        cache: "no-store"
+      });
+      if (!response.ok) return;
+      const blob = await response.blob();
+      if (expected === imageRequest) showImage(blob);
     } catch { /* The initials remain available if the image cannot be loaded. */ }
   }
 
@@ -319,7 +330,7 @@
       status.textContent = "";
       content.hidden = false;
       if (onboarding) byId("profile-editor-title").focus();
-      loadAvatar(profile.avatar);
+      loadAvatar(profile.avatar, session.data.session.access_token);
     } catch (error) {
       if (expected !== loadVersion) return;
       status.textContent = error?.code === "42501" ? "Профиль недоступен." : "Не удалось загрузить профиль.";

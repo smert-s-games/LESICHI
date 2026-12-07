@@ -37,12 +37,18 @@ select pg_temp.check_profile(public.save_community_profile('QA_Club_Profile','Te
 select set_config('storage.operation','object.upload',true);
 select pg_temp.check_profile((select count(*)=1 from storage.objects where bucket_id='community-avatars'),
   'Owner can upsert their avatar');
+select set_config('storage.operation','object.get_authenticated_info',true);
+select pg_temp.check_profile(exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
+  'Owner can read metadata for a private avatar');
 select set_config('request.jwt.claim.sub','64c6e99f-7251-4d15-9b56-000000000002',true);
 select set_config('storage.operation','object.get_authenticated',true);
 select pg_temp.check_profile(public.community_profile('qa_club_profile',null) is null
   and not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%')
   and (select username is null from public.speaker_community_roster('64c6e99f-7251-4d15-9b56-000000000005',0)),
   'Private defaults hide the card, avatar and roster link');
+select set_config('storage.operation','object.get_authenticated_info',true);
+select pg_temp.check_profile(not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
+  'Other participants cannot read private avatar metadata');
 select pg_temp.check_profile((public.community_profile(null,null)->>'is_speaker')::boolean, 'Speaker badge comes from account role');
 do $$
 begin
@@ -66,8 +72,16 @@ select pg_temp.check_profile(public.community_profile('QA_CLUB_PROFILE',null)->>
   and not (public.community_profile('QA_CLUB_PROFILE',null) ?| array['email','telegram','bookings','notes'])
   and (select username = 'qa_club_profile' from public.speaker_community_roster('64c6e99f-7251-4d15-9b56-000000000005',0)),
   'Club view returns display fields and enables roster links');
-select pg_temp.check_profile(exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
-  'Authenticated download is allowed for opened profiles');
+select set_config('storage.operation','object.get_authenticated',true);
+select pg_temp.check_profile(not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
+  'Club viewers cannot read avatar bytes through the Storage CDN');
+select set_config('storage.operation','object.get_authenticated_info',true);
+select pg_temp.check_profile(not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%')
+  and public.community_profile('qa_club_profile',null)->>'avatar' = '64c6e99f-7251-4d15-9b56-000000000001/avatar.webp',
+  'The profile RPC authorizes the avatar path without granting direct CDN access');
+select set_config('storage.operation','object.list',true);
+select pg_temp.check_profile(not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
+  'Viewers cannot list avatar files');
 select set_config('storage.operation','object.sign',true);
 select pg_temp.check_profile(not exists(select 1 from storage.objects where bucket_id='community-avatars' and name like '64c6e99f%'),
   'Viewers cannot create signed links');
