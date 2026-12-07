@@ -11,6 +11,7 @@
 .speaker-directory-header p { margin-top: 5px; max-width: 46ch; color: var(--muted); }
 .speaker-directory-header .btn { flex: none; }
 .speaker-directory-list { display: grid; gap: 14px; }
+.speaker-directory-list--compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 .speaker-directory-status:not(:empty) { margin-top: 12px; }
 .speaker-directory-status:empty { display: none; }
 .speaker-directory-control { margin-top: 14px; }
@@ -112,4 +113,20 @@
   .speaker-portrait { aspect-ratio: 1; }
   .speaker-introduction { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
   .speaker-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.speaker-directory-card--compact {
+  grid-template-columns: clamp(72px, 17vw, 104px) minmax(0, 1fr);
+  gap: 14px;
+  padding: clamp(12px, 2vw, 18px);
+  align-items: center;
+}
+.speaker-directory-card--compact .speaker-portrait { aspect-ratio: 1; }
+.speaker-preview-topic {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: .9rem;
 }

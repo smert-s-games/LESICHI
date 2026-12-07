@@ -8,11 +8,13 @@
   const retry = document.getElementById("speaker-directory-retry");
   const detail = document.getElementById("speaker-directory-detail");
   const id = detail ? new URLSearchParams(location.search).get("id") : null;
+  const compact = Boolean(detail && id === null);
   const featured = list.hasAttribute("data-limit");
   const size = featured ? Number(list.dataset.limit) : 12;
   const media = window.LesichiSpeakerMedia;
   let offset = 0;
   let loading = false;
+  if (compact) list.classList.add("speaker-directory-list--compact");
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -83,26 +85,31 @@
 
   function card(person) {
     const name = person.profile_name || person.name;
-    const article = element("article", "speaker-directory-card");
+    const article = element("article", compact ? "speaker-directory-card speaker-directory-card--compact" : "speaker-directory-card");
     const copy = element("div", "speaker-directory-copy");
-    copy.append(element(id ? "h2" : "h3", "", name));
-    if (person.origin) copy.append(element("p", "speaker-location", person.origin));
-    if (person.bio) copy.append(element("p", "speaker-bio", person.bio));
-    const details = element("dl", "speaker-facts");
-    for (const [label, value] of [["Языки", person.languages], ["Темы", person.topic]]) {
-      if (!value) continue;
-      const row = element("div");
-      row.append(element("dt", "", label), element("dd", "", value));
-      details.append(row);
+    article.append(portrait(person, name), copy);
+    copy.append(element(featured ? "h3" : "h2", "", name));
+    if (compact) {
+      if (person.topic) copy.append(element("p", "speaker-preview-topic", person.topic));
+    } else {
+      if (person.origin) copy.append(element("p", "speaker-location", person.origin));
+      if (person.bio) copy.append(element("p", "speaker-bio", person.bio));
+      const details = element("dl", "speaker-facts");
+      for (const [label, value] of [["Языки", person.languages], ["Темы", person.topic]]) {
+        if (!value) continue;
+        const row = element("div");
+        row.append(element("dt", "", label), element("dd", "", value));
+        details.append(row);
+      }
+      if (details.childElementCount) copy.append(details);
+      article.append(introduction(person, name));
     }
-    if (details.childElementCount) copy.append(details);
     if (!id) {
       const link = element("a", "speaker-directory-link", "Профиль спикера");
       link.href = "speakers.html?id=" + encodeURIComponent(person.id);
       link.setAttribute("aria-label", "Профиль спикера «" + name + "»");
       copy.append(link);
     }
-    article.append(portrait(person, name), copy, introduction(person, name));
     return article;
   }
 
@@ -147,7 +154,9 @@
         return;
       }
       const query = {
-        select: "id,name,profile_name,origin,bio,topic,languages,intro_video,photo_path",
+        select: compact
+          ? "id,name,profile_name,topic,photo_path"
+          : "id,name,profile_name,origin,bio,topic,languages,intro_video,photo_path",
         is_active: "eq.true", order: "created_at.asc,id.asc",
         offset, limit: more ? size + 1 : size
       };
