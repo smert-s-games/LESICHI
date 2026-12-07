@@ -27,7 +27,7 @@
     const fallback = element("span", "speaker-initials", initials);
     fallback.setAttribute("aria-hidden", "true");
     box.append(fallback);
-    const url = media.photo(person);
+    const url = media?.photo(person);
     if (url) {
       const photo = element("img", "speaker-photo");
       photo.src = url;
@@ -45,7 +45,7 @@
 
   function introduction(person, name) {
     const panel = element("div", "speaker-introduction");
-    const source = media.video(person.intro_video);
+    const source = media?.video(person.intro_video);
     if (!source) {
       panel.append(element("p", "muted", "Видео-визитка пока недоступна"));
       return panel;
@@ -136,16 +136,16 @@
 
   async function load() {
     if (loading) return;
-    if (detail && id !== null && !media.isId(id)) {
-      status.textContent = "Профиль спикера недоступен.";
-      detail.hidden = false;
-      return;
-    }
     loading = true;
     if (more) more.disabled = true;
     retry.hidden = true;
-    status.textContent = "Загружаем спикеров…";
+    list.setAttribute("aria-busy", "true");
     try {
+      if (detail && id !== null && !media.isId(id)) {
+        status.textContent = "Профиль спикера недоступен.";
+        detail.hidden = false;
+        return;
+      }
       const query = {
         select: "id,name,profile_name,origin,bio,topic,languages,intro_video,photo_path",
         is_active: "eq.true", order: "created_at.asc,id.asc",
@@ -160,13 +160,14 @@
       if (detail) detail.hidden = !id;
       status.textContent = offset ? "" : id
         ? "Профиль спикера недоступен."
-        : "Карточки появятся, когда клуб добавит спикеров.";
+        : "Список спикеров пока пуст.";
       if (id && batch.length) document.title = (batch[0].profile_name || batch[0].name) + " — LESICHI";
     } catch {
       status.textContent = "Не удалось загрузить спикеров.";
       retry.hidden = false;
     } finally {
       loading = false;
+      list.removeAttribute("aria-busy");
       if (more) more.disabled = false;
     }
   }

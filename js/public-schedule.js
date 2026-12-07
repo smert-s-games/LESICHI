@@ -8,7 +8,7 @@
   const levels = [...level.options].map(option => option.value).filter(Boolean);
   let desiredLevel = new URLSearchParams(location.search).get("level") || "";
   let meetings = [];
-  let phase = "loading";
+  let phase = "idle";
 
   function levelCodes(label) {
     if (/^(все уровни|любой уровень|для всех|без ограничений)$/i.test(label)) return new Set(levels);
@@ -77,19 +77,19 @@
 
   function render() {
     updateFullSchedule();
-    if (phase !== "ready") {
-      const error = phase === "error";
-      const status = element("div", "meeting-message", error
-        ? "Не удалось загрузить расписание." : "Загружаем расписание…");
-      if (error) {
-        const retry = element("button", "btn ghost", "Повторить загрузку");
-        retry.type = "button";
-        retry.onclick = load;
-        status.append(retry);
-      }
+    if (phase === "error") {
+      const status = element("div", "meeting-message", "Не удалось загрузить расписание.");
+      const retry = element("button", "btn ghost", "Повторить загрузку");
+      retry.type = "button";
+      retry.onclick = () => {
+        retry.disabled = true;
+        load();
+      };
+      status.append(retry);
       list.replaceChildren(status);
       return;
     }
+    if (phase !== "ready") return;
     const selected = level.value;
     const visible = meetings.filter(meeting =>
       !selected || meeting.level === selected || meeting.codes.has(selected));
@@ -99,6 +99,7 @@
 
   async function load() {
     phase = "loading";
+    list.setAttribute("aria-busy", "true");
     render();
     try {
       const since = new Date().toISOString();
@@ -131,6 +132,8 @@
       }
     } catch {
       phase = "error";
+    } finally {
+      list.removeAttribute("aria-busy");
     }
     render();
   }

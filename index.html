@@ -147,6 +147,8 @@
 @media(max-width:760px){.why-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.contacts-grid{grid-template-columns:1fr}.contact-card--telegram{grid-column:auto;width:100%}}
 .footer-tag{color:var(--muted);font-size:13px;margin-bottom:12px}
+.footer-merchant{margin:16px auto;max-width:620px;font-size:.9rem}
+.footer-merchant p + p{margin-top:5px}
 .scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--orange),var(--purple));z-index:200;pointer-events:none}
 @media(max-width:900px){.grid-3,.prices{grid-template-columns:1fr}}
 @media(max-width:640px){.promo{grid-template-columns:minmax(0,1fr) min(30vw,150px)}.promo-copy{grid-column:1 / -1}.promo-art{grid-column:2}}
@@ -162,13 +164,13 @@
 <link rel="stylesheet" href="css/masthead.css?v=3">
 <script defer src="js/config.js"></script>
 <script defer src="js/site-account.js?v=3"></script>
-<script defer src="js/public-data.js"></script>
+<script defer src="js/public-data.js?v=1"></script>
 <script defer src="js/schedule.js?v=2"></script>
-<script defer src="js/public-schedule.js?v=7"></script>
+<script defer src="js/public-schedule.js?v=8"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/home.js?v=7"></script>
+<script defer src="js/home.js?v=8"></script>
 <script defer src="js/speaker-media.js"></script>
-<script defer src="js/speakers-directory.js?v=2"></script>
+<script defer src="js/speakers-directory.js?v=3"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/ymun.js?v=1"></script>
@@ -259,7 +261,7 @@
     <a class="btn" href="speakers.html">Посмотреть всех спикеров</a>
   </header>
   <div class="speaker-directory-list" id="speaker-list" data-limit="3"></div>
-  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Загружаем спикеров…</p>
+  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Список спикеров сейчас недоступен. Попробуй обновить страницу.</p>
   <button class="btn ghost speaker-directory-control" id="speaker-directory-retry" type="button" hidden>Повторить загрузку</button>
 </div></section>
 <section id="english-level" aria-labelledby="home-level-title"><div class="container">
@@ -287,7 +289,7 @@
       <a href="level-test.html">Не знаешь свой уровень?</a>
     </div>
     <div class="meeting-list" id="meet-list" data-limit="3" aria-live="polite">
-      <p class="meeting-message">Загружаем расписание…</p>
+      <p class="meeting-message">Расписание сейчас недоступно. Анонсы встреч — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
     </div>
     <p class="schedule-all"><a id="meet-full-schedule" class="btn" href="schedule.html">Полное расписание</a></p>
     <template id="meet-empty">
@@ -302,10 +304,10 @@
 </div></section>
 <section id="pricing"><div class="container">
 <h2 class="section-title">Цены</h2>
-<div class="prices" id="price-list" aria-live="polite">Загружаем тарифы…</div>
+<div class="prices" id="price-list" aria-live="polite">Тарифы сейчас недоступны. Попробуй обновить страницу.</div>
 <div class="promo">
   <div class="promo-copy"><h3>Есть промокод? Поймай скидку!</h3><p>Выбери пакет встреч и примени код к одной покупке.</p></div>
-  <button class="btn" id="promo-open" type="button" aria-haspopup="dialog" aria-controls="promo-dialog">Ввести промокод</button>
+  <button class="btn" id="promo-open" type="button" aria-haspopup="dialog" aria-controls="promo-dialog" disabled>Ввести промокод</button>
   <img class="promo-art" src="image/site/lesich-promo.webp" width="384" height="384" loading="lazy" decoding="async" alt="">
 </div>
 <dialog class="promo-dialog" id="promo-dialog" aria-labelledby="promo-title">
@@ -315,7 +317,7 @@
     <label for="promo-input">Промокод</label>
     <input id="promo-input" name="promo" placeholder="Например, FOX20" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" required autofocus>
     <label for="promo-package">Пакет встреч</label>
-    <select id="promo-package" name="pack" required disabled><option value="">Загружаем пакеты…</option></select>
+    <select id="promo-package" name="pack" required disabled><option value="">Пакеты пока недоступны</option></select>
     <div class="promo-dialog-actions">
       <button class="btn" id="promo-next" type="submit" disabled>Перейти к оплате</button>
       <button class="btn ghost" id="promo-close" type="button">Закрыть</button>
@@ -352,7 +354,7 @@
     </details>
     <details class="faq-item" name="faq">
       <summary class="faq-q">Можно ли отменить запись? <span class="faq-mark" aria-hidden="true"></span></summary>
-      <div class="faq-a">Да, больше чем за два часа до начала. Нажми «Отменить запись» в карточке встречи, и занятие вернётся на баланс.</div>
+      <div class="faq-a">Если до начала встречи больше 12 часов, нажми «Отменить запись» в карточке встречи, и занятие вернётся на баланс. За 12 часов до встречи и позже по вопросу отмены напиши в <a href="support.html?topic=booking">поддержку</a>. Для возврата денег выбери <a href="support.html?topic=payment">тему «Оплата»</a>.</div>
     </details>
     <details class="faq-item" name="faq">
       <summary class="faq-q">Как использовать промокод? <span class="faq-mark" aria-hidden="true"></span></summary>
@@ -408,7 +410,14 @@
       <a href="about.html">О нас</a>
       <a href="profile.html">Профиль</a>
       <a href="policy.html">Политика</a>
+      <a href="policy.html#public-offer">Публичная оферта</a>
     </div>
+<section class="footer-copy footer-merchant" aria-label="Реквизиты исполнителя">
+  <p><strong>Реквизиты исполнителя</strong></p>
+  <p>ФИО ИП, УНП и сведения о государственной регистрации уточняются.</p>
+  <p>Адрес, электронная почта, телефон и режим работы уточняются.</p>
+  <p><a href="support.html">Поддержка LESICHI</a> · <a href="https://t.me/lesichi_club">Telegram</a> · Оплата по реквизитам</p>
+</section>
 <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
 </div></footer>
 <script>

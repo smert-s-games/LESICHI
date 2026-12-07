@@ -1,7 +1,9 @@
 (function () {
   "use strict";
 
-  const cancellationWindow = 2 * 60 * 60 * 1000;
+  const cancellationHours = 12;
+  const cancellationWindow = cancellationHours * 60 * 60 * 1000;
+  const cancellationClosed = "Самостоятельная отмена закрыта за " + cancellationHours + " часов до начала встречи.";
   const labels = { attended: "Посетил", no_show: "Пропуск", cancelled: "Запись отменена", booked: "Встреча прошла" };
 
   function withTimeout(promise, ms = 12000) {
@@ -15,7 +17,7 @@
     const text = error?.message || "";
     if (/duplicate key|already booked/i.test(text)) return "Ты уже записан на эту встречу.";
     if (/no sessions left/i.test(text)) return "На балансе закончились занятия.";
-    if (/too late to cancel/i.test(text)) return "Отмена закрыта за два часа до начала встречи.";
+    if (/too late to cancel/i.test(text)) return cancellationClosed;
     if (/no seats/i.test(text)) return "На эту встречу уже нет свободных мест.";
     if (/already started|session unavailable/i.test(text)) return "Эта встреча больше недоступна для записи.";
     return "Не удалось выполнить действие. Проверь список встреч и попробуй ещё раз.";
@@ -141,7 +143,7 @@
       });
       function showDeadline() {
         cancel.disabled = Date.now() >= deadline;
-        deadlineNote.textContent = cancel.disabled ? "Отмена закрыта."
+        deadlineNote.textContent = cancel.disabled ? cancellationClosed
           : "Отменить можно до " + LesichiSchedule.deadline(new Date(deadline), data.zone) + ".";
       }
       showDeadline();

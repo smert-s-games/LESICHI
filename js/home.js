@@ -6,6 +6,7 @@
   }
   var box = document.getElementById("price-list");
   var promo = document.getElementById("promo-dialog");
+  var promoOpen = document.getElementById("promo-open");
   var promoPacks = document.getElementById("promo-package");
   var promoNext = document.getElementById("promo-next");
   var requestedSession = new URLSearchParams(location.search).get("session");
@@ -15,7 +16,7 @@
     bookingField.value = session;
     bookingField.disabled = false;
   }
-  document.getElementById("promo-open").onclick = function () { promo.showModal(); };
+  promoOpen.onclick = function () { promo.showModal(); };
   document.getElementById("promo-close").onclick = function () { promo.close(); };
   var promoInput = document.getElementById("promo-input");
   promoInput.oninput = function () { promoInput.setCustomValidity(""); };
@@ -33,17 +34,18 @@
     prices.forEach(function (pack) {
       promoPacks.add(new Option(LesichiPackageLabel(pack.sessions_count) + " · " + pack.price_byn + " BYN", pack.code));
     });
-    promoPacks.disabled = promoNext.disabled = !prices.length;
+    promoOpen.disabled = promoPacks.disabled = promoNext.disabled = !prices.length;
   }
 
   async function loadPrices() {
+    box.setAttribute("aria-busy", "true");
     try {
       var prices = await api.read("packages", {
         select: "code,sessions_count,price_byn", is_active: "eq.true", order: "price_byn"
       });
       if (!prices.length) {
-        box.textContent = "Доступных пакетов пока нет.";
-        showPromoPacks([], "Доступных пакетов пока нет");
+        box.textContent = "Доступных тарифов пока нет.";
+        showPromoPacks([], "Доступных тарифов пока нет");
         return;
       }
       showPromoPacks(prices);
@@ -61,9 +63,11 @@
       showPromoPacks([], "Не удалось загрузить пакеты");
       box.innerHTML = '<p>Не удалось загрузить тарифы. <button type="button" class="btn btn-ghost">Повторить</button></p>';
       box.querySelector("button").addEventListener("click", function () {
-        box.textContent = "Загружаем тарифы…";
+        this.disabled = true;
         loadPrices();
       });
+    } finally {
+      box.removeAttribute("aria-busy");
     }
   }
   loadPrices();

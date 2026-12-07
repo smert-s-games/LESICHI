@@ -25,6 +25,16 @@ def as_member(uid, statement):
     return f"set role authenticated; select set_config('request.jwt.claim.sub', '{uid}', false); {statement}"
 
 
+def expect_error(statement, message):
+    try:
+        sql(statement)
+    except RuntimeError as error:
+        if message in str(error):
+            return
+        raise
+    raise RuntimeError(f"Expected database error: {message}")
+
+
 def book(uid):
     return as_member(uid, f"select public.book_session('{MEETING}');")
 
@@ -127,10 +137,38 @@ def check_state(winner, first_credits, second_credits):
 
 check_state(FIRST, 0, 1)
 booking_id = sql(f"select id from public.bookings where session_id = '{MEETING}' and user_id = '{FIRST}';")
-sql(as_member(FIRST, f"select public.cancel_booking('{booking_id}');"))
+cancel = as_member(FIRST, f"select public.cancel_booking('{booking_id}');")
+for hours in (6, 12):
+    expect_error(
+        f"begin; update public.sessions set starts_at = now() + interval '{hours} hours' where id = '{MEETING}'; "
+        + cancel,
+        "too late to cancel",
+    )
+    check_state(FIRST, 0, 1)
+
+first = start_request(
+    "cancel-first",
+    f"begin; update public.sessions set starts_at = now() + interval '12 hours 1 minute' where id = '{MEETING}'; "
+    + cancel + " select pg_sleep(8); commit;",
+)
+second = None
+try:
+    wait_for_activity("cancel-first", "wait_event = 'PgSleep'")
+    second = start_request("cancel-second", cancel)
+    wait_for_activity("cancel-second", "wait_event_type = 'Lock'")
+    _, first_error = first.communicate(timeout=12)
+    _, second_error = second.communicate(timeout=12)
+    if first.returncode or second.returncode == 0 or "not booked" not in second_error:
+        raise RuntimeError(f"Expected one successful cancellation and one already cancelled error. {first_error} {second_error}")
+finally:
+    for process in (first, second):
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.communicate()
+
 sql(book(SECOND))
 check_state(SECOND, 1, 0)
-print("Two concurrent requests: one booking and one debit. Cancellation returned the seat and the credit.")
+print("Concurrent requests: one booking and debit, one cancellation and refund. The 12-hour boundary is enforced.")
 
 ORDER = "30000000-0000-4000-8000-000000000001"
 BILLING_MEETING = "20000000-0000-4000-8000-000000000002"
@@ -154,16 +192,6 @@ def change_payment(previous, status, correction=False, legacy_balance=None):
     balance = "null" if legacy_balance is None else str(legacy_balance)
     return (f"select public.admin_change_payment_status('{ORDER}', '{previous}', '{status}', "
             f"{str(correction).lower()}, 'Test status change', {balance});")
-
-
-def expect_error(statement, message):
-    try:
-        sql(statement)
-    except RuntimeError as error:
-        if message in str(error):
-            return
-        raise
-    raise RuntimeError(f"Expected database error: {message}")
 
 
 def check_balance(expected):
