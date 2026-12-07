@@ -11,6 +11,8 @@
 }
 
 .hero-grid {
+  position: relative;
+  z-index: 1;
   width: var(--masthead-width);
   margin: auto;
   display: grid;
@@ -94,7 +96,7 @@
   position: absolute;
   inset: -12px -28px 0 auto;
   width: clamp(150px, 22vw, 375px);
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   color: #a48bd7;
