@@ -156,14 +156,15 @@
 .speaker-profile-summary > .btn { margin-top: 20px; }
 .speaker-profile-body {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  align-items: start; gap: clamp(16px, 3vw, 26px);
+  gap: clamp(16px, 3vw, 26px);
 }
 .speaker-profile-info { display: grid; gap: 16px; min-width: 0; }
 .speaker-profile-panel { min-width: 0; padding: clamp(18px, 3vw, 28px); }
 .speaker-profile-panel h2 { margin: 0 0 10px; font-size: clamp(1.2rem, 2.5vw, 1.55rem); }
 .speaker-profile-text { max-width: 70ch; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.65; }
+.speaker-profile-video { display: grid; grid-template-rows: auto 1fr; }
 .speaker-profile-video:only-child { width: min(100%, 680px); }
-.speaker-profile-video .speaker-introduction { aspect-ratio: 16 / 9; }
+.speaker-profile-video .speaker-introduction { align-self: center; aspect-ratio: 16 / 9; }
 @media (max-width: 580px) {
   .speaker-profile-hero { grid-template-columns: minmax(0, 1fr); gap: 17px; }
   .speaker-profile-hero .speaker-portrait { width: min(100%, 190px); }
