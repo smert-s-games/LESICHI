@@ -94,6 +94,40 @@ body {
   opacity: .29;
   animation: club-paws-drift 17s ease-in-out infinite alternate;
 }
+/* Keep the recurring lettering in the outer margin, clear of page content. */
+:is(.home-page, .content-page, .admin-page) main::before {
+  content: "Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб\A Speaking club\A Разговорный клуб" / "";
+  position: fixed;
+  inset: 118px 0 0 auto;
+  width: clamp(40px, 11vw, 180px);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre;
+  color: rgb(105 76 163 / 15%);
+  font-size: clamp(1rem, 1.35vw, 1.55rem);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -.045em;
+  mask-image: linear-gradient(90deg, transparent, #000 48%);
+}
+
+.home-page .masthead {
+  background-color: var(--masthead-bg);
+}
+
+.admin-page {
+  isolation: isolate;
+}
+
+@media (max-width: 700px) {
+  :is(.home-page, .content-page, .admin-page) main::before {
+    width: 30px;
+    color: rgb(105 76 163 / 10%);
+  }
+}
+
 @keyframes club-paws-drift {
   from { transform: translateY(26px); }
   to { transform: translateY(-38px); }
