@@ -130,3 +130,41 @@
   color: var(--muted);
   font-size: .9rem;
 }
+.speaker-profile-back { margin-bottom: 14px; }
+.speaker-profile-back a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px;
+  color: var(--purple-deep); font-weight: 750;
+}
+.speaker-public-profile { display: grid; gap: clamp(16px, 3vw, 26px); min-width: 0; }
+.speaker-profile-hero {
+  display: grid; align-items: center; grid-template-columns: clamp(145px, 24vw, 235px) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 48px); padding: clamp(20px, 4vw, 48px);
+  border: 1px solid var(--line); border-radius: 26px;
+  background: linear-gradient(125deg, #eadbfc, #fff2df);
+}
+.speaker-profile-hero .speaker-portrait {
+  aspect-ratio: 1; border-radius: 22px; box-shadow: var(--shadow);
+}
+.speaker-profile-summary { min-width: 0; overflow-wrap: anywhere; }
+.speaker-profile-summary .page-title {
+  margin: 0; color: var(--purple-deep); font-size: clamp(2rem, 5vw, 4rem); line-height: 1.04;
+}
+.speaker-profile-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 20px 0 0; }
+.speaker-profile-facts div { min-width: 0; }
+.speaker-profile-facts dt { color: var(--muted); font-size: .84rem; font-weight: 700; }
+.speaker-profile-facts dd { margin: 3px 0 0; font-weight: 750; white-space: pre-line; }
+.speaker-profile-summary > .btn { margin-top: 20px; }
+.speaker-profile-body {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start; gap: clamp(16px, 3vw, 26px);
+}
+.speaker-profile-info { display: grid; gap: 16px; min-width: 0; }
+.speaker-profile-panel { min-width: 0; padding: clamp(18px, 3vw, 28px); }
+.speaker-profile-panel h2 { margin: 0 0 10px; font-size: clamp(1.2rem, 2.5vw, 1.55rem); }
+.speaker-profile-text { max-width: 70ch; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.65; }
+.speaker-profile-video:only-child { width: min(100%, 680px); }
+.speaker-profile-video .speaker-introduction { aspect-ratio: 16 / 9; }
+@media (max-width: 580px) {
+  .speaker-profile-hero { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .speaker-profile-hero .speaker-portrait { width: min(100%, 190px); }
+}

@@ -8,13 +8,20 @@
   const retry = document.getElementById("speaker-directory-retry");
   const detail = document.getElementById("speaker-directory-detail");
   const id = detail ? new URLSearchParams(location.search).get("id") : null;
-  const compact = Boolean(detail && id === null);
+  const isProfile = id !== null;
+  const compact = Boolean(detail && !isProfile);
   const featured = list.hasAttribute("data-limit");
   const size = featured ? Number(list.dataset.limit) : 12;
   const media = window.LesichiSpeakerMedia;
   let offset = 0;
   let loading = false;
   if (compact) list.classList.add("speaker-directory-list--compact");
+  if (isProfile) {
+    document.getElementById("speaker-directory-intro").hidden = true;
+    document.getElementById("speaker-directory-resources").hidden = true;
+    detail.hidden = false;
+    status.textContent = "Загружаем профиль спикера…";
+  }
 
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -45,9 +52,8 @@
     return box;
   }
 
-  function introduction(person, name) {
+  function introduction(source, name) {
     const panel = element("div", "speaker-introduction");
-    const source = media?.video(person.intro_video);
     if (!source) {
       panel.append(element("p", "muted", "Видео-визитка пока недоступна"));
       return panel;
@@ -102,14 +108,51 @@
         details.append(row);
       }
       if (details.childElementCount) copy.append(details);
-      article.append(introduction(person, name));
+      article.append(introduction(media?.video(person.intro_video), name));
     }
-    if (!id) {
-      const link = element("a", "speaker-directory-link", "Профиль спикера");
-      link.href = "speakers.html?id=" + encodeURIComponent(person.id);
-      link.setAttribute("aria-label", "Профиль спикера «" + name + "»");
-      copy.append(link);
+    const link = element("a", "speaker-directory-link", "Профиль спикера");
+    link.href = "speakers.html?id=" + encodeURIComponent(person.id);
+    link.setAttribute("aria-label", "Профиль спикера «" + name + "»");
+    copy.append(link);
+    return article;
+  }
+
+  function profile(person) {
+    const name = person.profile_name || person.name;
+    const article = element("article", "speaker-public-profile");
+    const hero = element("header", "speaker-profile-hero");
+    const summary = element("div", "speaker-profile-summary");
+    summary.append(element("h1", "page-title", name));
+    const facts = element("dl", "speaker-profile-facts");
+    for (const [label, value] of [["Откуда", person.origin], ["Языки", person.languages]]) {
+      if (!value?.trim()) continue;
+      const row = element("div");
+      row.append(element("dt", "", label), element("dd", "", value));
+      facts.append(row);
     }
+    if (facts.childElementCount) summary.append(facts);
+    const schedule = element("a", "btn primary", "К расписанию встреч");
+    schedule.href = "schedule.html";
+    summary.append(schedule);
+    hero.append(portrait(person, name), summary);
+    article.append(hero);
+
+    const body = element("div", "speaker-profile-body");
+    const info = element("div", "speaker-profile-info");
+    for (const [title, value] of [["О спикере", person.bio], ["Темы встреч", person.topic]]) {
+      if (!value?.trim()) continue;
+      const section = element("section", "card speaker-profile-panel");
+      section.append(element("h2", "", title), element("p", "speaker-profile-text", value));
+      info.append(section);
+    }
+    if (info.childElementCount) body.append(info);
+    const source = media?.video(person.intro_video);
+    if (source) {
+      const video = element("section", "card speaker-profile-panel speaker-profile-video");
+      video.append(element("h2", "", "Видео-визитка"), introduction(source, name));
+      body.append(video);
+    }
+    if (body.childElementCount) article.append(body);
     return article;
   }
 
@@ -148,9 +191,8 @@
     retry.hidden = true;
     list.setAttribute("aria-busy", "true");
     try {
-      if (detail && id !== null && !media.isId(id)) {
+      if (isProfile && !media?.isId(id)) {
         status.textContent = "Профиль спикера недоступен.";
-        detail.hidden = false;
         return;
       }
       const query = {
@@ -163,10 +205,9 @@
       if (id) { query.id = "eq." + id; query.limit = 1; }
       const rows = featured ? await pickFeatured(query) : await LesichiPublicData.read("speakers", query);
       const batch = rows.slice(0, size);
-      list.append(...batch.map(card));
+      list.append(...batch.map(isProfile ? profile : card));
       offset += batch.length;
       if (more) more.hidden = Boolean(id) || rows.length <= size;
-      if (detail) detail.hidden = !id;
       status.textContent = offset ? "" : id
         ? "Профиль спикера недоступен."
         : "Список спикеров пока пуст.";
