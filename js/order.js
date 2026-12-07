@@ -9,10 +9,6 @@
     ? sessionParam.toLowerCase() : null;
   const config = window.LESICHI_SUPABASE;
   const webpayTest = window.LesichiWebpayTest;
-  if (webpayTest) {
-    const orders = byId("order-done-orders");
-    orders.href = webpayTest.url(orders.getAttribute("href"));
-  }
   const db = config?.url && config.anonKey && window.supabase?.createClient(config.url, config.anonKey);
   const form = byId("form");
   const submit = byId("order-submit");
