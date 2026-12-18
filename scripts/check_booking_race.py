@@ -98,6 +98,10 @@ grant select on public.profiles, public.bookings, public.user_packages, public.p
 grant select, update on public.leads to authenticated;
 grant select on public.payments to authenticated;
 grant select, insert, update on public.sessions, public.session_links to authenticated;
+-- Emulate the existing Supabase grants required by the invoker view.
+-- Only published session fields are needed. Do not grant anon access to bookings.
+grant select (id,title,room,speaker_name,speaker_id,starts_at,duration_min,
+              max_participants,status,created_at,level) on public.sessions to anon;
 """)
 
 sql(f"""
