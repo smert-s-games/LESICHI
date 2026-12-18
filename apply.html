@@ -4,7 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url=schedule.html">
+<noscript><meta http-equiv="refresh" content="0;url=schedule.html"></noscript>
+<script>
+  const next = new URL("schedule.html", location.href);
+  const tags = new URLSearchParams(location.search);
+  for (const key of ["utm_source","utm_medium","utm_campaign","utm_content"]) {
+    const value = tags.get(key);
+    if (value && /^[a-z0-9._-]{1,64}$/i.test(value)) next.searchParams.set(key, value);
+  }
+  location.replace(next.href);
+</script>
 <link rel="canonical" href="https://smert-s-games.github.io/LESICHI/schedule.html">
 <title>Расписание встреч — LESICHI</title>
 <link rel="icon" href="image/icons/favicon-48.png" type="image/png">

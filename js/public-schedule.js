@@ -6,7 +6,10 @@
   const template = document.getElementById("meet-empty");
   const fullSchedule = document.getElementById("meet-full-schedule");
   const levels = [...level.options].map(option => option.value).filter(Boolean);
-  let desiredLevel = new URLSearchParams(location.search).get("level") || "";
+  const speaker = document.getElementById("meet-speaker");
+  const params = new URLSearchParams(location.search);
+  const desiredSpeaker = (params.get("speaker") || "").toLowerCase();
+  let desiredLevel = params.get("level") || "";
   let meetings = [];
   let phase = "idle";
 
@@ -20,6 +23,8 @@
       const last = levels.indexOf(range[2].length === 1 ? range[1][0] + range[2] : range[2]);
       levels.slice(Math.min(first, last), Math.max(first, last) + 1).forEach(code => codes.add(code));
     }
+    const minimum = normalized.trim().match(/^([ABC][12])\s*\+$/);
+    if (minimum) levels.slice(levels.indexOf(minimum[1])).forEach(code => codes.add(code));
     return codes;
   }
 
@@ -62,12 +67,16 @@
 
   function emptyState() {
     const state = template.content.cloneNode(true);
-    if (meetings.length && level.value) {
-      state.querySelector("h3").textContent = "Для уровня " + level.value + " пока нет встреч";
+    if (level.value || speaker?.value) {
+      state.querySelector("h3").textContent = speaker?.value
+        ? "У выбранного спикера пока нет встреч" + (level.value ? " для уровня " + level.value : "")
+        : "Для уровня " + level.value + " пока нет встреч";
       const reset = state.querySelector("button");
       reset.hidden = false;
       reset.onclick = () => {
         level.value = desiredLevel = "";
+        if (speaker) speaker.value = "";
+        saveFilters();
         render();
         level.focus();
       };
@@ -92,7 +101,8 @@
     if (phase !== "ready") return;
     const selected = level.value;
     const visible = meetings.filter(meeting =>
-      !selected || meeting.level === selected || meeting.codes.has(selected));
+      (!speaker?.value || meeting.speaker_id === speaker.value) &&
+      (!selected || meeting.level === selected || meeting.codes.has(selected)));
     const limit = Number(list.dataset.limit) || visible.length;
     list.replaceChildren(...(visible.length ? visible.slice(0, limit).map(card) : [emptyState()]));
   }
@@ -108,7 +118,7 @@
       let page;
       do {
         page = await LesichiPublicData.read("sessions_with_seats", {
-          select: "id,title,room,speaker_name,level,starts_at,duration_min,max_participants,seats_left,status",
+          select: "id,title,room,speaker_name,speaker_id,level,starts_at,duration_min,max_participants,seats_left,status",
           status: "in.(open,full)",
           starts_at: "gte." + since,
           order: "starts_at.asc,id.asc",
@@ -125,6 +135,19 @@
       level.replaceChildren(new Option("Все уровни", ""), ...levels.map(code => new Option(code, code)),
         ...[...additional].sort((a, b) => a.localeCompare(b, "ru")).map(label => new Option(label, label)));
       level.value = [...level.options].some(option => option.value === desiredLevel) ? desiredLevel : "";
+      if (speaker) {
+        const people = new Map();
+        for (const row of meetings) {
+          if (row.speaker_id) people.set(row.speaker_id, row.speaker_name || "Спикер уточняется");
+        }
+        if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(desiredSpeaker) && !people.has(desiredSpeaker)) {
+          people.set(desiredSpeaker, "Спикер из профиля");
+        }
+        speaker.replaceChildren(new Option("Все спикеры", ""),
+          ...Array.from(people, ([id, name]) => new Option(name, id)));
+        speaker.value = people.has(desiredSpeaker) ? desiredSpeaker : "";
+        speaker.disabled = !people.size;
+      }
       phase = "ready";
       if (document.getElementById("schedule-matches")) {
         try { localStorage.setItem("lesichi.scheduleViewed", "1"); }
@@ -138,9 +161,24 @@
     render();
   }
 
+  function saveFilters() {
+    if (!speaker || phase !== "ready") return;
+    const url = new URL(location.href);
+    for (const [key, value] of [["level", level.value], ["speaker", speaker.value]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    try { history.replaceState(history.state, "", url); } catch { /* Filtering also works without history. */ }
+  }
+
+  speaker?.addEventListener("change", () => {
+    saveFilters();
+    render();
+  });
   if (levels.includes(desiredLevel)) level.value = desiredLevel;
   level.addEventListener("change", () => {
     desiredLevel = level.value;
+    saveFilters();
     if (phase === "ready") render();
     else updateFullSchedule();
   });

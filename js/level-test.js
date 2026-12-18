@@ -22,6 +22,11 @@
   const play = byId("quiz-play");
   const meme = byId("quiz-meme");
   const memeImage = byId("quiz-meme-image");
+  const readingOnly = byId("quiz-reading-only");
+  const resumeAudio = byId("quiz-resume-audio");
+  const resultNote = byId("quiz-result-note");
+  const fullResultNote = resultNote.textContent;
+  let partial = false;
   const storageKey = "lesichi-level-quiz-v3";
 
   const memes = {
@@ -194,6 +199,7 @@
       return label;
     }));
     player.hidden = !clip;
+    readingOnly.hidden = !clip;
     if (clip) {
       byId("quiz-audio-title").textContent = clips[clip].label;
       audioStatus.textContent = state.heard.includes(clip)
@@ -212,16 +218,17 @@
   function renderReview(errorsOnly) {
     const errorsButton = byId("quiz-errors");
     const allButton = byId("quiz-all");
-    const mistakes = journey.questions.filter(question => state.answers[question.id] !== question.correct).length;
+    const reviewed = partial ? journey.questions.slice(0, sectionSize()) : journey.questions;
+    const mistakes = reviewed.filter(question => state.answers[question.id] !== question.correct).length;
     errorsButton.textContent = "С ошибками (" + mistakes + ")";
-    allButton.textContent = "Все задания (" + journey.questions.length + ")";
+    allButton.textContent = "Все задания (" + reviewed.length + ")";
     for (const [button, selected] of [[errorsButton, errorsOnly], [allButton, !errorsOnly]]) {
       button.classList.toggle("on", selected);
       button.setAttribute("aria-pressed", String(selected));
     }
     byId("quiz-review-note").textContent = errorsOnly && !mistakes ? "Все ответы верные." : "";
     const included = new Set();
-    byId("quiz-review-list").replaceChildren(...journey.questions.flatMap((question, index) => {
+    byId("quiz-review-list").replaceChildren(...reviewed.flatMap((question, index) => {
       const selected = state.answers[question.id];
       const correct = selected === question.correct;
       if (errorsOnly && correct) return [];
@@ -269,14 +276,26 @@
     }));
   }
 
-  function showResult(focus) {
+  function showResult(focus, reading = false) {
     stopAudio();
-    const { band, correct, breakdown } = journey.result;
+    partial = reading;
+    const written = journey.questions.slice(0, sectionSize());
+    const { band, correct, breakdown } = partial ? {
+      band: { label: "Чтение и язык", summary: "Частичный результат без оценки аудирования." },
+      correct: written.filter(question => state.answers[question.id] === question.correct).length,
+      breakdown: []
+    } : journey.result;
+    resultNote.textContent = partial
+      ? "Для рекомендации уровня группы нужно пройти аудирование. Твои ответы сохранятся."
+      : fullResultNote;
+    resumeAudio.hidden = !partial;
+    byId("quiz-profile-level").hidden = partial;
     byId("quiz-band").textContent = band.label;
     const level = band.label.match(/^[ABC][12]/)?.[0];
+    byId("quiz-schedule").href = "schedule.html" + (level ? "?level=" + level : "") + "#schedule-matches";
     byId("quiz-profile-level").href = "profile.html" + (level ? "?level=" + level : "") + "#settings";
     byId("quiz-result-summary").textContent = band.summary;
-    byId("quiz-total").textContent = correct + " из " + journey.questions.length + " правильных ответов";
+    byId("quiz-total").textContent = correct + " из " + (partial ? written.length : journey.questions.length) + " правильных ответов";
     byId("quiz-breakdown").replaceChildren(...breakdown.map(section => {
       const block = document.createElement("div");
       block.className = "quiz-skill";
@@ -291,6 +310,10 @@
     show(result, focus ? byId("quiz-result-title") : null);
   }
 
+  readingOnly.addEventListener("click", () => {
+    if (journey.questions[state.index]?.clip) showResult(true, true);
+  });
+  resumeAudio.addEventListener("click", () => showQuestion(state.index));
   start.disabled = false;
   start.addEventListener("click", () => showQuestion(state.index));
   byId("quiz-exit").addEventListener("click", () => showIntro(true));

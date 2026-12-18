@@ -164,14 +164,14 @@
 </style>
 <link rel="stylesheet" href="css/masthead.css?v=6">
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js?v=3"></script>
+<script defer src="js/site-account.js?v=4"></script>
 <script defer src="js/public-data.js?v=1"></script>
 <script defer src="js/schedule.js?v=2"></script>
-<script defer src="js/public-schedule.js?v=8"></script>
+<script defer src="js/public-schedule.js?v=9"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/home.js?v=8"></script>
+<script defer src="js/home.js?v=9"></script>
 <script defer src="js/speaker-media.js"></script>
-<script defer src="js/speakers-directory.js?v=5"></script>
+<script defer src="js/speakers-directory.js?v=6"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/ymun.js?v=1"></script>
@@ -277,11 +277,11 @@
 </div></section>
 <section id="speakers" aria-labelledby="speakers-title"><div class="container">
   <header class="speaker-directory-header">
-    <div><h2 id="speakers-title">Спикеры</h2><p>Посмотри, как говорят ведущие, и выбери, с кем хочется встретиться.</p></div>
+    <div><h2 id="speakers-title">Спикеры</h2><p>Познакомься с ведущими и выбери тему разговора.</p></div>
     <a class="btn" href="speakers.html">Посмотреть всех спикеров</a>
   </header>
   <div class="speaker-directory-list" id="speaker-list" data-limit="3"></div>
-  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Список спикеров сейчас недоступен. Попробуй обновить страницу.</p>
+  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Загружаем спикеров…</p>
   <button class="btn ghost speaker-directory-control" id="speaker-directory-retry" type="button" hidden>Повторить загрузку</button>
 </div></section>
 <section id="english-level" aria-labelledby="home-level-title"><div class="container">
@@ -309,14 +309,14 @@
       <a href="level-test.html">Не знаешь свой уровень?</a>
     </div>
     <div class="meeting-list" id="meet-list" data-limit="3" aria-live="polite">
-      <p class="meeting-message">Расписание сейчас недоступно. Анонсы встреч — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
+      <p class="meeting-message">Проверяем расписание…</p>
     </div>
     <p class="schedule-all"><a id="meet-full-schedule" class="btn" href="schedule.html">Полное расписание</a></p>
     <template id="meet-empty">
       <div class="meeting-empty">
         <img src="image/site/lesich-sweeps.webp" width="336" height="416" decoding="async" loading="lazy" alt="Лесич подметает пол метлой">
         <h3>Ближайших встреч пока нет</h3>
-        <p>Анонсы созвонов — в <a href="#contacts">Telegram</a>.</p>
+        <p>Анонсы созвонов — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
         <button class="btn ghost" type="button" hidden>Показать все уровни</button>
       </div>
     </template>
@@ -325,7 +325,8 @@
 <section id="pricing"><div class="container">
 <h2 class="section-title">Стоимость разговорных встреч</h2>
 <p class="section-sub">Цены в BYN. Можно выбрать одну встречу или пакет на 4 или 8 встреч.</p>
-<div class="prices" id="price-list" aria-live="polite">Тарифы сейчас недоступны. Попробуй обновить страницу.</div>
+<p class="muted" id="dates-note" role="status"></p>
+<div class="prices" id="price-list" aria-live="polite">Загружаем цены…</div>
 <div class="promo">
   <div class="promo-copy"><h3>Есть промокод? Поймай скидку!</h3><p>Выбери пакет встреч и примени код к одной покупке.</p></div>
   <button class="btn" id="promo-open" type="button" aria-haspopup="dialog" aria-controls="promo-dialog" disabled>Ввести промокод</button>
@@ -383,7 +384,7 @@
     </details>
     <details class="faq-item" name="faq">
       <summary class="faq-q">Где узнать о новых встречах? <span class="faq-mark" aria-hidden="true"></span></summary>
-      <div class="faq-a">Ближайшие даты появятся в расписании, а анонсы мы публикуем в <a href="#contacts">Telegram</a>.</div>
+      <div class="faq-a">Ближайшие даты появятся в расписании, а анонсы мы публикуем в <a href="https://t.me/lesichi_club">Telegram</a>.</div>
     </details>
   </div>
 </div></section>

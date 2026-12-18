@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="css/public-schedule.css">
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js?v=3"></script>
+<script defer src="js/site-account.js?v=4"></script>
 <script defer src="js/public-data.js?v=1"></script>
 <script defer src="js/schedule.js?v=2"></script>
-<script defer src="js/public-schedule.js?v=8"></script>
+<script defer src="js/public-schedule.js?v=9"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/ymun.js?v=1"></script>
@@ -67,17 +67,21 @@
         <label for="meet-level">Уровень группы</label>
         <select id="meet-level"><option value="">Все уровни</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
       </div>
+      <div class="meeting-level-filter">
+        <label for="meet-speaker">Спикер</label>
+        <select id="meet-speaker" disabled><option value="">Все спикеры</option></select>
+      </div>
       <a href="level-test.html">Не знаешь свой уровень?</a>
     </div>
     <div class="meeting-list" id="meet-list" aria-live="polite">
-      <p class="meeting-message">Расписание сейчас недоступно. Анонсы встреч — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
+      <p class="meeting-message">Загружаем расписание… Анонсы встреч — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
     </div>
     <template id="meet-empty">
       <div class="meeting-empty">
         <img src="image/site/lesich-sweeps.webp" width="336" height="416" decoding="async" loading="lazy" alt="Лесич подметает пол метлой">
         <h3>Ближайших встреч пока нет</h3>
-        <p>Анонсы созвонов — в <a href="./#contacts">Telegram</a>.</p>
-        <button class="btn ghost" type="button" hidden>Показать все уровни</button>
+        <p>Анонсы созвонов — в <a href="https://t.me/lesichi_club">Telegram</a>.</p>
+        <button class="btn ghost" type="button" hidden>Сбросить фильтры</button>
       </div>
     </template>
   </section>
@@ -101,6 +105,7 @@
       <a href="about.html">О нас</a>
       <a href="profile.html">Профиль</a>
       <a href="policy.html">Политика</a>
+      <a href="policy.html#public-offer">Публичная оферта</a>
     </div>
     <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
   </div>

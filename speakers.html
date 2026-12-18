@@ -23,10 +23,10 @@
 <link rel="stylesheet" href="css/speaker-directory.css?v=5">
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js?v=3"></script>
+<script defer src="js/site-account.js?v=4"></script>
 <script defer src="js/public-data.js?v=1"></script>
 <script defer src="js/speaker-media.js"></script>
-<script defer src="js/speakers-directory.js?v=5"></script>
+<script defer src="js/speakers-directory.js?v=6"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/ymun.js?v=1"></script>
@@ -50,14 +50,14 @@
 </nav>
 <main id="main" tabindex="-1" class="container page-main">
   <header class="page-hero speaker-directory-intro" id="speaker-directory-intro">
-    <div><h1 class="page-title">Иностранные спикеры LESICHI</h1><p class="page-sub">Выбери спикера по теме. Биография, языки и видео-визитка доступны в профиле.</p></div>
+    <div><h1 class="page-title">Иностранные спикеры LESICHI</h1><p class="page-sub">Познакомься с ведущими и посмотри их ближайшие встречи.</p></div>
     <img class="page-hero-art" width="251" height="350" src="image/stickers/lesik-listen.webp" decoding="async" alt="">
   </header>
   <nav id="speaker-directory-detail" class="speaker-profile-back" aria-label="Навигация по спикерам" hidden>
     <a href="speakers.html"><span aria-hidden="true">←</span> Все спикеры</a>
   </nav>
   <div class="speaker-directory-list" id="speaker-list"></div>
-  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Список спикеров сейчас недоступен. Попробуй обновить страницу.</p>
+  <p class="speaker-directory-status muted" id="speaker-directory-status" role="status">Загружаем спикеров…</p>
   <button class="btn ghost speaker-directory-control" id="speaker-directory-retry" type="button" hidden>Повторить загрузку</button>
   <button class="btn ghost speaker-directory-control" id="speaker-directory-more" type="button" hidden>Показать ещё спикеров</button>
   <p id="speaker-directory-resources"><a href="schedule.html">Выбрать встречу со спикером</a> · <a href="blog.html">Как подготовиться к разговору</a></p>
@@ -76,6 +76,7 @@
       <a href="about.html">О нас</a>
       <a href="profile.html">Профиль</a>
       <a href="policy.html">Политика</a>
+      <a href="policy.html#public-offer">Публичная оферта</a>
     </div>
     <div class="footer-copy">© 2026 Lesichi Speaking Club</div>
   </div>

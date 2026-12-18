@@ -54,10 +54,6 @@
 
   function introduction(source, name) {
     const panel = element("div", "speaker-introduction");
-    if (!source) {
-      panel.append(element("p", "muted", "Видео-визитка пока недоступна"));
-      return panel;
-    }
     const button = element("button", "speaker-video-play");
     button.type = "button";
     button.setAttribute("aria-label", "Смотреть видео-визитку «" + name + "»");
@@ -108,7 +104,8 @@
         details.append(row);
       }
       if (details.childElementCount) copy.append(details);
-      article.append(introduction(media?.video(person.intro_video), name));
+      const source = media?.video(person.intro_video);
+      if (source) article.append(introduction(source, name));
     }
     const link = element("a", "speaker-directory-link", "Профиль спикера");
     link.href = "speakers.html?id=" + encodeURIComponent(person.id);
@@ -132,7 +129,7 @@
     }
     if (facts.childElementCount) summary.append(facts);
     const schedule = element("a", "btn primary", "К расписанию встреч");
-    schedule.href = "schedule.html";
+    schedule.href = "schedule.html?speaker=" + encodeURIComponent(person.id) + "#schedule-matches";
     summary.append(schedule);
     hero.append(portrait(person, name), summary);
     article.append(hero);
@@ -204,7 +201,8 @@
       };
       if (id) { query.id = "eq." + id; query.limit = 1; }
       const rows = featured ? await pickFeatured(query) : await LesichiPublicData.read("speakers", query);
-      const batch = rows.slice(0, size);
+      const batch = rows.slice(0, size).map(person =>
+        /^\s*\d+\s*$/.test(person.topic || "") ? { ...person, topic: "" } : person);
       list.append(...batch.map(isProfile ? profile : card));
       offset += batch.length;
       if (more) more.hidden = Boolean(id) || rows.length <= size;

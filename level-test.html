@@ -22,13 +22,13 @@
 <link rel="stylesheet" href="css/support-notice.css?v=3">
 <link rel="stylesheet" href="css/level-test.css?v=4">
 <script defer src="js/config.js"></script>
-<script defer src="js/site-account.js?v=3"></script>
+<script defer src="js/site-account.js?v=4"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/level-test-content.js?v=2"></script>
 <script defer src="js/level-test-bank.js"></script>
 <script defer src="js/level-test-routing.js"></script>
-<script defer src="js/level-test.js?v=7"></script>
+<script defer src="js/level-test.js?v=8"></script>
 <script defer src="js/ymun.js?v=1"></script>
 </head>
 <body class="content-page quiz-page">
@@ -87,6 +87,7 @@
         <progress id="quiz-audio-progress" value="0" max="1" aria-label="Воспроизведение аудио"></progress>
         <audio id="quiz-audio" preload="none"></audio>
       </div>
+      <button id="quiz-reading-only" type="button" class="quiz-text-button" hidden>Без звука · посмотреть результат по чтению и языку</button>
       <form id="quiz-form" class="quiz-form">
         <fieldset id="quiz-options">
           <legend>Выбери один ответ</legend>
@@ -123,10 +124,11 @@
     </div>
     <p class="quiz-score" id="quiz-total"></p>
     <div id="quiz-breakdown" class="quiz-breakdown"></div>
-    <p class="muted quiz-result-note">Для подбора группы берём более низкий из двух уровней. Оценка предварительная.</p>
+    <p id="quiz-result-note" class="muted quiz-result-note">Для подбора группы берём более низкий из двух уровней. Оценка предварительная.</p>
     <div class="quiz-result-actions">
-      <a class="btn quiz-primary" href="schedule.html">Посмотреть расписание</a>
+      <a id="quiz-schedule" class="btn quiz-primary" href="schedule.html">Посмотреть расписание</a>
       <a class="quiz-text-button" id="quiz-profile-level" href="profile.html#settings">Указать уровень в профиле</a>
+      <button id="quiz-resume-audio" type="button" class="quiz-text-button" hidden>Вернуться к аудированию</button>
       <button id="quiz-again" class="quiz-text-button" type="button">Пройти ещё раз</button>
     </div>
     <section id="quiz-review" class="quiz-review" aria-labelledby="quiz-review-title">
@@ -154,6 +156,7 @@
       <a href="about.html">О нас</a>
       <a href="profile.html">Профиль</a>
       <a href="policy.html">Политика</a>
+      <a href="policy.html#public-offer">Публичная оферта</a>
     </div>
   </div>
 </footer>

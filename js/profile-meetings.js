@@ -29,6 +29,10 @@
     const status = byId("meetings-status");
     const selection = byId("meetings-selection");
     const retry = byId("meetings-retry");
+    const payments = document.createElement("div");
+    payments.className = "meeting-note";
+    payments.hidden = true;
+    retry.before(payments);
     const dialog = byId("booking-dialog");
     const historyList = byId("meetings-history");
     const historyDetails = historyList.parentElement;
@@ -139,7 +143,7 @@
       const deadlineNote = paragraph("");
       const cancel = button("Отменить запись", () => {
         if (Date.now() >= deadline) { showDeadline(); return; }
-        submit("cancel", booking.id, cancel);
+        confirm(meeting, cancel, { id: booking.id, deadline });
       });
       function showDeadline() {
         cancel.disabled = Date.now() >= deadline;
@@ -156,7 +160,35 @@
       return row.item;
     }
 
+    function renderPayments() {
+      payments.replaceChildren();
+      payments.hidden = data.orders?.length === 0;
+      if (payments.hidden) return;
+      if (!data.orders) {
+        payments.append(paragraph("Статус оплаты не загрузился. Обнови список перед повторным заказом."));
+      } else {
+        const title = document.createElement("strong");
+        title.textContent = "Ждём подтверждения оплаты";
+        payments.append(title);
+        const amounts = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
+        for (const order of data.orders) {
+          const number = order.id.slice(0, 8).toUpperCase();
+          const count = order.sessions_count ? " · Занятий: " + order.sessions_count : "";
+          const item = paragraph("№ " + number + " · " + amounts.format(order.amount_byn) + " BYN" + count);
+          const session = data.available.find(meeting => meeting.id === order.requested_session_id);
+          if (session) item.append(" · " + session.title);
+          payments.append(item);
+        }
+        payments.append(paragraph("После начисления занятий подтверди запись отдельно. Оплата не резервирует место."));
+      }
+      const help = document.createElement("a");
+      help.href = "support.html?topic=payment";
+      help.textContent = "Помощь с оплатой";
+      payments.append(help);
+    }
+
     function render() {
+      renderPayments();
       byId("meetings-balance").textContent = String(data.left);
       byId("meetings-no-credit").hidden = data.left > 0;
       const chosen = data.available.some(meeting => meeting.id === data.choice);
@@ -206,11 +238,12 @@
       const now = new Date();
       const timestamp = now.toISOString();
       loading = true;
-      retry.hidden = true;
+      retry.hidden = false;
+      retry.disabled = true;
       section.setAttribute("aria-busy", "true");
       if (!mutating) note("Загружаем встречи…");
       try {
-        const [profile, left, sessions, bookings, room, order] = await Promise.all([
+        const [profile, left, sessions, bookings, room, order, unpaid] = await Promise.all([
           withTimeout(db.from("profiles").select("timezone").eq("id", uid).maybeSingle()),
           balance(uid, timestamp),
           withTimeout(db.from("sessions_with_seats")
@@ -222,7 +255,10 @@
           withTimeout(db.from("payments").select("requested_session_id,status").eq("user_id", uid)
             .not("requested_session_id", "is", null).in("status", ["pending", "paid"])
             .order("created_at", { ascending: false }).order("id", { ascending: false })
-            .limit(1).maybeSingle(), 5000).catch(() => null)
+            .limit(1).maybeSingle(), 5000).catch(() => null),
+          withTimeout(db.from("payments").select("id,amount_byn,sessions_count,requested_session_id")
+            .eq("user_id", uid).eq("status", "pending")
+            .order("created_at", { ascending: false }).order("id", { ascending: false }), 5000).catch(() => null)
         ]);
         if (version !== loadVersion) return false;
         if (profile.error || sessions.error || bookings.error) throw profile.error || sessions.error || bookings.error;
@@ -237,7 +273,9 @@
         const choice = selectedId || (alreadyBooked ? null : remembered);
         data = {
           zone: profile.data?.timezone, left, upcoming, past: entries.filter(row => !isUpcoming(row)),
-          choice, waitingForPayment: Boolean(choice && choice === remembered && order.data.status === "pending"),
+          orders: unpaid?.data, choice,
+          waitingForPayment: Boolean(choice && (unpaid?.data?.some(row => row.requested_session_id === choice)
+            ?? (choice === remembered && order?.data?.status === "pending"))),
           available: [...slots.filter(s => s.id === choice), ...slots.filter(s => s.id !== choice)],
           links: new Map((room.data || []).map(row => [row.session_id, row.zoom_url])), roomError: room.error
         };
@@ -249,22 +287,26 @@
       } catch {
         if (version === loadVersion) {
           note("Не удалось загрузить встречи.", true);
-          retry.hidden = false;
         }
         return false;
       } finally {
         if (version === loadVersion) {
           loading = false;
+          retry.disabled = false;
           section.removeAttribute("aria-busy");
         }
       }
     }
 
-    function confirm(meeting, control) {
+    function confirm(meeting, control, cancellation) {
       if (loading || mutating || dialog.open || !active) return;
-      pending = { id: meeting.id, control };
+      pending = { id: cancellation?.id ?? meeting.id, control, cancellation };
+      byId("booking-title").textContent = cancellation ? "Отменить запись?" : "Подтвердить запись";
+      dialog.querySelector('[value="confirm"]').textContent = cancellation ? "Отменить запись" : "Подтвердить запись";
       byId("booking-description").textContent = meeting.title + " · " + LesichiSchedule.details(meeting, data.zone);
-      byId("booking-cost").textContent = "Спишется одно занятие. Сейчас на балансе: " + data.left + ".";
+      byId("booking-cost").textContent = cancellation
+        ? "Занятие вернётся на баланс. Освободившееся место сможет занять другой участник."
+        : "Спишется одно занятие. Сейчас на балансе: " + data.left + ".";
       dialog.returnValue = "";
       dialog.showModal();
     }
@@ -296,11 +338,22 @@
     }
 
     section.querySelectorAll("[data-meeting-tab]").forEach(tab => { tab.onclick = () => pane(tab.dataset.meetingTab); });
-    retry.onclick = () => load();
+    function refresh() {
+      if (active && !loading && !mutating && !dialog.open && !document.hidden) load();
+    }
+    retry.onclick = refresh;
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
     dialog.addEventListener("close", () => {
       const action = pending;
       pending = null;
-      if (dialog.returnValue === "confirm" && action) submit("book", action.id, action.control);
+      if (dialog.returnValue !== "confirm" || !action || !active) return;
+      if (action.cancellation && Date.now() >= action.cancellation.deadline) {
+        action.control.disabled = true;
+        note(cancellationClosed, true);
+        return;
+      }
+      submit(action.cancellation ? "cancel" : "book", action.id, action.control);
     });
     return {
       show(visible, uid, session) {
@@ -313,6 +366,8 @@
         if (active && account === uid) return;
         active = true;
         if (account !== uid) {
+          payments.replaceChildren();
+          payments.hidden = true;
           account = uid;
           selectedId = session;
           prompted = false;

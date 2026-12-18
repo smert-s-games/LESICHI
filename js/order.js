@@ -38,9 +38,6 @@
   let testingOutcome = null;
 
   promoField.value = normalize(params.get("promo") || "");
-  const testLink = byId("webpay-test-link");
-  testLink.hidden = Boolean(webpaySimulator);
-  testLink.href = "order.html?" + new URLSearchParams({ pack: key, webpay_test: "1" });
   if (webpayTest) {
     document.querySelector(".page-sub").textContent = "Оформи тестовый заказ и выбери результат в симуляторе.";
     submit.hidden = true;
@@ -48,6 +45,7 @@
   webpayPreview.hidden = !showWebpayPreview;
   webpayActions.hidden = !webpaySimulator;
   if (webpaySimulator) {
+    byId("payment-heading").textContent = "Тестовый режим WEBPAY";
     webpayPreview.textContent = "Открыть симулятор WEBPAY";
     byId("webpay-checkout-note").textContent = "Тестовая оплата доступна в симуляторе.";
     byId("webpay-preview-note").textContent = "Результат сохранится в тестовой базе. Деньги не списываются, данные карты не нужны.";
@@ -102,6 +100,43 @@
   function getPack() {
     return db.from("packages").select("code,sessions_count,price_byn")
       .eq("code", key).eq("is_active", true).maybeSingle();
+  }
+
+  async function showMeeting() {
+    const detail = byId("meeting-detail");
+    const warning = text => {
+      detail.dataset.warning = "true";
+      detail.textContent = text;
+    };
+    try {
+      const request = db.from("sessions_with_seats")
+        .select("title,starts_at,speaker_name,level,seats_left,status")
+        .gte("starts_at", new Date().toISOString());
+      const query = selectedSession
+        ? request.eq("id", selectedSession).in("status", ["open", "full"])
+        : request.eq("status", "open").gt("seats_left", 0).order("starts_at").limit(1);
+      const { data: meeting, error } = await query.abortSignal(AbortSignal.timeout(6000)).maybeSingle();
+      if (error) throw error;
+      if (!meeting) {
+        warning(selectedSession
+          ? "Выбранная встреча уже недоступна. Проверь другие даты перед покупкой."
+          : "Сейчас нет встреч со свободными местами. Дата следующей встречи пока не выбрана.");
+        return;
+      }
+      const date = new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Minsk"
+      }).format(new Date(meeting.starts_at));
+      const label = selectedSession ? "Твой выбор" : "Ближайшая встреча со свободными местами";
+      detail.textContent = [
+        label + " — " + meeting.title, date + " по Минску",
+        meeting.speaker_name || "Спикер уточняется", meeting.level
+      ].filter(Boolean).join(" · ");
+      if (meeting.status !== "open" || !(meeting.seats_left > 0)) {
+        warning(detail.textContent + ". Свободных мест нет. Выбери другую встречу.");
+      }
+    } catch {
+      warning("Не удалось проверить свободные места. Посмотри расписание перед покупкой.");
+    }
   }
 
   function updateButtons() {
@@ -216,6 +251,7 @@
       byId("email").value = profile.data?.email || user.email || "";
       byId("email").readOnly = true;
       byId("tg").value = profile.data?.telegram || "";
+      await showMeeting();
       showPack();
       byId("gate").hidden = true;
       byId("order").hidden = false;
@@ -367,7 +403,9 @@
       const count = quote?.sessions ?? pack.sessions_count;
       byId("order").hidden = true;
       byId("done").hidden = false;
-      byId("done-text").textContent = "Заказ оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
+      const orderNumber = typeof result.data === "string" && /^[0-9a-f]{8}-/i.test(result.data)
+        ? " №" + result.data.slice(0, 8).toUpperCase() : "";
+      byId("done-text").textContent = "Заказ" + orderNumber + " оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
         "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту." +
         " Занятия появятся в профиле после подтверждения оплаты.";
       if (selectedSession) {

@@ -18,7 +18,9 @@
     try {
       const saved = JSON.parse(localStorage.getItem(orderSourceKey));
       const age = Date.now() - saved?.time;
-      return sourcePattern.test(saved?.source || "") && age >= 0 && age < sourceLifetime ? saved.source : null;
+      if (sourcePattern.test(saved?.source || "") && age >= 0 && age < sourceLifetime) return saved.source;
+      if (saved !== null) localStorage.removeItem(orderSourceKey);
+      return null;
     } catch { return null; }
   }
 
@@ -29,7 +31,7 @@
   }
 
   const currentSource = (new URLSearchParams(location.search).get("utm_source") || "").trim().toLowerCase();
-  if (sourcePattern.test(currentSource) && !readOrderSource()) {
+  if (!readOrderSource() && sourcePattern.test(currentSource)) {
     try { localStorage.setItem(orderSourceKey, JSON.stringify({source: currentSource, time: Date.now()})); }
     catch { /* Attribution is optional for checkout. */ }
   }

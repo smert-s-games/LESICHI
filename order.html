@@ -13,6 +13,9 @@
 <style>
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 16px; align-items: start; }
 .summary h2 { margin-top: 6px; }
+.meeting-summary { margin-top: 14px; padding: 12px; border-left: 4px solid var(--purple-deep); background: var(--purple-pale); overflow-wrap: anywhere; }
+.meeting-summary p { margin: 4px 0; }
+.meeting-summary [data-warning] { color: #8c241a; font-weight: 700; }
 .price { color: var(--text); font-size: 2.5rem; font-weight: 900; line-height: 1.2; margin-block: 10px; }
 .price span { font-size: 1rem; }
 .promo-breakdown { display: grid; gap: 5px; margin-block: 10px 12px; }
@@ -39,12 +42,12 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/webpay-test-config.js?v=1"></script>
-<script defer src="js/site-account.js?v=3"></script>
+<script defer src="js/site-account.js?v=4"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/package-label.js"></script>
 <script defer src="js/ymun.js?v=1"></script>
-<script defer src="js/order.js?v=13"></script>
+<script defer src="js/order.js?v=14"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -84,6 +87,10 @@
       <p class="muted">К оплате</p>
       <div class="price" id="pack-price" aria-live="polite"></div>
       <p class="muted">60 минут · до 6 участников</p>
+      <div class="meeting-summary">
+        <p id="meeting-detail" role="status">Проверяем расписание…</p>
+        <a href="schedule.html">Посмотреть расписание</a>
+      </div>
       <form class="checkout-promo form-fields" id="checkout-promo">
         <label for="checkout-code">Промокод</label>
         <div class="checkout-promo-actions">
@@ -94,9 +101,8 @@
         <p id="checkout-promo-status" class="checkout-promo-status muted" role="status"></p>
       </form>
       <div class="payment-options" id="payment-options">
-        <h3>Оплата картой через WEBPAY</h3>
-        <p class="muted" id="webpay-checkout-note">Пока недоступна. После оформления заказа мы пришлём реквизиты для оплаты.</p>
-        <p><a id="webpay-test-link" href="order.html?pack=pack4&amp;webpay_test=1">Тестовый режим WEBPAY</a></p>
+        <h3 id="payment-heading">Оплата по реквизитам</h3>
+        <p class="muted" id="webpay-checkout-note">После оформления заказа мы пришлём реквизиты в Telegram или на почту. Оплату проверит администратор.</p>
         <button class="btn ghost" id="webpay-preview-open" type="button" aria-haspopup="dialog" aria-controls="webpay-preview" hidden>Открыть демо WEBPAY</button>
       </div>
       <p class="payment-help"><a href="support.html?topic=payment">Нужна помощь с оплатой?</a></p>
@@ -109,6 +115,8 @@
       <input id="email" type="email" required autocomplete="email">
       <label for="tg">Telegram</label>
       <input id="tg" placeholder="@username">
+      <p><strong>Покупка не резервирует место.</strong> Когда занятия появятся на балансе, подтверди запись в профиле, если в группе есть места.</p>
+      <p class="muted">При отмене больше чем за 12 часов до начала занятие вернётся на баланс. <a href="policy.html" target="_blank" rel="noopener">Правила клуба</a> · <a href="policy.html#public-offer" target="_blank" rel="noopener">Публичная оферта</a></p>
       <p class="msg" id="msg" role="status"></p>
       <p style="margin-top:16px"><button class="btn btn-orange" id="order-submit" type="submit">Оформить заказ</button></p>
     </form>
