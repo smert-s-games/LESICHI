@@ -273,6 +273,11 @@
     if (!recoverySessionId || submit.disabled) return;
     var password = document.getElementById("new-password");
     var repeated = document.getElementById("confirm-password");
+    if (Array.from(password.value).length < 12) {
+      setMsg(resetStatus, "Используй не менее 12 символов.", true);
+      password.focus();
+      return;
+    }
     if (password.value !== repeated.value) {
       setMsg(resetStatus, "Пароли не совпадают.", true);
       repeated.focus();
@@ -325,6 +330,8 @@
     var login = mode === "login";
     document.getElementById("reg-extra").hidden = login;
     document.getElementById("forgot-password").hidden = !login;
+    loginPassword.minLength = login ? 6 : 12;
+    document.getElementById("password-hint").hidden = login;
     loginPassword.autocomplete = login ? "current-password" : "new-password";
     setPasswordVisibility(loginPasswordToggle, false);
     document.getElementById("auth-submit").textContent = login ? "Войти" : "Создать аккаунт";
@@ -339,6 +346,11 @@
     e.preventDefault();
     var submit = document.getElementById("auth-submit");
     if (submit.disabled) return;
+    if (document.getElementById("auth-mode").value === "register" && Array.from(loginPassword.value).length < 12) {
+      setMsg(authMsg, "Используй не менее 12 символов.", true);
+      loginPassword.focus();
+      return;
+    }
     submit.disabled = true;
     setMsg(authMsg, "Подожди…", false);
     var email = document.getElementById("email").value.trim();

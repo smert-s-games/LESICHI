@@ -132,7 +132,7 @@
     const today = day(now);
     const agendaEnd = shift(today, 7);
     const trendStart = shift(today, -6);
-    const [meetings, reservations, pending, attendance, payments] = await Promise.all([
+    const [meetings, reservations, pending, attendance, payments, overdue, available] = await Promise.all([
       db.from("sessions").select("id,title,speaker_name,starts_at,duration_min,max_participants,status")
         .in("status", published).gte("starts_at", start(today)).lt("starts_at", start(agendaEnd)).order("starts_at"),
       db.from("bookings").select("session_id,sessions!inner(starts_at,status)")
@@ -141,7 +141,11 @@
       db.from("payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
       unmarked(db, now, null, false),
       db.from("payments").select("amount_byn,paid_at").eq("status", "paid")
-        .gte("paid_at", start(trendStart)).lt("paid_at", start(shift(today, 1)))
+        .gte("paid_at", start(trendStart)).lt("paid_at", start(shift(today, 1))),
+      db.from("payments").select("id", { count: "exact", head: true })
+        .eq("status", "pending").lt("created_at", new Date(now - 48 * 3600000).toISOString()),
+      db.from("sessions_with_seats").select("id").eq("status", "open").gt("seats_left", 0)
+        .gt("starts_at", new Date(now).toISOString()).lt("starts_at", new Date(now + 7 * 86400000).toISOString()).limit(1)
     ]);
     const rows = meetings.data || [];
     const todayRows = rows.filter(meeting => day(meeting.starts_at) === today);
@@ -153,11 +157,17 @@
       laterReservations = await db.from("bookings").select("session_id").eq("status", "booked").in("session_id", nextIds);
       for (const [id, count] of activeBookings(laterReservations.data || [])) reserved.set(id, count);
     }
-    const free = todayRows.filter(meeting => Date.parse(meeting.starts_at) > now).reduce(
+    const free = todayRows.filter(meeting => meeting.status === "open" && Date.parse(meeting.starts_at) > now).reduce(
       (sum, meeting) => sum + Math.max(0, meeting.max_participants - (reserved.get(meeting.id) || 0)), 0
     );
     const unmarkedTotal = attendance.error ? "—" : attendance.data.length;
     const pendingTotal = pending.error || pending.count == null ? "—" : pending.count;
+    const overdueNote = overdue.error || overdue.count == null
+      ? '<span>Не удалось проверить срок ожидания оплаты</span>'
+      : overdue.count > 0 ? '<span>Ждут проверки более 48 ч</span><strong>' + esc(overdue.count) + '</strong>' : "";
+    const scheduleNote = available.error || !available.data
+      ? "Не удалось проверить свободные места"
+      : !available.data.length ? "Нет мест для записи на ближайшие 7 дней" : "";
     const metrics = [
       ["Встречи сегодня", meetings.error ? "—" : todayRows.length, href("sessions"), "lilac"],
       ["Оплаты к проверке", pendingTotal, href("payments", { status: "pending" }), "peach"],
@@ -186,6 +196,9 @@
       '</section><section class="card admin-queue"><h2>Требует внимания</h2>' +
       '<a data-admin-link href="' + href("payments", { status: "pending" }).replaceAll("&", "&amp;") +
       '"><span>Подтвердить оплату</span><strong>' + pendingTotal + '</strong></a>' +
+      (overdueNote ? '<a data-admin-link href="' + href("payments", { status: "pending" }).replaceAll("&", "&amp;") +
+        '">' + overdueNote + '</a>' : '') +
+      (scheduleNote ? '<a data-admin-link href="' + href("sessions") + '"><span>' + scheduleNote + '</span></a>' : '') +
       '<a data-admin-link href="' + href("bookings", { status: "unmarked" }).replaceAll("&", "&amp;") +
       '"><span>Отметить посещение</span><strong>' + unmarkedTotal + '</strong></a></section>' +
       '<div class="admin-metrics">' + metrics.map(([label, total, url, color]) =>

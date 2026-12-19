@@ -1,6 +1,7 @@
 import os
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 
@@ -343,3 +344,64 @@ print("Two concurrent promo requests: only one order took the last application."
 
 sql((ROOT / "scripts" / "check_session_finance.sql").read_text(encoding="utf-8"))
 print("Session finance passed: settlement, historical credits, break-even, expense revisions and MFA.")
+
+
+def check_ci_restore():
+    """Restore the disposable test cluster's synthetic database, never a remote project."""
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    port = os.environ.get("PGPORT", "")
+    if (os.getenv("PGUSER") != "postgres" or not port.isdecimal()
+            or any(os.getenv(k) for k in ("PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"))):
+        raise RuntimeError("Restore drill requires the local Actions PostgreSQL service")
+    # The host and source name are also checked at process startup. Require the exact
+    # fixture accounts from this run and refuse non-disposable environments.
+    if sql(f"""
+        select current_database() = 'lesichi_test' and current_user = 'postgres'
+          and current_setting('server_version_num')::int / 10000 = 17
+          and exists(select from auth.users where id='{FIRST}' and email='first@example.invalid')
+          and exists(select from auth.users where id='{SECOND}' and email='second@example.invalid')
+          and exists(select from public.payments where promo_code='QA_RACE_LAST_SLOT');
+    """) != "t":
+        raise RuntimeError("Missing local PostgreSQL 17 test fixtures")
+
+    # Use the same image already pulled by the Actions service, not the runner's
+    # potentially older pg_dump. Keep the archive in memory and out of logs/artifacts.
+    client = [
+        "docker", "run", "--rm", "--pull=never", "--network=host", "-i",
+        "-e", "PGPASSWORD", "postgres:17",
+    ]
+    connection = ["-h", "127.0.0.1", "-p", port, "-U", "postgres"]
+
+    def run(command, payload=None):
+        result = subprocess.run(command, input=payload, capture_output=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError(f"Local restore drill failed at {command[len(client)] if command[0] == 'docker' else 'verification'}")
+        return result.stdout
+
+    # Compare complete rows, including balances and statuses, independent of row order.
+    checks = [
+        f"select count(*), md5(string_agg(to_jsonb(r)::text, ',' order by to_jsonb(r)::text)) from {table} r;"
+        for table in ("public.sessions", "public.bookings", "public.payments",
+                      "public.user_packages", "public.profiles", "storage.objects")
+    ]
+    snapshot = "\n".join(checks).encode()
+    expected = run(PSQL, snapshot)
+    archive = run(client + ["pg_dump", *connection, "-Fc", "--no-publications",
+                            "--no-subscriptions", "-d", "lesichi_test"])
+    if not archive.startswith(b"PGDMP"):
+        raise RuntimeError("Missing PostgreSQL custom archive")
+
+    target = "lesichi_ci_restore_" + uuid.uuid4().hex
+    sql(f"create database {target} template template0;")
+    try:
+        run(client + ["pg_restore", *connection, "--exit-on-error", "--single-transaction",
+                      "--no-owner", "-d", target], archive)
+        if run([*PSQL, "-d", target], snapshot) != expected:
+            raise RuntimeError("Restored synthetic data differs from source")
+    finally:
+        sql(f"drop database {target} with (force);")
+    print("CI restore passed: isolated PostgreSQL 17 archive restored, six table snapshots matched.")
+
+
+check_ci_restore()
