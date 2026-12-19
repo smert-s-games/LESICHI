@@ -127,12 +127,41 @@
       '" aria-label="Заполненность встречи"></progress><span>' + esc(count + " из " + capacity) + '</span></span>';
   }
 
+  async function pastMeetings(db, now, esc) {
+    const batch = 500;
+    const finished = [];
+    for (let offset = 0; ; offset += batch) {
+      const { data, error } = await db.from("sessions").select("id,title,status,starts_at,duration_min")
+        .in("status", published).lte("starts_at", new Date(now).toISOString())
+        .order("starts_at", { ascending: false }).order("id").range(offset, offset + batch - 1);
+      if (error || !data) {
+        return '<a data-admin-link href="' + href("sessions", { view: "all" }) +
+          '"><span>Не удалось проверить прошедшие встречи</span></a>';
+      }
+      for (const row of data) {
+        if (published.includes(row.status) && Number(row.duration_min) > 0 &&
+          Date.parse(row.starts_at) + row.duration_min * 60000 <= now) finished.push(row);
+      }
+      if (data.length < batch) break;
+    }
+    if (!finished.length) return "";
+    const format = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: region, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+    return '<details><summary>Прошедшие встречи без закрытия · ' + finished.length + '</summary>' +
+      '<p class="muted">Проверь посещаемость и статус встречи. Время начала по Минску.</p>' +
+      '<div style="max-height:16rem;overflow:auto;overflow-wrap:anywhere">' +
+      finished.map(row => '<a style="display:block;padding:0.6rem 0" data-admin-link href="' + meetingLink(row).replaceAll("&", "&amp;") +
+        '"><span>' + esc(format.format(new Date(row.starts_at))) + ' · ' + esc(row.title) + '</span></a>'
+      ).join("") + '</div></details>';
+  }
+
   async function overview(panel, db, esc) {
     const now = Date.now();
     const today = day(now);
     const agendaEnd = shift(today, 7);
     const trendStart = shift(today, -6);
-    const [meetings, reservations, pending, attendance, payments, overdue, available] = await Promise.all([
+    const [meetings, reservations, pending, attendance, payments, overdue, available, pastNote] = await Promise.all([
       db.from("sessions").select("id,title,speaker_name,starts_at,duration_min,max_participants,status")
         .in("status", published).gte("starts_at", start(today)).lt("starts_at", start(agendaEnd)).order("starts_at"),
       db.from("bookings").select("session_id,sessions!inner(starts_at,status)")
@@ -145,7 +174,8 @@
       db.from("payments").select("id", { count: "exact", head: true })
         .eq("status", "pending").lt("created_at", new Date(now - 48 * 3600000).toISOString()),
       db.from("sessions_with_seats").select("id").eq("status", "open").gt("seats_left", 0)
-        .gt("starts_at", new Date(now).toISOString()).lt("starts_at", new Date(now + 7 * 86400000).toISOString()).limit(1)
+        .gt("starts_at", new Date(now).toISOString()).lt("starts_at", new Date(now + 7 * 86400000).toISOString()).limit(1),
+      pastMeetings(db, now, esc)
     ]);
     const rows = meetings.data || [];
     const todayRows = rows.filter(meeting => day(meeting.starts_at) === today);
@@ -200,7 +230,7 @@
         '">' + overdueNote + '</a>' : '') +
       (scheduleNote ? '<a data-admin-link href="' + href("sessions") + '"><span>' + scheduleNote + '</span></a>' : '') +
       '<a data-admin-link href="' + href("bookings", { status: "unmarked" }).replaceAll("&", "&amp;") +
-      '"><span>Отметить посещение</span><strong>' + unmarkedTotal + '</strong></a></section>' +
+      '"><span>Отметить посещение</span><strong>' + unmarkedTotal + '</strong></a>' + pastNote + '</section>' +
       '<div class="admin-metrics">' + metrics.map(([label, total, url, color]) =>
       '<a class="admin-metric admin-tone-' + color + '" data-admin-link href="' + url + '"><span>' + label +
       '</span><strong>' + esc(total) + '</strong></a>'

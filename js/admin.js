@@ -275,7 +275,7 @@
       '<p class="muted">Учитываются клиенты, чей первый заказ пришёлся на выбранный период. Возвращённые оплаты и отменённые брони исключены из соответствующих этапов.</p>' +
       '<div class="rowform funnel-period"><label>Период первого заказа ' +
       '<select><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></label></div>' +
-      '<p class="muted" role="status"></p><div data-funnel-summary></div><div class="funnel-by-source"></div>' +
+      '<p class="muted" role="status"></p><div data-profile-conversion></div><div data-funnel-summary></div><div class="funnel-by-source"></div>' +
       '<details><summary>Внести расходы на продвижение</summary>' +
       '<p class="muted">Укажи общую сумму за день по одному источнику. Повторное сохранение заменит сумму за тот же день и источник.</p>' +
       '<form class="rowform" data-acquisition-spend><label>Дата по Минску <input name="day" type="date" required></label>' +
@@ -295,8 +295,29 @@
       ({ "lead:site": "Заявка с сайта", "lead:schedule": "Заявка из расписания", "lead:admin": "Ручная заявка",
         "lead:order": "Старый заказ" }[source] || "Источник неизвестен");
 
+    const profileStats = panel.querySelector("[data-profile-conversion]");
+    async function loadProfiles(request, days) {
+      profileStats.textContent = "Проверяем новые профили…";
+      try {
+        const { data, error } = await sb.rpc("admin_profile_conversion", { p_days: days });
+        if (request !== version) return;
+        if (error || !data) throw new Error();
+        const metric = (label, value) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+        const share = (n, base) => base ? format.format(asPercent(n, base)) + "%" : "—";
+        profileStats.innerHTML = '<h3>Новые профили за период</h3>' +
+          '<p class="muted">По дате создания профиля, без администраторов. Учитываются заказы на положительную сумму. Проценты рассчитаны от всех новых профилей.</p>' +
+          '<dl class="crm-facts">' + metric("Создано", format.format(data.profiles)) +
+          metric("Оформили заказ", format.format(data.ordered) + " · " + share(data.ordered, data.profiles)) +
+          metric("Оплатили", format.format(data.paid) + " · " + share(data.paid, data.profiles)) +
+          metric("Пока без заказа", format.format(data.profiles - data.ordered)) + '</dl>';
+      } catch {
+        if (request === version) profileStats.textContent = "Не удалось загрузить данные новых профилей.";
+      }
+    }
+
     async function load() {
       const request = ++version;
+      loadProfiles(request, Number(period.value));
       status.textContent = "Загружаем воронку…";
       summary.replaceChildren();
       sources.replaceChildren();
@@ -315,11 +336,13 @@
       const totals = result.data.totals;
       const ordered = Number(totals.ordered);
       status.textContent = ordered ? "" : "За этот период первых заказов нет.";
-      summary.innerHTML = '<ol class="funnel-steps">' + steps.map(([key, label]) => {
+      summary.innerHTML = '<h3>Клиенты по дате первого заказа</h3><ol class="funnel-steps">' + steps.map(([key, label], index) => {
+        const previous = index && Number(totals[steps[index - 1][0]]);
+        const transition = previous ? '<small>От предыдущего этапа · ' + format.format(asPercent(totals[key], previous)) + '%</small>' : '';
         const percent = asPercent(totals[key], ordered);
         return '<li><span>' + label + '</span><strong>' + format.format(totals[key]) +
           ' · ' + format.format(percent) + '%</strong><progress aria-label="' + label +
-          '" max="100" value="' + percent + '"></progress></li>';
+          '" max="100" value="' + percent + '"></progress>' + transition + '</li>';
       }).join("") + '</ol><dl class="crm-facts"><div><dt>Повторно оплатили в любой момент</dt><dd>' +
         format.format(totals.repeat_buyers) + ' · ' + format.format(asPercent(totals.repeat_buyers, totals.paid)) +
         '% от оплативших</dd></div><div><dt>Среднее время до оплаты</dt><dd>' +

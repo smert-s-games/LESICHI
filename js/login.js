@@ -273,8 +273,8 @@
     if (!recoverySessionId || submit.disabled) return;
     var password = document.getElementById("new-password");
     var repeated = document.getElementById("confirm-password");
-    if (Array.from(password.value).length < 12) {
-      setMsg(resetStatus, "Используй не менее 12 символов.", true);
+    if (Array.from(password.value).length < 8) {
+      setMsg(resetStatus, "Используй не менее 8 символов.", true);
       password.focus();
       return;
     }
@@ -330,7 +330,7 @@
     var login = mode === "login";
     document.getElementById("reg-extra").hidden = login;
     document.getElementById("forgot-password").hidden = !login;
-    loginPassword.minLength = login ? 6 : 12;
+    loginPassword.minLength = login ? 6 : 8;
     document.getElementById("password-hint").hidden = login;
     loginPassword.autocomplete = login ? "current-password" : "new-password";
     setPasswordVisibility(loginPasswordToggle, false);
@@ -346,8 +346,8 @@
     e.preventDefault();
     var submit = document.getElementById("auth-submit");
     if (submit.disabled) return;
-    if (document.getElementById("auth-mode").value === "register" && Array.from(loginPassword.value).length < 12) {
-      setMsg(authMsg, "Используй не менее 12 символов.", true);
+    if (document.getElementById("auth-mode").value === "register" && Array.from(loginPassword.value).length < 8) {
+      setMsg(authMsg, "Используй не менее 8 символов.", true);
       loginPassword.focus();
       return;
     }

@@ -400,3 +400,46 @@ footer {
 @media (max-width: 640px) {
   .content-page #meet-list .event { align-items: flex-start; flex-direction: column; }
 }
+
+/* Narrow forms: keep native controls readable and long labels inside the card. */
+@media (max-width: 520px) {
+  .content-page .form-fields :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 16px);
+    min-height: 44px;
+    scroll-margin-block: 16px;
+  }
+  .content-page :is(.form-fields, .auth-actions, .profile-meetings, .promo-breakdown, dialog) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .content-page :is(.form-fields, .profile-meetings, dialog) .btn {
+    max-width: 100%;
+    white-space: normal;
+    padding-inline: 14px;
+  }
+  .content-page dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 12px;
+  }
+  .content-page .password-help-link,
+  .content-page .tabs button,
+  .content-page .meeting-filter button { min-height: 44px; }
+  .content-page .meeting-filter button { flex: 1 1 110px; }
+  .content-page .profile-meetings { grid-template-columns: minmax(0, 1fr); }
+  .content-page .booking-dialog .profile-actions,
+  .content-page .auth-actions,
+  .content-page .checkout-promo-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .content-page .profile-meeting .profile-actions,
+  .content-page .profile-meetings .profile-actions .btn { flex: 1 1 100%; }
+  .content-page :is(#order-submit, #order-done-meetings, #meetings-retry, #mfa-form .btn) {
+    width: 100%;
+  }
+}

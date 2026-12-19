@@ -289,3 +289,37 @@ html:has(.admin-page) { scroll-padding-top: 0; }
   .admin-calendar-day h3 time { justify-content: flex-start; gap: 6px; }
   .admin-calendar-event { grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; }
 }
+
+@media (max-width: 520px) {
+  .admin-main :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: max(1rem, 16px);
+    min-height: 44px;
+    scroll-margin-block: 16px;
+  }
+  .admin-main :is(.admin-link-button, .admin-header-actions .btn, .admin-calendar-event, .admin-queue a) {
+    min-height: 44px;
+  }
+  .admin-queue a > span { min-width: 0; overflow-wrap: anywhere; }
+  .admin-queue a > strong { flex-shrink: 0; }
+  .admin-main :is(.rowform, .crm-pages, .session-form-actions) { flex-wrap: wrap; }
+  .admin-main :is(.rowform, .session-form, .crm-form) > * { min-width: 0; max-width: 100%; }
+  .admin-main :is(.session-form-actions, .crm-section-buttons, .crm-pages) > button {
+    flex: 1 1 135px;
+    padding-inline: 10px;
+    overflow-wrap: anywhere;
+  }
+  .admin-main .btn { max-width: 100%; white-space: normal; }
+  .admin-main .crm-dialog {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .crm-dialog .crm-dialog-header { flex: none; padding: 10px 12px; }
+  .crm-dialog .crm-dialog-header h3 { min-width: 0; }
+  .crm-dialog .crm-dialog-header button { flex: none; min-height: 44px; padding-inline: 10px; }
+  .crm-dialog .crm-dialog-body { padding: 12px; scroll-padding-block: 12px; overflow-wrap: anywhere; }
+  #crm-delete-dialog { padding: 16px; max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+  #crm-delete-dialog .session-form-actions button { flex-basis: 100%; }
+}

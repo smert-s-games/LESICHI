@@ -277,6 +277,19 @@ print("CRM users passed: server-side search, filters, archive, protected account
 sql((ROOT / "scripts" / "check_purchase_promos.sql").read_text(encoding="utf-8"))
 print("Purchase promos passed: quote snapshots, retry, discount isolation and use after refund.")
 
+# The registration cohort is restricted to verified administrators.
+expect_error(as_member(FIRST, "select public.admin_profile_conversion(30);"), "Требуются права администратора")
+for days in (7, 30, 90):
+    values = sql("begin; " + as_member(SECOND, f"""
+    select set_config('request.jwt.claims', '{{"aal":"aal2"}}', true);
+    select (report->>'profiles')::int >= (report->>'ordered')::int
+       and (report->>'ordered')::int >= (report->>'paid')::int
+       and (report->>'paid')::int >= 0
+    from (select public.admin_profile_conversion({days}) as report) cohort;
+    """) + " rollback;").splitlines()
+    if values[-1] != "t":
+        raise RuntimeError("Invalid new profile cohort")
+
 # Activate MFA only inside this transaction and verify actual RPC and RLS behavior.
 mfa_prefix = "begin; update lesichi_internal.admin_security_settings set require_mfa = true; "
 mfa_suffix = " rollback;"
