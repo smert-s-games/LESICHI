@@ -97,6 +97,50 @@
     gate.hidden = false;
   }
 
+  function monitorPayment(uid, id, orderNumber, total) {
+    const status = byId("payment-update");
+    const button = byId("check-payment");
+    let timer, busy = false, finished = false;
+    function schedule() {
+      clearTimeout(timer);
+      if (!finished && !document.hidden) timer = setTimeout(check, 30000);
+    }
+    async function check() {
+      if (busy || finished || document.hidden) return;
+      button.disabled = busy = true;
+      try {
+        const { data, error } = await db.from("payments").select("status")
+          .eq("user_id", uid).eq("id", id).abortSignal(AbortSignal.timeout(10000)).maybeSingle();
+        if (error || !data) throw new Error();
+        if (data.status === "pending") {
+          status.textContent = "Оплата пока не подтверждена. Следующая проверка через 30 секунд.";
+          return;
+        }
+        const paid = data.status === "paid";
+        const label = paid ? "Оплата подтверждена" : data.status === "refunded" ? "Возврат оформлен" : "Статус заказа изменился";
+        byId("done").querySelector("h2").textContent = label;
+        byId("done-text").textContent = "Заказ" + orderNumber + " · " + decimal.format(total) + " BYN";
+        status.textContent = paid
+          ? "Оплата подтверждена. Перейди к встречам и подтверди запись, если есть свободные места."
+          : label + ". Проверь баланс в профиле. Если деньги списались, обратись в поддержку до повторной покупки.";
+        finished = button.hidden = true;
+        document.removeEventListener("visibilitychange", check);
+        window.removeEventListener("pageshow", check);
+      } catch {
+        status.textContent = "Не удалось обновить статус. Проверь заказ в профиле или повтори проверку через 30 секунд.";
+      } finally {
+        button.disabled = busy = false;
+        schedule();
+      }
+    }
+    button.hidden = false;
+    status.textContent = "Ждём подтверждения оплаты. Проверяем статус каждые 30 секунд, пока страница открыта.";
+    button.onclick = check;
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    schedule();
+  }
+
   function getPack() {
     return db.from("packages").select("code,sessions_count,price_byn")
       .eq("code", key).eq("is_active", true).maybeSingle();
@@ -408,6 +452,7 @@
       byId("done-text").textContent = "Заказ" + orderNumber + " оформлен. Пакет — " + LesichiPackageLabel(count) + ". " +
         "К оплате " + decimal.format(total) + " BYN. Мы пришлём реквизиты в Telegram или на почту." +
         " Занятия появятся в профиле после подтверждения оплаты.";
+      if (orderNumber) monitorPayment(user.id, result.data, orderNumber, total);
       if (selectedSession) {
         const returnLink = byId("order-done-meetings");
         returnLink.href = "profile.html?session=" + encodeURIComponent(selectedSession) + "#meetings";

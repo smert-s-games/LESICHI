@@ -127,7 +127,7 @@
       '" aria-label="Заполненность встречи"></progress><span>' + esc(count + " из " + capacity) + '</span></span>';
   }
 
-  async function pastMeetings(db, now, esc) {
+  async function pastMeetings(db, now, esc, stats) {
     const batch = 500;
     const finished = [];
     for (let offset = 0; ; offset += batch) {
@@ -144,6 +144,7 @@
       }
       if (data.length < batch) break;
     }
+    stats["встречи без закрытия"] = finished.length;
     if (!finished.length) return "";
     const format = new Intl.DateTimeFormat("ru-RU", {
       timeZone: region, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
@@ -156,9 +157,86 @@
       ).join("") + '</div></details>';
   }
 
+  // The router builds the panel off-screen, then moves its child nodes into #panel.
+  let stopOverview;
   async function overview(panel, db, esc) {
+    let previous = await renderOverview(panel, db, esc);
+    const root = panel.querySelector(".admin-overview");
+    if (!root) return;
+    const message = document.createElement("p");
+    message.className = "muted";
+    message.setAttribute("role", "status");
+    message.setAttribute("aria-atomic", "true");
+    message.textContent = "Автопроверка каждые 2 минуты";
+    root.querySelector(".admin-queue").append(message);
+    setTimeout(() => {
+      if (!root.isConnected) return;
+      stopOverview?.();
+      let busy = false;
+      const observer = new MutationObserver(() => { if (!root.isConnected) stop(); });
+      const timer = setInterval(refresh, 120000);
+      function stop() {
+        clearInterval(timer);
+        observer.disconnect();
+        document.removeEventListener("visibilitychange", refresh);
+        window.removeEventListener("pageshow", restored);
+        if (stopOverview === stop) stopOverview = null;
+      }
+      function restored(event) { if (event.persisted) refresh(); }
+      async function refresh() {
+        if (!root.isConnected) return stop();
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+          const temp = document.createElement("div");
+          const current = await renderOverview(temp, db, esc);
+          if (!root.isConnected || stopOverview !== stop) return;
+          if (Object.keys(current).length < 5) throw new Error("Incomplete overview");
+          const changed = Object.keys(current).filter(key => current[key] > previous[key]);
+          const live = root.querySelector(".admin-queue");
+          const fresh = temp.querySelector(".admin-queue");
+          // Keep the live region mounted, preserve disclosure state, focus and scroll.
+          const details = live.querySelector("details");
+          const next = fresh.querySelector("details");
+          if (details && next) next.open = details.open;
+          const scroll = details?.querySelector("div")?.scrollTop || 0;
+          const focused = document.activeElement;
+          const hadFocus = live.contains(focused);
+          const links = Array.from(fresh.querySelectorAll("a"));
+          const target = hadFocus && (focused.tagName === "SUMMARY" ? fresh.querySelector("summary") :
+            links.find(link => link.href === focused.href && link.querySelector("span")?.textContent === focused.querySelector("span")?.textContent)
+              || links.find(link => link.href === focused.href));
+          for (const child of Array.from(live.children)) if (child !== message) child.remove();
+          for (const child of Array.from(fresh.children)) live.insertBefore(child, message);
+          if (next && scroll) next.querySelector("div").scrollTop = scroll;
+          if (hadFocus) (target || links[0])?.focus({ preventScroll: true });
+          for (const selector of [".admin-nearest", ".admin-metrics", ".admin-agenda", ".admin-trend"]) {
+            const old = root.querySelector(selector);
+            const replacement = temp.querySelector(selector);
+            if (!old.contains(focused) && old.outerHTML !== replacement.outerHTML) old.replaceWith(replacement);
+          }
+          const time = timeFormat.format(new Date());
+          message.textContent = changed.length ? "Новые задачи · " + time + " · " +
+            changed.map(key => key + " +" + (current[key] - previous[key])).join(", ") :
+            "Проверено в " + time + " · каждые 2 минуты";
+          previous = current;
+        } catch {
+          message.textContent = "Не удалось обновить обзор. Повторим через 2 минуты.";
+        } finally {
+          busy = false;
+        }
+      }
+      stopOverview = stop;
+      observer.observe(root.parentNode, { childList: true });
+      document.addEventListener("visibilitychange", refresh);
+      window.addEventListener("pageshow", restored);
+    }, 0);
+  }
+
+  async function renderOverview(panel, db, esc) {
     const now = Date.now();
     const today = day(now);
+    const stats = {};
     const agendaEnd = shift(today, 7);
     const trendStart = shift(today, -6);
     const [meetings, reservations, pending, attendance, payments, overdue, available, pastNote] = await Promise.all([
@@ -175,7 +253,7 @@
         .eq("status", "pending").lt("created_at", new Date(now - 48 * 3600000).toISOString()),
       db.from("sessions_with_seats").select("id").eq("status", "open").gt("seats_left", 0)
         .gt("starts_at", new Date(now).toISOString()).lt("starts_at", new Date(now + 7 * 86400000).toISOString()).limit(1),
-      pastMeetings(db, now, esc)
+      pastMeetings(db, now, esc, stats)
     ]);
     const rows = meetings.data || [];
     const todayRows = rows.filter(meeting => day(meeting.starts_at) === today);
@@ -242,6 +320,11 @@
       ).join("") + '</ul>' : empty) + '</section>' +
       '<section class="card admin-trend"><div class="admin-panel-heading"><h2>Подтверждённые оплаты за 7 дней</h2>' +
       button("Все оплаты", href("payments")) + '</div>' + paymentTrend(payments, trendStart, esc) + '</section></div>';
+    if (!pending.error && pending.count != null) stats["оплаты"] = pending.count;
+    if (!overdue.error && overdue.count != null) stats["старше 48 ч"] = overdue.count;
+    if (!available.error && available.data) stats["нет мест на неделю"] = Number(!available.data.length);
+    if (!attendance.error) stats["посещаемость"] = attendance.data.length;
+    return stats;
   }
 
   function paymentTrend(result, from, esc) {

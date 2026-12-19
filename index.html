@@ -59,6 +59,12 @@
 .why-icon .feature-icon{width:48px}
 .why-card h3{font-size:clamp(1.25rem,2.1vw,1.75rem);letter-spacing:-.025em}
 .why-card p{max-width:38ch;color:var(--muted);font-size:clamp(.94rem,1.32vw,1.06rem)}
+#dates-note:not(:empty){margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);line-height:1.55}
+#dates-note a,.pricing-guide a{color:var(--purple-deep);text-decoration:underline;text-underline-offset:3px}
+.pricing-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 20px;list-style:none;padding:0}
+.pricing-guide li{line-height:1.5;font-size:15px}
+.pricing-guide strong{display:block;color:var(--purple-deep);margin-bottom:4px}
+@media(max-width:900px){.pricing-guide{grid-template-columns:1fr;gap:12px}.pricing-guide strong{display:inline;margin-right:4px}}
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .price-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 16px;text-align:center;position:relative;box-shadow:var(--shadow)}
 .price-card.hot{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple),var(--shadow)}
@@ -169,7 +175,7 @@
 <script defer src="js/schedule.js?v=2"></script>
 <script defer src="js/public-schedule.js?v=9"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/home.js?v=9"></script>
+<script defer src="js/home.js?v=10"></script>
 <script defer src="js/speaker-media.js"></script>
 <script defer src="js/speakers-directory.js?v=6"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
@@ -324,7 +330,11 @@
 </div></section>
 <section id="pricing"><div class="container">
 <h2 class="section-title">Стоимость разговорных встреч</h2>
-<p class="section-sub">Цены в BYN. Можно выбрать одну встречу или пакет на 4 или 8 встреч.</p>
+<ol class="pricing-guide" aria-label="Как оплатить и записаться">
+  <li><strong>1. Выбери тариф</strong>Проверь <a href="schedule.html">расписание</a>. Для оформления заказа войди или создай аккаунт.</li>
+  <li><strong>2. Оплати по реквизитам</strong>После оформления пришлём их в Telegram или на почту. Когда подтвердим оплату, занятия появятся на балансе.</li>
+  <li><strong>3. Подтверди запись</strong>В профиле выбери встречу со свободными местами. Оплата сама по себе место не бронирует.</li>
+</ol>
 <p class="muted" id="dates-note" role="status"></p>
 <div class="prices" id="price-list" aria-live="polite">Загружаем цены…</div>
 <div class="promo">
@@ -341,7 +351,7 @@
     <label for="promo-package">Пакет встреч</label>
     <select id="promo-package" name="pack" required disabled><option value="">Пакеты пока недоступны</option></select>
     <div class="promo-dialog-actions">
-      <button class="btn" id="promo-next" type="submit" disabled>Перейти к оплате</button>
+      <button class="btn" id="promo-next" type="submit" disabled>К оформлению заказа</button>
       <button class="btn ghost" id="promo-close" type="button">Закрыть</button>
     </div>
   </form>

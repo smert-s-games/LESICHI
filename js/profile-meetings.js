@@ -341,6 +341,36 @@
     function refresh() {
       if (active && !loading && !mutating && !dialog.open && !document.hidden) load();
     }
+    // Check only active orders and Zoom links near a meeting. Refresh full data on change.
+    let polling = false;
+    async function poll() {
+      if (polling || !active || !data || document.hidden || loading || mutating || dialog.open) return;
+      const snapshot = data, uid = account, version = loadVersion;
+      const imminent = snapshot.upcoming.filter(b =>
+        Date.parse(b.sessions.starts_at) <= Date.now() + 2 * 3600000);
+      if (!snapshot.orders?.length && !imminent.length) return;
+      polling = true;
+      try {
+        const [paymentsNow, roomsNow] = await Promise.all([
+          snapshot.orders?.length ? withTimeout(db.from("payments").select("id,status")
+            .eq("user_id", uid).in("id", snapshot.orders.slice(0, 40).map(row => row.id)), 8000) : null,
+          imminent.length ? withTimeout(db.from("session_links").select("session_id,zoom_url")
+            .in("session_id", imminent.map(b => b.session_id)), 8000) : null
+        ]);
+        if (!active || uid !== account || version !== loadVersion || loading || mutating || dialog.open || document.hidden) return;
+        const changes = paymentsNow?.data?.filter(p => p.status !== "pending") || [];
+        const changedLink = roomsNow?.data && imminent.some(b =>
+          snapshot.links.get(b.session_id) !== roomsNow.data.find(r => r.session_id === b.session_id)?.zoom_url);
+        if (!changes.length && !changedLink) return;
+        if (!await load() || !active || uid !== account || version+1 !== loadVersion) return;
+        const messages = changes.map(p => "Заказ №" + p.id.slice(0,8).toUpperCase() +
+          (p.status === "paid" ? " оплачен. Проверь запись на встречу." : " — статус изменился. Уточнить детали можно в поддержке."));
+        if (changedLink) messages.push("Ссылка Zoom изменилась. Проверь раздел «Мои записи».");
+        note(messages.join(" "));
+      } catch { /* Transient errors leave the last confirmed state and manual refresh available. */ }
+      finally { polling = false; }
+    }
+    window.setInterval(poll, 30000);
     retry.onclick = refresh;
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
@@ -368,6 +398,7 @@
         if (account !== uid) {
           payments.replaceChildren();
           payments.hidden = true;
+          data = null;
           account = uid;
           selectedId = session;
           prompted = false;

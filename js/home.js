@@ -49,13 +49,12 @@
         return;
       }
       showPromoPacks(prices);
-      box.innerHTML = prices.map(function (p, i) {
+      box.innerHTML = prices.map(function (p) {
         return '<div class="price-card">' +
           "<h3>" + esc(LesichiPackageLabel(p.sessions_count)) + '</h3><div class="price-num">' + esc(p.price_byn) +
           ' <span>BYN</span></div><p>' + (Number(p.price_byn) / p.sessions_count).toLocaleString('ru', { maximumFractionDigits: 2, minimumFractionDigits: Number(p.price_byn) % p.sessions_count ? 2 : 0 }) + ' BYN за встречу</p><a href="order.html?pack=' + encodeURIComponent(p.code) +
           (session ? '&amp;session=' + encodeURIComponent(session) : '') +
-          '" class="btn' + " btn-ghost" + '">' +
-          "Выбрать" + "</a></div>";
+          '" class="btn btn-ghost">Выбрать ' + esc(LesichiPackageLabel(p.sessions_count)) + '</a></div>';
       }).join("");
     } catch {
       showPromoPacks([], "Не удалось загрузить пакеты");
@@ -74,6 +73,6 @@
     select: "id", status: "eq.open", starts_at: "gt." + new Date().toISOString(),
     seats_left: "gt.0", limit: 1
   }).then(rows => {
-    if (!rows.length) note.innerHTML = 'Сейчас нет встреч со свободными местами. Покупка пакета не бронирует дату. <a href="https://t.me/lesichi_club">Следить за анонсами в Telegram</a>';
+    if (!rows.length) note.innerHTML = 'Сейчас нет встреч со свободными местами. Дождись новых дат перед покупкой. <a href="https://t.me/lesichi_club">Следить за анонсами в Telegram</a>';
   }).catch(() => { note.textContent = "Не удалось проверить даты. Перед покупкой уточни расписание в поддержке."; });
 })();

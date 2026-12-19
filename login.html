@@ -37,8 +37,8 @@
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/webpay-test-config.js?v=1"></script>
-<script defer src="js/site-account.js?v=3"></script>
-<script defer src="js/account-return.js?v=11"></script>
+<script defer src="js/site-account.js?v=4"></script>
+<script defer src="js/account-return.js?v=12"></script>
 <script defer src="js/login.js?v=5"></script>
 <script defer src="js/support-notices.js?v=2" data-public></script>
 <script defer src="js/support-widget.js"></script>
@@ -65,7 +65,8 @@
     <div class="page-hero">
       <div>
         <h1 class="page-title">Вход в LESICHI</h1>
-        <p class="page-sub">Войди или зарегистрируйся, чтобы открыть профиль.</p>
+        <p class="page-sub" id="login-journey">Войди или зарегистрируйся, чтобы открыть профиль.</p>
+        <a id="login-change-pack" href="./#pricing" hidden>Изменить тариф</a>
       </div>
       <img class="page-hero-icon" width="128" height="128" src="image/icons/fox.webp" decoding="async" alt="">
     </div>

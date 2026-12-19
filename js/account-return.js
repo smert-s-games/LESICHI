@@ -83,4 +83,27 @@
   }
 
   window.LesichiAccountReturn = { target: target, meeting: meeting };
+
+  // Explain the existing validated return route without storing personal data.
+  if (typeof document === "undefined") return;
+  var intro = document.getElementById("login-journey");
+  if (!intro || window.LesichiWebpayTest) return;
+  var params = new URLSearchParams(location.search);
+  if (params.get("recovery") === "1" || new URLSearchParams(location.hash.slice(1)).get("type") === "recovery") return;
+  var route = target(params.get("next"));
+  if (route.startsWith("order.html?")) {
+    var order = new URLSearchParams(route.slice("order.html?".length));
+    var names = new Map([["single", "1 встреча"], ["pack4", "4 встречи"], ["pack8", "8 встреч"]]);
+    var choice = names.get(order.get("pack")) || "Выбранный тариф";
+    intro.textContent = choice + " · Войди или зарегистрируйся, чтобы продолжить оформление." +
+      (order.has("promo") ? " Промокод проверим в заказе." : "") +
+      (order.has("session") ? " Встречу запомнили. После оплаты подтверди запись, если останутся места." : "");
+    var change = document.getElementById("login-change-pack");
+    if (change) {
+      change.href = "index.html" + (order.has("session") ? "?session=" + encodeURIComponent(order.get("session")) : "") + "#pricing";
+      change.hidden = false;
+    }
+  } else if (route.startsWith("profile.html?session=") || (!route && uuid.test(params.get("session") || ""))) {
+    intro.textContent = "Войди или зарегистрируйся, чтобы вернуться к выбранной встрече. Для брони нужно занятие на балансе.";
+  }
 })();
