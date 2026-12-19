@@ -122,24 +122,24 @@ update public.sessions set status='cancelled' where id='b39b0000-3033-4000-8000-
 call lesichi_telegram.run_worker();
 call lesichi_telegram.run_worker();
 do $$begin
-  if (select count(*) from lesichi_telegram.deliveries where status='sent')<>3 then
-    raise exception 'Expected one administrator notice and two participant reminders';
+  if (select count(*) from lesichi_telegram.deliveries where status='sent')<>2 then
+    raise exception 'Expected two participant reminders';
   end if;
-  if (select count(*) from extensions.telegram_requests)<>5 then
-    raise exception 'Expected two binding acknowledgments and three notices exactly once';
+  if (select count(*) from extensions.telegram_requests)<>4 then
+    raise exception 'Expected two binding acknowledgments and two reminders exactly once';
   end if;
-  if not exists(select 1 from extensions.telegram_requests where chat_id=45678 and message like 'Новая заявка%admin.html')
+  if exists(select 1 from extensions.telegram_requests where message like 'Новая заявка%')
     or not exists(select 1 from extensions.telegram_requests where chat_id=34567
-      and message like '%суток.%cabinet.html?session=b39b0000-3033-4000-8000-000000000001')
+      and message like '%суток.%profile.html?session=b39b0000-3033-4000-8000-000000000001#meetings')
     or not exists(select 1 from extensions.telegram_requests where chat_id=34567
-      and message like '%часа.%cabinet.html?session=b39b0000-3033-4000-8000-000000000002') then
+      and message like '%часа.%profile.html?session=b39b0000-3033-4000-8000-000000000002#meetings') then
     raise exception 'Wrong recipients or message content';
   end if;
   if exists(select 1 from extensions.telegram_requests where message like '%cancelled%') then
     raise exception 'Cancellation not respected';
   end if;
   if not exists (select 1 from lesichi_telegram.due_notices(723456789,now()+interval '23 hours')
-    where message like '%часа.%cabinet.html?session=b39b0000-3033-4000-8000-000000000001') then
+    where message like '%часа.%profile.html?session=b39b0000-3033-4000-8000-000000000001#meetings') then
     raise exception 'The same meeting must become eligible for its second reminder';
   end if;
   if exists(select 1 from lesichi_telegram.link_codes) then
@@ -167,6 +167,11 @@ select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000002'
 select public.create_order('pack4',50,4,'b39d0000-3033-4000-8000-000000000001');
 select pg_temp.check_flow((select sum(sessions_left) = 0 from public.user_packages where user_id=auth.uid()),
   'Pending order grants no credits');
+reset role;
+call lesichi_telegram.run_worker();
+call lesichi_telegram.run_worker();
+select pg_temp.check_flow((select count(*)=1 from extensions.telegram_requests where chat_id=45678 and message like 'Новая оплата LESICHI%'), 'Admin pending payment once');
+set role authenticated;
 
 select set_config('request.jwt.claim.sub','b39a0000-3033-4000-8000-000000000001',false);
 select pg_temp.check_flow((select suggested_stage = 'awaiting_payment' and payment_status = 'pending'
@@ -181,6 +186,9 @@ select pg_temp.check_flow((select count(*) = 1 and sum(sessions_left) = 4
   from public.user_packages where payment_id='b39d0000-3033-4000-8000-000000000001'), 'Confirmed payment adds four credits once');
 reset role;
 
+call lesichi_telegram.run_worker();
+call lesichi_telegram.run_worker();
+select pg_temp.check_flow((select count(*)=1 from extensions.telegram_requests where chat_id=34567 and message like 'Оплата LESICHI подтверждена%'), 'Client paid notice once');
 insert into extensions.telegram_updates values (3,'{"chat":{"id":34567,"type":"private"},"text":"/stop"}');
 call lesichi_telegram.run_worker();
 do $$begin
@@ -188,3 +196,4 @@ do $$begin
     raise exception 'Telegram opt-out did not disconnect';
   end if;
 end$$;
+
