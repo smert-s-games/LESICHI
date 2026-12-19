@@ -59,9 +59,9 @@ call lesichi_telegram.run_worker();
 call lesichi_telegram.run_worker();
 select pg_temp.check_support((select count(*) = 2 and bool_and(chat_id=45678 and message not like '%Private%')
   from extensions.telegram_requests
-  where message like '%support.html?thread=b39e0000-3033-4000-8000-000000000001'), 'Only two direct links sent to the connected admin');
+  where message like '%admin.html?tab=support&thread=b39e0000-3033-4000-8000-000000000001'), 'Only two direct links sent to the connected admin');
 select pg_temp.check_support((select count(*) = 2 from lesichi_telegram.deliveries
-  where event_key like 'support:b39e0000%' and status='sent'), 'No outbound duplicates or alert for a staff reply');
+  where event_key like 'support:b39e0000%' and status='sent'), 'No duplicate administrator notifications');
 
 -- Each customer has one support directory entry and independent question statuses.
 select pg_temp.check_support(not has_table_privilege('anon','public.support_contacts','select')
@@ -119,3 +119,4 @@ select public.reply_to_support_thread('b39e0000-3033-4000-8000-000000000001',
 select pg_temp.check_support((select count(*) = 4 from public.support_messages
   where thread_id='b39e0000-3033-4000-8000-000000000001'), 'Reopened question accepts replies and preserves history');
 reset role;
+
