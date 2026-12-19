@@ -130,16 +130,16 @@ do $$begin
   end if;
   if exists(select 1 from extensions.telegram_requests where message like 'Новая заявка%')
     or not exists(select 1 from extensions.telegram_requests where chat_id=34567
-      and message like '%суток.%profile.html?session=b39b0000-3033-4000-8000-000000000001#meetings')
+      and message like '%QA 24 hour%суток.%' and message not like '%http%')
     or not exists(select 1 from extensions.telegram_requests where chat_id=34567
-      and message like '%часа.%profile.html?session=b39b0000-3033-4000-8000-000000000002#meetings') then
+      and message like '%QA 1 hour%часа.%' and message not like '%http%') then
     raise exception 'Wrong recipients or message content';
   end if;
   if exists(select 1 from extensions.telegram_requests where message like '%cancelled%') then
     raise exception 'Cancellation not respected';
   end if;
   if not exists (select 1 from lesichi_telegram.due_notices(723456789,now()+interval '23 hours')
-    where message like '%часа.%profile.html?session=b39b0000-3033-4000-8000-000000000001#meetings') then
+    where message like '%QA 24 hour%часа.%' and message not like '%http%') then
     raise exception 'The same meeting must become eligible for its second reminder';
   end if;
   if exists(select 1 from lesichi_telegram.link_codes) then

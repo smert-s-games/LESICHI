@@ -57,9 +57,10 @@ reset role;
 
 call lesichi_telegram.run_worker();
 call lesichi_telegram.run_worker();
-select pg_temp.check_support((select count(*) = 2 and bool_and(chat_id=45678 and message not like '%Private%')
+select pg_temp.check_support((select count(*) = 2 and bool_and(chat_id=45678 and message like '%Private%')
   from extensions.telegram_requests
-  where message like '%admin.html?tab=support&thread=b39e0000-3033-4000-8000-000000000001'), 'Only two direct links sent to the connected admin');
+  where message like '%admin.html?client=b39a0000-3033-4000-8000-000000000002'), 'Admin receives both questions with the sender CRM link');
+select pg_temp.check_support(lesichi_telegram.handle_message(723456789,45678,'💬 Поддержка') like '%@lesichiclub%', 'Support contact');
 select pg_temp.check_support((select count(*) = 2 from lesichi_telegram.deliveries
   where event_key like 'support:b39e0000%' and status='sent'), 'No duplicate administrator notifications');
 
