@@ -48,10 +48,16 @@ def api(method, **params):
         conn.close()
 
 
-def send(chat, message):
+MENU = {"keyboard": [["📅 Мои встречи", "🎟 Баланс"],
+                     ["🗓 Расписание", "💬 Поддержка"], ["⚙️ Настройки"]],
+        "resize_keyboard": True}
+
+
+def send(chat, message, *, command=False):
     try:
         code, result = api("sendMessage", chat_id=chat, text=message,
-                           link_preview_options={"is_disabled": True})
+                           link_preview_options={"is_disabled": True},
+                           **({"reply_markup": MENU} if command else {}))
         if code == 200 and result.get("ok") is True:
             return "sent", None
         if code == 429:
@@ -97,9 +103,9 @@ def poll(db, bot, offset, done):
                     return
                 offset, reply = accept(db, bot, offset, update)
                 if reply:
-                    status, delay = send(*reply)
+                    status, delay = send(*reply, command=True)
                     if status == "retry" and not STOP.wait(delay):
-                        status, _ = send(*reply)
+                        status, _ = send(*reply, command=True)
                     if status != "sent":
                         logging.warning("Command response %s", status)
     except Exception as exc:
@@ -128,8 +134,13 @@ def dispatch(db, bot):
 
 def run(check):
     import psycopg
+    from psycopg.conninfo import conninfo_to_dict
+    config = conninfo_to_dict(os.environ["DATABASE_URL"])
+    if config.get("port", os.getenv("PGPORT", "5432")) != "5432":
+        raise RuntimeError("Use direct or session mode on 5432")
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True,
-                         connect_timeout=10, prepare_threshold=None,
+                         connect_timeout=10, prepare_threshold=None, keepalives=1,
+                         keepalives_idle=30, keepalives_interval=10, keepalives_count=3,
                          sslmode="verify-full") as db:
         db.execute("set statement_timeout='10s'")
         code, info = api("getMe")

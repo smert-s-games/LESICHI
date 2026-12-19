@@ -15,6 +15,13 @@ class Tests(unittest.TestCase):
         api.side_effect = TimeoutError
         self.assertEqual(bot.send(1, "test"), ("unknown", None))
 
+    @patch("bot.api", return_value=(200, {"ok": True}))
+    def test_buttons(self, api):
+        bot.send(5, "ok", command=True)
+        self.assertEqual(api.call_args.kwargs["reply_markup"], bot.MENU)
+        bot.send(5, "notice")
+        self.assertNotIn("reply_markup", api.call_args.kwargs)
+
     def test_command(self):
         db = MagicMock()
         db.execute.return_value.rowcount = 1
