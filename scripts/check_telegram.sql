@@ -193,20 +193,20 @@ select pg_temp.check_flow((select count(*)=1 from extensions.telegram_requests w
 begin;
 -- Only in isolation, no external calls. Transactional test doubles.
 create or replace function lesichi_telegram.post_channel(b bigint,target text)
-returns jsonb language sql as $select case when target='@fixture' then '{"id":-100123456789,"name":"Fixture"}'::jsonb end$;
+returns jsonb language sql as $$select case when target='@fixture' then '{"id":-100123456789,"name":"Fixture"}'::jsonb end$$;
 create temp table post_outbox(method text, payload jsonb);
 create or replace function lesichi_telegram.telegram_post(p_url text,p_body jsonb)
-returns jsonb language plpgsql as $
+returns jsonb language plpgsql as $$
 begin
   insert into pg_temp.post_outbox values (split_part(p_url,'/',-1),p_body);
   return '{"status":200,"body":{"ok":true,"result":{"message_id":456}}}'::jsonb;
-end $;
+end $$;
 create function pg_temp.editor_input(v text, extras jsonb default '{}')
-returns jsonb language sql as $
+returns jsonb language sql as $$
   select lesichi_telegram.post_route(723456789,
     jsonb_build_object('chat','{"type":"private","id":45678}'::jsonb,'from','{"id":45678}'::jsonb,'text',v)||extras);
-$;
-do $
+$$;
+do $$
 declare j jsonb; code text; old_code text; r jsonb;
 begin
   if has_table_privilege('authenticated','lesichi_telegram.post_editor','select')
@@ -259,7 +259,7 @@ begin
   if j#>>'{payload,reply_markup,inline_keyboard,0,0,url}' not like 'https://docs.google.com/%' then raise exception 'template'; end if;
   delete from public.admin_users where user_id=(select profile_id from lesichi_telegram.links where chat_id=45678);
   if pg_temp.editor_input(j#>>'{keys,keyboard,0,0}') is not null then raise exception 'revoked'; end if;
-end $;
+end $$;
 
 rollback;
 insert into extensions.telegram_updates values (3,'{"chat":{"id":34567,"type":"private"},"text":"/stop"}');
