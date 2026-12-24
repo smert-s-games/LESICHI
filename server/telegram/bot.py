@@ -77,9 +77,13 @@ def accept(db, bot, offset, update):
     chat = msg.get("chat", {})
     answer = None
     with MUTEX, db.transaction():
-        if chat.get("type") == "private" and msg.get("text"):
-            answer = db.execute("select lesichi_telegram.handle_message(%s,%s,%s)",
-                                (bot, chat["id"], msg["text"])).fetchone()[0]
+        if chat.get("type") == "private":
+            if msg.get("from", {}).get("id") == chat.get("id"):
+                answer = db.execute("select lesichi_telegram.post_route(%s,%s::jsonb)",
+                                    (bot, json.dumps(msg))).fetchone()[0]
+            if answer is None and msg.get("text"):
+                answer = db.execute("select lesichi_telegram.handle_message(%s,%s,%s)",
+                                    (bot, chat["id"], msg["text"])).fetchone()[0]
         if db.execute("""update lesichi_telegram.bot_state set next_update=%s
                         where singleton and bot_id=%s and next_update=%s""",
                       (uid+1, bot, offset)).rowcount != 1:
@@ -102,6 +106,12 @@ def poll(db, bot, offset, done):
                 if STOP.is_set():
                     return
                 offset, reply = accept(db, bot, offset, update)
+                if reply and isinstance(reply[1], dict):
+                    # Only dispatch once the confirmation and the Telegram offset are committed.
+                    with MUTEX:
+                        db.execute("select lesichi_telegram.post_deliver(%s,%s::jsonb)",
+                                   (bot, json.dumps(reply[1])))
+                    continue
                 if reply:
                     status, delay = send(*reply, command=True)
                     if status == "retry" and not STOP.wait(delay):
@@ -156,6 +166,7 @@ def run(check):
         if not state or state[0] != bot:
             raise RuntimeError("Bot does not match linked database")
         db.execute("select count(*) from lesichi_telegram.due_notices(%s,now())", (bot,))
+        db.execute("select lesichi_telegram.post_route(%s,'{}'::jsonb)", (bot,))
         if check:
             print("Bot identity, webhook and database read checks OK")
             return

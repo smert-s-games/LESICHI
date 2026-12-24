@@ -189,6 +189,79 @@ reset role;
 call lesichi_telegram.run_worker();
 call lesichi_telegram.run_worker();
 select pg_temp.check_flow((select count(*)=1 from extensions.telegram_requests where chat_id=34567 and message like 'Оплата LESICHI подтверждена%'), 'Client paid notice once');
+-- Exercise editor isolation and one-use confirmations before the member disconnects.
+begin;
+-- Only in isolation, no external calls. Transactional test doubles.
+create or replace function lesichi_telegram.post_channel(b bigint,target text)
+returns jsonb language sql as $select case when target='@fixture' then '{"id":-100123456789,"name":"Fixture"}'::jsonb end$;
+create temp table post_outbox(method text, payload jsonb);
+create or replace function lesichi_telegram.telegram_post(p_url text,p_body jsonb)
+returns jsonb language plpgsql as $
+begin
+  insert into pg_temp.post_outbox values (split_part(p_url,'/',-1),p_body);
+  return '{"status":200,"body":{"ok":true,"result":{"message_id":456}}}'::jsonb;
+end $;
+create function pg_temp.editor_input(v text, extras jsonb default '{}')
+returns jsonb language sql as $
+  select lesichi_telegram.post_route(723456789,
+    jsonb_build_object('chat','{"type":"private","id":45678}'::jsonb,'from','{"id":45678}'::jsonb,'text',v)||extras);
+$;
+do $
+declare j jsonb; code text; old_code text; r jsonb;
+begin
+  if has_table_privilege('authenticated','lesichi_telegram.post_editor','select')
+    or has_function_privilege('anon','lesichi_telegram.post_route(bigint,jsonb)','execute') then raise exception 'private access'; end if;
+  if pg_temp.editor_input('/post','{"from":{"id":100}}') is not null or
+     pg_temp.editor_input('/post','{"chat":{"id":45678,"type":"group"}}') is not null or
+     pg_temp.editor_input('/post','{"chat":{"type":"private","id":34567},"from":{"id":34567}}') is not null then raise exception 'authorization'; end if;
+  if pg_temp.editor_input('/post')->>'text' not like '%Посты LESICHI%' then raise exception 'menu'; end if;
+  perform pg_temp.editor_input('📣 Канал');
+  j:=pg_temp.editor_input('@fixture');
+  if j->>'text' not like '%Fixture%' then raise exception 'channel %',j; end if;
+  perform pg_temp.editor_input('🔗 Кнопки');
+  j:=pg_temp.editor_input(E'🟢 Анкета | https://example.com\nЧат | https://t.me/fixture\n+ Бот | https://t.me/fixture_bot');
+  if j->>'text' not like '%Кнопок — 3%' then raise exception 'buttons %',j; end if;
+  perform pg_temp.editor_input('💾 Запомнить кнопки');
+  perform pg_temp.editor_input('🔗 Кнопки');
+  j:=pg_temp.editor_input('Ошибка | javascript:bad');
+  if j->>'text' not like '%Проверьте%' then raise exception 'bad URL'; end if;
+  perform pg_temp.editor_input('↩️ К посту');
+  perform pg_temp.editor_input('🆕 Новый пост');
+  perform pg_temp.editor_input('Да, новый пост');
+  perform pg_temp.editor_input('📷 Фото');
+  perform pg_temp.editor_input('','{"photo":[{"file_id":"small"},{"file_id":"big"}],"caption":"Test","caption_entities":[{"offset":0,"length":4,"type":"bold"}]}');
+  perform pg_temp.editor_input('/cancel');
+  perform pg_temp.editor_input('/post');
+  j:=pg_temp.editor_input('👀 Предпросмотр');
+  if j->>'action' is distinct from 'preview' or j#>>'{payload,photo}' is distinct from 'big'
+    or j#>>'{payload,chat_id}' is distinct from '45678' or j#>>'{payload,caption_entities,0,type}' is distinct from 'bold'
+    or j#>>'{payload,reply_markup,inline_keyboard,0,0,style}' is distinct from 'success'
+    or j#>>'{payload,reply_markup,inline_keyboard,1,1,text}' is distinct from 'Бот' then raise exception 'preview %',j; end if;
+  perform lesichi_telegram.post_deliver(723456789,j);
+  old_code:=j#>>'{keys,keyboard,0,0}';
+  perform pg_temp.editor_input('✍️ Текст');
+  perform pg_temp.editor_input('Updated');
+  if pg_temp.editor_input(old_code)->>'action'='publish' then raise exception 'stale'; end if;
+  j:=pg_temp.editor_input('👀 Предпросмотр');
+  code:=j#>>'{keys,keyboard,0,0}';
+  r:=pg_temp.editor_input(code);
+  if r->>'action' is distinct from 'publish' or r#>>'{payload,chat_id}' is distinct from '-100123456789'
+     or r#>>'{payload,caption}' is distinct from 'Updated' then raise exception 'confirm %',r; end if;
+  perform lesichi_telegram.post_deliver(723456789,r);
+  if pg_temp.editor_input(code)->>'action'='publish' then raise exception 'replay'; end if;
+  if (select count(*) from pg_temp.post_outbox where method='sendPhoto' and payload->>'chat_id'='-100123456789')<>1 then raise exception 'count'; end if;
+  perform pg_temp.editor_input('🗑 Убрать фото');
+  j:=pg_temp.editor_input('👀 Предпросмотр');
+  if j#>>'{payload,text}' is distinct from 'Updated' or j#>'{payload,photo}' is not null then raise exception 'text only'; end if;
+  perform pg_temp.editor_input('🦊 Шаблон');
+  perform pg_temp.editor_input('Вставить шаблон');
+  j:=pg_temp.editor_input('👀 Предпросмотр');
+  if j#>>'{payload,reply_markup,inline_keyboard,0,0,url}' not like 'https://docs.google.com/%' then raise exception 'template'; end if;
+  delete from public.admin_users where user_id=(select profile_id from lesichi_telegram.links where chat_id=45678);
+  if pg_temp.editor_input(j#>>'{keys,keyboard,0,0}') is not null then raise exception 'revoked'; end if;
+end $;
+
+rollback;
 insert into extensions.telegram_updates values (3,'{"chat":{"id":34567,"type":"private"},"text":"/stop"}');
 call lesichi_telegram.run_worker();
 do $$begin

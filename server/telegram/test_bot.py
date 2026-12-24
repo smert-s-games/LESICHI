@@ -36,6 +36,19 @@ class Tests(unittest.TestCase):
             self.assertEqual(bot.accept(db, 2, 25, update), (26, None))
             self.assertEqual(db.execute.call_count, 1)
 
+    def test_post_photo(self):
+        db = MagicMock()
+        db.execute.return_value.rowcount = 1
+        db.execute.return_value.fetchone.return_value = ({"action":"menu"},)
+        msg = {"chat":{"type":"private","id":13},"from":{"id":13},"photo":[{"file_id":"f"}]}
+        update = {"update_id":25,"message":msg}
+        self.assertEqual(bot.accept(db,2,25,update), (26,(13,{"action":"menu"})))
+        self.assertIn("post_route",db.execute.call_args_list[0].args[0])
+        self.assertEqual(db.execute.call_count,2)
+        db.reset_mock()
+        self.assertEqual(bot.accept(db,2,26,update), (26,None))
+        db.execute.assert_not_called()
+
     @patch("bot.send", return_value=("unknown", None))
     def test_dispatch(self, send):
         db = MagicMock()
