@@ -118,3 +118,37 @@ select pg_temp.check_campaign(not has_function_privilege('anon','public.admin_cu
 reset role;
 select 'promo limits and customer funnel checks passed' as result;
 rollback;
+
+-- Check reports and RLS again with isolated, temporary signup fixtures.
+begin;
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+select ('9f2a0000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
+  'campaign-qa-'||n||'@example.invalid',now(),case when n=2 then '{"entry_page":"quiz"}'::jsonb else '{"entry_page":"other_private_data"}'::jsonb end
+from generate_series(1,3) n;
+insert into public.admin_users(user_id) values ('9f2a0000-0000-4000-8000-000000000001');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','9f2a0000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"9f2a0000-0000-4000-8000-000000000002","aal":"aal1"}',true);
+do $$begin
+  perform public.admin_delivery_health();
+  raise exception 'Unexpected member access to delivery data';
+exception when insufficient_privilege then null; end$$;
+do $$begin
+  perform public.admin_profile_conversion(7);
+  raise exception 'Unexpected member access to conversion data';
+exception when insufficient_privilege then null; end$$;
+do $$begin
+ if (select count(*) from public.profiles)<>1 then raise exception 'Profile isolation changed'; end if;
+end$$;
+select set_config('request.jwt.claim.sub','9f2a0000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"9f2a0000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+do $$declare report jsonb:=public.admin_profile_conversion(7);begin
+ if not (public.admin_delivery_health() ?& array['failed','delayed'])
+    or has_function_privilege('anon','public.admin_delivery_health()','execute')
+    or report::text like '%other_private_data%'
+    or not (report->'entries' @> '[{"page":"quiz"}]'::jsonb)
+    or (report->>'profiles')::int <> (select sum((item->>'profiles')::int) from jsonb_array_elements(report->'entries') item)
+ then raise exception 'Unexpected admin report'; end if;
+end$$;
+select 'ok' as result;
+rollback;

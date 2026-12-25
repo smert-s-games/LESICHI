@@ -362,7 +362,8 @@
           email: email,
           password: password,
           options: {
-            data: { full_name: document.getElementById("reg-name").value.trim() },
+            data: { full_name: document.getElementById("reg-name").value.trim(),
+              entry_page: window.LesichiSiteAccount?.entryPage?.() },
             emailRedirectTo: confirmationUrl()
           }
         })

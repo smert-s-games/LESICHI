@@ -310,6 +310,18 @@
           metric("Оформили заказ", format.format(data.ordered) + " · " + share(data.ordered, data.profiles)) +
           metric("Оплатили", format.format(data.paid) + " · " + share(data.paid, data.profiles)) +
           metric("Пока без заказа", format.format(data.profiles - data.ordered)) + '</dl>';
+        if (data.entries?.length) {
+          const names = { home: "Главная", about: "О клубе", schedule: "Расписание", speakers: "Спикеры",
+            quiz: "Тест уровня", blog: "Блог", word: "Статья «Забыл слово»", order: "Оформление", policy: "Политика" };
+          profileStats.insertAdjacentHTML("beforeend", '<h3>Откуда пришли новые клиенты</h3>' +
+            '<p class="muted">Первая страница во вкладке за 30 минут до регистрации. Гости без профиля сюда не входят. Для старых профилей страница может быть неизвестна.</p>' +
+            '<div class="funnel-table"><table><thead><tr><th scope="col">Страница</th><th scope="col">Регистрации</th>' +
+            '<th scope="col">Заказали</th><th scope="col">Оплатили</th><th scope="col">Доля оплат</th></tr></thead><tbody>' +
+            data.entries.map(row => '<tr><th scope="row">' + esc(names[row.page] || "Нет данных") + '</th><td>' +
+              format.format(row.profiles) + '</td><td>' + format.format(row.ordered) + '</td><td>' +
+              format.format(row.paid) + '</td><td>' + share(row.paid, row.profiles) + '</td></tr>').join("") +
+            '</tbody></table></div>');
+        }
       } catch {
         if (request === version) profileStats.textContent = "Не удалось загрузить данные новых профилей.";
       }

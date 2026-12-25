@@ -37,17 +37,38 @@
 #done h2 { margin-bottom: 10px; }
 @media (min-width: 701px) { .layout > .summary { grid-column: 2; grid-row: 1; } .layout > #form { grid-column: 1; grid-row: 1; } }
 @media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .page-hero { padding: 16px; margin-bottom: 12px; }
+  .page-hero-icon { display: none; }
+  .page-title { font-size: 1.65rem; }
+  .page-sub { margin-top: 6px; }
+  .summary, #done { overflow-wrap: anywhere; }
+  .price { margin-block: 4px; font-size: 2rem; }
+  .promo-breakdown div { flex-wrap: wrap; gap: 2px 8px; }
+  .promo-breakdown dd { margin-inline-start: auto; }
+  .checkout-promo label { margin-top: 0; }
+  .meeting-summary a, .payment-help a { display: inline-flex; align-items: center; min-height: 44px; }
+  #done .btn, #webpay-preview .btn, .payment-options .btn {
+    width: 100%; padding-inline: 12px; white-space: normal;
+  }
+  #done .btn, #webpay-simulator-actions { margin-top: 10px; }
+  #webpay-simulator-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (min-width: 400px) and (max-width: 520px) {
+  .content-page .checkout-promo-actions { grid-template-columns: minmax(0, 1fr) auto; }
+  #promo-remove { grid-column: 1 / -1; }
+}
 </style>
 <meta name="theme-color" content="#dfd3f8">
 <script defer src="js/vendor/supabase-2.119.0.min.js"></script>
 <script defer src="js/config.js"></script>
 <script defer src="js/webpay-test-config.js?v=1"></script>
-<script defer src="js/site-account.js?v=4"></script>
+<script defer src="js/site-account.js?v=5"></script>
 <script defer src="js/support-notices.js?v=2"></script>
 <script defer src="js/support-widget.js"></script>
 <script defer src="js/package-label.js"></script>
-<script defer src="js/ymun.js?v=1"></script>
-<script defer src="js/order.js?v=15"></script>
+<script defer src="js/ymun.js?v=2"></script>
+<script defer src="js/order.js?v=16"></script>
 </head>
 <body class="content-page">
 <a class="skip-link" href="#main">К содержимому</a>
@@ -112,9 +133,9 @@
       <label for="name">Имя</label>
       <input id="name" required autocomplete="name">
       <label for="email">Email</label>
-      <input id="email" type="email" required autocomplete="email">
+      <input id="email" type="email" autocapitalize="off" spellcheck="false" required autocomplete="email">
       <label for="tg">Telegram</label>
-      <input id="tg" placeholder="@username">
+      <input id="tg" placeholder="@username" autocapitalize="off" spellcheck="false">
       <p><strong>Покупка не резервирует место.</strong> Когда занятия появятся на балансе, подтверди запись в профиле, если в группе есть места.</p>
       <p class="muted">При отмене больше чем за 12 часов до начала занятие вернётся на баланс. <a href="policy.html" target="_blank" rel="noopener">Правила клуба</a> · <a href="policy.html#public-offer" target="_blank" rel="noopener">Публичная оферта</a></p>
       <p class="msg" id="msg" role="status"></p>

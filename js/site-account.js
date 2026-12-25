@@ -30,6 +30,26 @@
     } catch { /* Checkout still works with storage disabled. */ }
   }
 
+  // Session attribution only. Never copy a URL, query string or a profile ID.
+  const entries = new Map([["", "home"], ["index.html", "home"], ["about.html", "about"],
+    ["schedule.html", "schedule"], ["speakers.html", "speakers"], ["level-test.html", "quiz"],
+    ["blog.html", "blog"], ["forgot-a-word.html", "word"], ["order.html", "order"], ["policy.html", "policy"]]);
+  const entryKey = "lesichi-entry";
+  function entryPage() {
+    try {
+      const now = Date.now();
+      const saved = JSON.parse(sessionStorage.getItem(entryKey) || "null");
+      if (saved && [...entries.values()].includes(saved.page) &&
+          now >= saved.time && now - saved.time < 1800000) return saved.page;
+      sessionStorage.removeItem(entryKey);
+      const file = location.pathname.split("/").pop();
+      const page = /^speaker-[a-z0-9-]+\.html$/.test(file) ? "speakers" : entries.get(file);
+      if (page) sessionStorage.setItem(entryKey, JSON.stringify({ page, time: now }));
+      return page;
+    } catch { return undefined; }
+  }
+  entryPage();
+
   const currentSource = (new URLSearchParams(location.search).get("utm_source") || "").trim().toLowerCase();
   if (!readOrderSource() && sourcePattern.test(currentSource)) {
     try { localStorage.setItem(orderSourceKey, JSON.stringify({source: currentSource, time: Date.now()})); }
@@ -74,7 +94,7 @@
     }).catch(() => {});
   }
 
-  window.LesichiSiteAccount = { refresh, ping, readOrderSource, clearOrderSource };
+  window.LesichiSiteAccount = { refresh, ping, entryPage, readOrderSource, clearOrderSource };
   window.addEventListener("pageshow", () => { refresh(); ping(); });
   window.addEventListener("storage", event => {
     if (!event.key || event.key === storageKey) { refresh(); ping(); }

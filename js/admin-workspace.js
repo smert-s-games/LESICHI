@@ -239,7 +239,7 @@
     const stats = {};
     const agendaEnd = shift(today, 7);
     const trendStart = shift(today, -6);
-    const [meetings, reservations, pending, attendance, payments, overdue, available, pastNote] = await Promise.all([
+    const [meetings, reservations, pending, attendance, payments, overdue, available, pastNote, delivery] = await Promise.all([
       db.from("sessions").select("id,title,speaker_name,starts_at,duration_min,max_participants,status")
         .in("status", published).gte("starts_at", start(today)).lt("starts_at", start(agendaEnd)).order("starts_at"),
       db.from("bookings").select("session_id,sessions!inner(starts_at,status)")
@@ -253,7 +253,8 @@
         .eq("status", "pending").lt("created_at", new Date(now - 48 * 3600000).toISOString()),
       db.from("sessions_with_seats").select("id").eq("status", "open").gt("seats_left", 0)
         .gt("starts_at", new Date(now).toISOString()).lt("starts_at", new Date(now + 7 * 86400000).toISOString()).limit(1),
-      pastMeetings(db, now, esc, stats)
+      pastMeetings(db, now, esc, stats),
+      Promise.resolve().then(() => db.rpc("admin_delivery_health")).catch(() => null)
     ]);
     const rows = meetings.data || [];
     const todayRows = rows.filter(meeting => day(meeting.starts_at) === today);
@@ -298,6 +299,13 @@
         '</div>' + button("Открыть", meetingLink(meeting));
     }
 
+    const health = delivery?.data;
+    const deliveryNote = !health || delivery.error
+      ? '<p class="muted">Не удалось проверить доставку в Telegram.</p>'
+      : health.failed || health.delayed
+        ? '<p role="status">Telegram за 7 дней. Ошибки или статус неизвестен — ' + esc(health.failed) +
+          '. Задержка более 10 мин — ' + esc(health.delayed) + '. Проверь работу бота перед повторной отправкой.</p>'
+        : "";
     panel.innerHTML = '<div class="admin-overview"><section class="card admin-nearest">' +
       '<div class="admin-panel-heading"><h2>Ближайшая встреча</h2></div>' +
       (nearest ? '<div class="admin-meeting-line">' + meetingRow(nearest) + '</div>' : empty) +
@@ -307,7 +315,7 @@
       (overdueNote ? '<a data-admin-link href="' + href("payments", { status: "pending" }).replaceAll("&", "&amp;") +
         '">' + overdueNote + '</a>' : '') +
       (scheduleNote ? '<a data-admin-link href="' + href("sessions") + '"><span>' + scheduleNote + '</span></a>' : '') +
-      '<a data-admin-link href="' + href("bookings", { status: "unmarked" }).replaceAll("&", "&amp;") +
+      deliveryNote + '<a data-admin-link href="' + href("bookings", { status: "unmarked" }).replaceAll("&", "&amp;") +
       '"><span>Отметить посещение</span><strong>' + unmarkedTotal + '</strong></a>' + pastNote + '</section>' +
       '<div class="admin-metrics">' + metrics.map(([label, total, url, color]) =>
       '<a class="admin-metric admin-tone-' + color + '" data-admin-link href="' + url + '"><span>' + label +

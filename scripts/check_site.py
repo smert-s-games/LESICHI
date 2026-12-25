@@ -88,3 +88,19 @@ if sum(icon.stat().st_size for icon in icons) > 96 * 1024:
 if errors:
     raise SystemExit("\n".join(errors))
 print(f"Checked links and resources on {len(pages)} pages and the mobile image budgets.")
+
+# These checks run in the full repository. A domain export only includes public assets.
+if (root / "scripts/check_checkout.cjs").exists():
+    import os
+    import subprocess
+    import shutil
+    import sys
+
+    for name in ("profile.html", "login.html", "admin.html", "support.html", "cabinet.html", "404.html"):
+        source = (root / name).read_text(encoding="utf-8")
+        if "ymun.js" in source or "site.ymun.top/t.js" in source or not pages[name].noindex:
+            raise SystemExit(f"Unexpected tracking or indexing on {name}")
+    subprocess.run(["node", "scripts/check_checkout.cjs"], cwd=root, check=True)
+    subprocess.run([sys.executable, "-B", "-m", "unittest", "-q"], cwd=root / "server/backup", check=True)
+    if os.environ.get("CHROME_BIN") or shutil.which("google-chrome") or os.environ.get("GITHUB_ACTIONS"):
+        subprocess.run(["node", "scripts/check_mobile.cjs"], cwd=root, check=True)

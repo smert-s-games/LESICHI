@@ -191,7 +191,31 @@
 #member-account-fields select { width: 100%; }
 #member-account-fields button { justify-self: start; }
 @media (max-width: 520px) {
-  .profile-grid { grid-template-columns: 1fr; gap: 0; }
-  .profile-navigation a { flex-basis: calc(33.333% - 4px); }
+  .profile-page, .profile-settings, .profile-overview-main,
+  .profile-achievements, .achievement-groups, .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+  .profile-grid { gap: 0; }
+  .profile-navigation a { flex-basis: calc(33.333% - 4px); padding-inline: 3px; }
+  .profile-navigation a, .meeting-history summary, .achievement-filters button,
+  .profile-interest-fields label, .profile-more-panel :is(a, button) { min-height: 44px; }
+  .profile-main .btn, .profile-main select, .profile-friend-search label {
+    min-width: 0; max-width: 100%; white-space: normal;
+  }
+  .profile-main .btn { padding-inline: 12px; }
+  .profile-friend-search label, .profile-friend-search button,
+  .profile-next-step .btn, .profile-settings .profile-actions .btn { flex: 1 1 100%; }
+  .profile-friend-search input, .profile-share-url {
+    font-size: max(1rem, 16px); min-height: 44px; width: 100%;
+  }
+  .profile-main .form-fields :is(.profile-switch, .profile-interest-fields label) {
+    display: inline-flex; min-height: 44px;
+  }
+  .profile-main input[type="checkbox"] { flex: none; width: 18px; height: 18px; }
+}
+@media (max-width: 380px) {
+  .profile-navigation a { flex-basis: calc(50% - 3px); }
+  .profile-identity { flex-direction: column; gap: 0; }
 }
 @media (max-width: 640px) { .profile-overview { grid-template-columns: minmax(0, 1fr); } }

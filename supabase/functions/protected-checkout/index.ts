@@ -13,7 +13,7 @@ async function verdict(secret: string, token: string): Promise<string> {
     });
     if (response.status >= 500) return "unavailable";
     const result = await response.json();
-    if (result?.error === "invalid-secret") return "unavailable";
+    if (result?.error === "invalid-secret") return "configuration";
     if (!response.ok || result?.success !== true || result.hostname !== siteHost) return "invalid";
     return result.verdict;
   } catch {
@@ -40,13 +40,16 @@ Deno.serve(async (request) => {
     return error(400, "invalid checkout");
   }
   const token = input.ymun_token;
-  if (typeof token !== "string" || token.length > 4096) return error(422, "checkout verification required");
+  if (typeof token !== "string" || !token.trim() || token.length > 4096) return error(422, "checkout verification required");
 
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const secret = Deno.env.get("YMUN_SECRET");
-  if (!url || !anonKey || !serviceKey || !secret) return error(503, "checkout unavailable");
+  if (!url || !anonKey || !serviceKey || !secret) {
+    console.error("checkout: missing server configuration");
+    return error(503, "checkout unavailable");
+  }
 
   try {
     const auth = await fetch(url + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: authorization } });
@@ -54,16 +57,30 @@ Deno.serve(async (request) => {
     const buyer = await auth.json();
     if (!uuid.test(buyer.id ?? "") || !buyer.email_confirmed_at) return error(401, "not authenticated");
 
-    let decision = await verdict(secret, token || "missing");
+    let decision = await verdict(secret, token);
     if (decision === "pending") {
       await new Promise(resolve => setTimeout(resolve, 2000));
       decision = await verdict(secret, token);
     }
-    if (!["human", "suspicious", "idle", "pending", "unavailable"].includes(decision)) {
+    if (decision === "configuration") {
+      console.error("checkout: verification configuration rejected");
+      return error(503, "verification unavailable");
+    }
+    const uncertain = ["suspicious", "idle", "pending", "unavailable"].includes(decision);
+    if (decision !== "human" && !uncertain) {
+      console.warn("checkout: verification rejected");
       return error(422, "checkout verification required");
     }
-    // Email confirmation and existing per-buyer order limits guard uncertain requests.
-    if (decision === "unavailable") console.warn("Checkout verification provider unavailable");
+    // Only fixed labels. Never log the token, buyer, order, or provider response.
+    if (uncertain) {
+      const strict = Deno.env.get("YMUN_REQUIRE_HUMAN") === "true";
+      console.warn("checkout: verification", decision, strict ? "retry" : "limited");
+      if (strict) {
+        return decision === "unavailable" ? error(503, "verification unavailable")
+          : error(422, "checkout verification required");
+      }
+      // Standard mode retains verified email, buyer limits and order idempotency.
+    }
 
     const params = Object.fromEntries(checkoutFields.map(key => [key, input.checkout[key] ?? null]));
     const result = await fetch(url + "/rest/v1/rpc/create_verified_checkout_order", {
