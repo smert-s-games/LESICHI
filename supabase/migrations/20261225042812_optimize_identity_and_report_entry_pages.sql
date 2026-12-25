@@ -1,3 +1,4 @@
+begin;
 -- Keep optional legacy tables optional. Do not change staging checkout grants.
 set local lock_timeout = '4s';
 create index if not exists bookings_user_package_fk_idx on public.bookings(user_package_id);
@@ -89,3 +90,4 @@ $$;
 revoke all on function public.admin_delivery_health(), lesichi_internal.admin_delivery_health() from public,anon,authenticated;
 grant execute on function public.admin_delivery_health(), lesichi_internal.admin_delivery_health() to authenticated;
 notify pgrst, 'reload schema';
+commit;

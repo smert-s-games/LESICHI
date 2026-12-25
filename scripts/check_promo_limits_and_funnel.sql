@@ -152,3 +152,43 @@ do $$declare report jsonb:=public.admin_profile_conversion(7);begin
 end$$;
 select 'ok' as result;
 rollback;
+
+-- Historical credits have no direct browser access. Keep staff actions behind MFA.
+begin;
+do $$begin
+  if has_table_privilege('anon','public.welcome_claims','select,update,insert,delete')
+    or has_table_privilege('authenticated','public.welcome_claims','select,update,insert,delete') then
+    raise exception 'Direct access to historical ledger';
+  end if;
+end$$;
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+select ('9f2a0000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid,
+  'campaign-qa-'||n||'@example.invalid',now(),'{}'
+from generate_series(1,2) n;
+insert into public.admin_users(user_id) values ('9f2a0000-0000-4000-8000-000000000001');
+insert into public.sessions(id,title,starts_at,status) values
+('9f2a0000-0000-4000-8000-000000000010','Staff QA draft',now()+interval '10 days','draft');
+set local role anon;
+do $$begin
+ if exists(select 1 from public.sessions where id='9f2a0000-0000-4000-8000-000000000010') then raise exception 'Draft exposed'; end if;
+end$$;
+reset role;
+update lesichi_internal.admin_security_settings set require_mfa=true;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','9f2a0000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"9f2a0000-0000-4000-8000-000000000002","aal":"aal2"}',true);
+do $$begin
+ if exists(select 1 from public.sessions where id='9f2a0000-0000-4000-8000-000000000010') then raise exception 'Draft exposed'; end if;
+end$$;
+select set_config('request.jwt.claim.sub','9f2a0000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"9f2a0000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+do $$begin
+ if exists(select 1 from public.sessions where id='9f2a0000-0000-4000-8000-000000000010') then raise exception 'Draft exposed before MFA'; end if;
+end$$;
+select set_config('request.jwt.claims','{"sub":"9f2a0000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+do $$begin
+ update public.sessions set title='Staff QA update' where id='9f2a0000-0000-4000-8000-000000000010';
+ if not found then raise exception 'Staff update blocked'; end if;
+end$$;
+select 'ok' as result;
+rollback;

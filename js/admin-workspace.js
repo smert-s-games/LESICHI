@@ -191,7 +191,7 @@
           const temp = document.createElement("div");
           const current = await renderOverview(temp, db, esc);
           if (!root.isConnected || stopOverview !== stop) return;
-          if (Object.keys(current).length < 5) throw new Error("Incomplete overview");
+          if (Object.keys(current).filter(key => !key.endsWith("Telegram")).length < 5) throw new Error("Incomplete overview");
           const changed = Object.keys(current).filter(key => current[key] > previous[key]);
           const live = root.querySelector(".admin-queue");
           const fresh = temp.querySelector(".admin-queue");
@@ -328,6 +328,10 @@
       ).join("") + '</ul>' : empty) + '</section>' +
       '<section class="card admin-trend"><div class="admin-panel-heading"><h2>Подтверждённые оплаты за 7 дней</h2>' +
       button("Все оплаты", href("payments")) + '</div>' + paymentTrend(payments, trendStart, esc) + '</section></div>';
+    if (health && !delivery.error) {
+      stats["сбои Telegram"] = health.failed;
+      stats["задержки Telegram"] = health.delayed;
+    }
     if (!pending.error && pending.count != null) stats["оплаты"] = pending.count;
     if (!overdue.error && overdue.count != null) stats["старше 48 ч"] = overdue.count;
     if (!available.error && available.data) stats["нет мест на неделю"] = Number(!available.data.length);
